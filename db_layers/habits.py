@@ -24,18 +24,69 @@ def delete_countdown(cid):
         return True
 
 # ── AI对话历史 ──
-def insert_chat(role, content):
+import json as _json
+
+
+def insert_chat(role, content, meta=None):
+    """插入一条聊天记录。
+
+    Args:
+        role: ``user`` / ``assistant``。
+        content: 消息正文。
+        meta: 可选元数据 dict，键 ``sources`` / ``thinking`` / ``flags``；
+            提供时写入 ``chat_message_meta``（V42）。无 meta 的旧调用行为不变。
+
+    Returns:
+        新消息 id（chat_history.id）。
+    """
     _flush_pending_commits()
     with get_conn() as conn:
         cursor = conn.execute("INSERT INTO chat_history (role, content) VALUES (?,?)", (role, content))
+        message_id = cursor.lastrowid
+        if meta:
+            conn.execute(
+                "INSERT OR REPLACE INTO chat_message_meta "
+                "(message_id, sources_json, thinking_json, flags) VALUES (?,?,?,?)",
+                (
+                    message_id,
+                    _json.dumps(meta.get("sources") or [], ensure_ascii=False),
+                    _json.dumps(meta.get("thinking") or {}, ensure_ascii=False),
+                    _json.dumps(meta.get("flags") or {}, ensure_ascii=False),
+                ),
+            )
         conn.commit()
-        return cursor.lastrowid
+    return message_id
+
+
+def get_chat_meta(message_id):
+    """按消息 id 读取元数据；无记录返回 None（旧消息向后兼容）。"""
+    _flush_pending_commits()
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT sources_json, thinking_json, flags FROM chat_message_meta "
+            "WHERE message_id=?",
+            (message_id,),
+        ).fetchone()
+    if not row:
+        return None
+    try:
+        return {
+            "sources": _json.loads(row["sources_json"]),
+            "thinking": _json.loads(row["thinking_json"]),
+            "flags": _json.loads(row["flags"]),
+        }
+    except Exception:
+        return None
+
 
 def get_chat_history(limit=50):
     _flush_pending_commits()
     with get_conn() as conn:
         rows = conn.execute("SELECT * FROM chat_history ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-        return list(reversed([dict(r) for r in rows]))
+        items = list(reversed([dict(r) for r in rows]))
+    for item in items:
+        item["meta"] = get_chat_meta(item["id"])
+    return items
 
 def clear_chat_history():
     _flush_pending_commits()

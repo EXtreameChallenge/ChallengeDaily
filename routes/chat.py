@@ -70,6 +70,15 @@ def _detect_prompt_injection(text: str) -> bool:
     return bool(_INJECTION_RE.search(text))
 
 
+def _as_bool(value) -> bool:
+    """宽松布尔解析：JSON 布尔原样；字符串 1/true/yes/on 视为真，其余假。"""
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return False
+    return str(value).strip().lower() in ("1", "true", "yes", "on")
+
+
 # ═══════════════════════════════════════════════════════════════
 # Tool 定义 — 查询类
 # ═══════════════════════════════════════════════════════════════
@@ -534,6 +543,10 @@ def ai_chat_stream():
     if not is_valid_scene(scene):
         return jsonify({"error": "scene 不在支持的场景白名单内"}), 400
 
+    # R18: 可选能力开关，默认关闭（向后兼容旧前端不传字段）
+    web_search = _as_bool(data.get("web_search"))
+    deep_think = _as_bool(data.get("deep_think"))
+
     if not config.AI_API_KEY:
         def no_key():
             yield f"data: {json.dumps({'type': 'error', 'content': 'AI 尚未配置，请先在「设置 → AI 分析」中配置 API Key。'}, ensure_ascii=False)}\n\n"
@@ -691,6 +704,28 @@ def ai_chat_stream():
     messages = [{"role": "system", "content": system_content}] + chat_messages + [{"role": "user", "content": user_message}]
 
     def generate():
+        # R18: 事件缓冲——服务层回调先入队，再由生成器按序排空为 SSE 帧
+        pending_frames: list[str] = []
+
+        def _emit(evt: dict) -> None:
+            pending_frames.append(
+                f"data: {json.dumps(evt, ensure_ascii=False)}\n\n"
+            )
+
+        def _drain():
+            while pending_frames:
+                yield pending_frames.pop(0)
+
+        sources_payload: list[dict] = []
+        thinking_payload: dict = {"mode": None, "steps": [], "reasoning": ""}
+        flags = {"web_search": web_search, "deep_think": deep_think}
+
+        def _save_assistant(reply: str) -> None:
+            if not reply:
+                return
+            meta = {"sources": sources_payload, "thinking": thinking_payload, "flags": flags}
+            db.insert_chat('assistant', reply, meta=meta)
+
         try:
             # ── Agent 引擎模式切换 ──
             # config.AGENT_ENGINE == "classic" 时走下方原有手动 function calling 循环；
@@ -715,105 +750,172 @@ def ai_chat_stream():
                     logger.warning(f"Agent 引擎失败，回退内置 classic: {_eng_err}")
                     # 继续走下方原有 classic 逻辑
 
+            # ── R18: 联网搜索（LLM 调用前完成；失败发 search_error 后继续无来源回答）──
+            if web_search:
+                try:
+                    from services.web_search import search_web, build_sources_context
+                    _emit({"type": "search_status", "phase": "searching", "query": user_message})
+                    result = search_web(
+                        user_message,
+                        report_phase=lambda phase: _emit(
+                            {"type": "search_status", "phase": phase, "query": user_message}
+                        ),
+                    )
+                    if result.status == "error":
+                        _emit({"type": "search_error", "content": f"联网搜索失败：{result.error}"})
+                    else:
+                        sources_payload = result.sources
+                        _emit({"type": "sources", "sources": sources_payload})
+                        _emit({"type": "search_status", "phase": "done", "query": user_message})
+                        messages[0]["content"] = (
+                            messages[0]["content"] + "\n\n" + build_sources_context(sources_payload)
+                        )
+                except Exception as search_exc:
+                    logger.warning(f"web_search 流程异常: {search_exc}")
+                    _emit({"type": "search_error", "content": f"联网搜索失败：{type(search_exc).__name__}"})
+                for frame in _drain():
+                    yield frame
+
             client = _get_client()
-            # 最多允许3轮 Function Calling（防止死循环）
-            for _round in range(3):
-                response = client.chat.completions.create(
-                    model=config.AI_TEXT_MODEL,
-                    messages=messages,
-                    tools=CHAT_TOOLS,
-                    tool_choice="auto",
-                    max_tokens=2000,
-                    temperature=0.7,
-                    stream=True,
-                )
 
-                # 流式收集
-                tool_calls = {}  # id -> {name, arguments}
-                content_chunks = []
+            if deep_think:
+                # ── R18: 深度思考双路径 ──
+                # A: provider 透传 reasoning_content（不带 tools，绕开 reasoner 不支持工具的问题）
+                # B: 任意模型可跑的 plan→execute(≤4)→reflect→final 编排
+                from services import deep_thinking as dt
+                reasoning_out = dt.run_reasoning(client, config.AI_TEXT_MODEL, messages, _emit)
+                for frame in _drain():
+                    yield frame
+                if reasoning_out["reasoning"].strip():
+                    assistant_text = reasoning_out["content"]
+                    thinking_payload = {
+                        "mode": "reasoning",
+                        "reasoning": reasoning_out["reasoning"],
+                        "steps": [],
+                    }
+                    think_mode = "reasoning"
+                    elapsed_ms = reasoning_out["elapsed_ms"]
+                else:
+                    orch_out = dt.run_orchestration(
+                        client, config.AI_TEXT_MODEL, messages, user_message, _emit
+                    )
+                    for frame in _drain():
+                        yield frame
+                    assistant_text = orch_out["content"]
+                    if assistant_text:
+                        _emit({"type": "content", "content": assistant_text})
+                    thinking_payload = {
+                        "mode": "orchestration",
+                        "steps": orch_out["steps"],
+                        "reflection": orch_out["reflection"],
+                    }
+                    think_mode = "orchestration"
+                    elapsed_ms = orch_out["elapsed_ms"]
+                _emit({"type": "thinking_done", "elapsed_ms": elapsed_ms, "mode": think_mode})
+                for frame in _drain():
+                    yield frame
+                _save_assistant(assistant_text)
+                _cb_record_success()
+            else:
+                # 最多允许3轮 Function Calling（防止死循环）
+                full_reply = ""
+                for _round in range(3):
+                    response = client.chat.completions.create(
+                        model=config.AI_TEXT_MODEL,
+                        messages=messages,
+                        tools=CHAT_TOOLS,
+                        tool_choice="auto",
+                        max_tokens=2000,
+                        temperature=0.7,
+                        stream=True,
+                    )
 
-                for chunk in response:
-                    if chunk.choices and chunk.choices[0].delta:
-                        delta = chunk.choices[0].delta
+                    # 流式收集
+                    tool_calls = {}  # id -> {name, arguments}
+                    content_chunks = []
 
-                        # 内容流式输出
-                        if delta.content:
-                            content_chunks.append(delta.content)
-                            yield f"data: {json.dumps({'type': 'content', 'content': delta.content}, ensure_ascii=False)}\n\n"
+                    for chunk in response:
+                        if chunk.choices and chunk.choices[0].delta:
+                            delta = chunk.choices[0].delta
 
-                        # 处理 tool calls
-                        if delta.tool_calls:
-                            for tc in delta.tool_calls:
-                                idx = tc.index
-                                if idx not in tool_calls:
-                                    tool_calls[idx] = {"id": "", "name": "", "arguments": ""}
-                                if tc.id:
-                                    tool_calls[idx]["id"] = tc.id
-                                if tc.function:
-                                    if tc.function.name:
-                                        tool_calls[idx]["name"] = tc.function.name
-                                    if tc.function.arguments:
-                                        tool_calls[idx]["arguments"] += tc.function.arguments
+                            # 内容流式输出
+                            if delta.content:
+                                content_chunks.append(delta.content)
+                                yield f"data: {json.dumps({'type': 'content', 'content': delta.content}, ensure_ascii=False)}\n\n"
 
-                # 如果没有tool calls，对话结束
-                if not tool_calls:
-                    # 保存AI回复
-                    full_reply = "".join(content_chunks)
-                    if full_reply:
-                        db.insert_chat('assistant', full_reply)
+                            # 处理 tool calls
+                            if delta.tool_calls:
+                                for tc in delta.tool_calls:
+                                    idx = tc.index
+                                    if idx not in tool_calls:
+                                        tool_calls[idx] = {"id": "", "name": "", "arguments": ""}
+                                    if tc.id:
+                                        tool_calls[idx]["id"] = tc.id
+                                    if tc.function:
+                                        if tc.function.name:
+                                            tool_calls[idx]["name"] = tc.function.name
+                                        if tc.function.arguments:
+                                            tool_calls[idx]["arguments"] += tc.function.arguments
+
+                    # 如果没有tool calls，对话结束
+                    if not tool_calls:
+                        full_reply = "".join(content_chunks)
+                        break
+
+                    # 处理 tool calls
+                    # 先把assistant的tool_call消息加入messages上下文
+                    assistant_msg = {"role": "assistant", "content": "".join(content_chunks) or None, "tool_calls": []}
+                    for idx in sorted(tool_calls.keys()):
+                        tc = tool_calls[idx]
+                        assistant_msg["tool_calls"].append({
+                            "id": tc["id"],
+                            "type": "function",
+                            "function": {"name": tc["name"], "arguments": tc["arguments"]},
+                        })
+                    messages.append(assistant_msg)
+
+                    # 执行每个工具
+                    for idx in sorted(tool_calls.keys()):
+                        tc = tool_calls[idx]
+                        func_name = tc["name"]
+                        func_id = tc["id"]
+
+                        # 通知前端正在查询
+                        yield f"data: {json.dumps({'type': 'tool_call', 'name': func_name, 'id': func_id}, ensure_ascii=False)}\n\n"
+
+                        # 执行工具
+                        try:
+                            arguments = json.loads(tc["arguments"]) if tc["arguments"] else {}
+                            # 为日期参数补充默认值
+                            if "start_date" in arguments and not arguments["start_date"]:
+                                arguments["start_date"] = _today
+                            if "date" in arguments and not arguments["date"]:
+                                arguments["date"] = _today
+
+                            executor = TOOL_EXECUTORS.get(func_name)
+                            if executor:
+                                result = executor(arguments)
+                            else:
+                                result = f"未知工具：{func_name}"
+                        except Exception as e:
+                            logger.warning(f"Tool {func_name} execution failed: {e}")
+                            result = f"工具执行失败：{str(e)[:100]}"
+
+                        # 通知前端工具结果
+                        yield f"data: {json.dumps({'type': 'tool_result', 'name': func_name, 'id': func_id, 'result': result[:500]}, ensure_ascii=False)}\n\n"
+
+                        # 加入messages上下文供下一轮AI使用
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": func_id,
+                            "content": str(result),
+                        })
+
+                    # 继续下一轮，让AI基于工具结果生成回复
+
+                _save_assistant(full_reply)
+                if full_reply:
                     _cb_record_success()
-                    break
-
-                # 处理 tool calls
-                # 先把assistant的tool_call消息加入messages上下文
-                assistant_msg = {"role": "assistant", "content": "".join(content_chunks) or None, "tool_calls": []}
-                for idx in sorted(tool_calls.keys()):
-                    tc = tool_calls[idx]
-                    assistant_msg["tool_calls"].append({
-                        "id": tc["id"],
-                        "type": "function",
-                        "function": {"name": tc["name"], "arguments": tc["arguments"]},
-                    })
-                messages.append(assistant_msg)
-
-                # 执行每个工具
-                for idx in sorted(tool_calls.keys()):
-                    tc = tool_calls[idx]
-                    func_name = tc["name"]
-                    func_id = tc["id"]
-
-                    # 通知前端正在查询
-                    yield f"data: {json.dumps({'type': 'tool_call', 'name': func_name, 'id': func_id}, ensure_ascii=False)}\n\n"
-
-                    # 执行工具
-                    try:
-                        arguments = json.loads(tc["arguments"]) if tc["arguments"] else {}
-                        # 为日期参数补充默认值
-                        if "start_date" in arguments and not arguments["start_date"]:
-                            arguments["start_date"] = _today
-                        if "date" in arguments and not arguments["date"]:
-                            arguments["date"] = _today
-
-                        executor = TOOL_EXECUTORS.get(func_name)
-                        if executor:
-                            result = executor(arguments)
-                        else:
-                            result = f"未知工具：{func_name}"
-                    except Exception as e:
-                        logger.warning(f"Tool {func_name} execution failed: {e}")
-                        result = f"工具执行失败：{str(e)[:100]}"
-
-                    # 通知前端工具结果
-                    yield f"data: {json.dumps({'type': 'tool_result', 'name': func_name, 'id': func_id, 'result': result[:500]}, ensure_ascii=False)}\n\n"
-
-                    # 加入messages上下文供下一轮AI使用
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": func_id,
-                        "content": str(result),
-                    })
-
-                # 继续下一轮，让AI基于工具结果生成回复
 
             # 流结束标记
             yield f"data: {json.dumps({'type': 'done'}, ensure_ascii=False)}\n\n"

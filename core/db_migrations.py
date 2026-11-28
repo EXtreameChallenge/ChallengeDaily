@@ -10,7 +10,7 @@ from config import DB_PATH
 logger = logging.getLogger(__name__)
 
 # ── 数据库 Schema 版本 ──
-SCHEMA_VERSION = 41
+SCHEMA_VERSION = 42
 
 # P-01: 默认数据保留天数（90 天）
 DEFAULT_DATA_RETENTION_DAYS = 90
@@ -1051,6 +1051,25 @@ def _init_db_impl():
                 logger.info("V41: notification_history / search_suggestions 表创建成功")
             except Exception as e:
                 logger.warning(f"V41 schema 升级失败: {e}")
+
+        # V42 (R18): 聊天消息元数据 — 联网来源 / 思考过程 / 功能开关标记。
+        # 背景：web_search 来源清单、deep_think 思考链与编排产物需要随消息落库，
+        # 历史回读时附带 meta；旧消息无 meta 不受影响（向后兼容）。
+        # 幂等：CREATE TABLE IF NOT EXISTS；不 DROP、不清业务数据。
+        if current_version < 42:
+            try:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS chat_message_meta (
+                        message_id    INTEGER PRIMARY KEY,
+                        sources_json  TEXT NOT NULL DEFAULT '[]',
+                        thinking_json TEXT NOT NULL DEFAULT '{}',
+                        flags         TEXT NOT NULL DEFAULT '{}',
+                        created_at    TEXT DEFAULT (datetime('now','localtime'))
+                    )
+                """)
+                logger.info("V42: chat_message_meta 表创建成功")
+            except Exception as e:
+                logger.warning(f"V42 schema 升级失败: {e}")
 
         # 更新版本号
         conn.execute(

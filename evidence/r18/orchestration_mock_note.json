@@ -1,0 +1,14 @@
+{
+  "mode": "orchestration",
+  "evidence_type": "mock",
+  "vm_has_ai_api_key": false,
+  "configured_model": "glm-4.5-flash",
+  "note": "云主机未配置 AI_API_KEY，无法发起真实 LLM 调用；编排路径（plan→execute(≤4)→reflect→final）由 tests/test_r18_websearch_deepthink.py 中的脚本化 mock 客户端验证：thinking_step 携带真实中间产物、子步截断到 4、thinking_done mode=orchestration。配置真实 Key 的宿主上可直接走同一代码路径，无需改动。",
+  "mock_covered_cases": [
+    "规划 JSON 含 5 子步时截断到 MAX_SUBSTEPS=4",
+    "规划非 JSON 时回退两个通用子步",
+    "复盘步骤事件独立发出",
+    "最终回答经 content 事件发出并落库"
+  ],
+  "reasoning_path": "provider 在 delta.reasoning_content 输出思考链时透传为 thinking 事件；该路径不带 tools，绕开 reasoner 模型不支持 function-calling 的限制。"
+}

@@ -1,0 +1,10 @@
+{
+  "query": "Flask Server-Sent Events 流式输出 教程",
+  "started_at": "2026-11-29T01:10:58.799266",
+  "backend": "ddgs 9.16.1 (auto)",
+  "sources": [],
+  "status": "error",
+  "error": "搜索引擎超时或不可用：TimeoutException: error sending request for url (https://www.startpage.com/) > operation timed out",
+  "note": "",
+  "egress_probe": "云主机对外网搜索引擎出口受限（ddgs 各后端超时/403）；本记录为真实尝试结果，未虚构来源。"
+}

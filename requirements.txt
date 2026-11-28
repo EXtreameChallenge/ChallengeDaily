@@ -18,3 +18,11 @@ keyboard>=0.13.5,<0.14     # 键盘统计（Windows）
 sounddevice>=0.4.6,<0.6     # 录音转写
 simpleaudio>=1.0.4,<2.0    # 机械音效
 PyPDF2>=3.0.0,<4.0         # PDF 工具
+
+# R18: 联网搜索 + 正文抽取（懒加载；未安装时 web_search 降级为 search_error，不阻断对话）
+# 安装：pip install "ddgs>=9.0,<10.0" "beautifulsoup4>=4.12,<5.0" "lxml>=5.0,<7.0"
+# 许可证：ddgs MIT；beautifulsoup4 MIT；lxml BSD-3-Clause（均兼容商用/闭源集成）
+# 卸载：pip uninstall ddgs beautifulsoup4 lxml -y
+ddgs>=9.0,<10.0
+beautifulsoup4>=4.12,<5.0
+lxml>=5.0,<7.0
