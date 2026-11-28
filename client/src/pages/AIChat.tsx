@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Children, type ReactElement } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import {
   Send, Plus, Trash2, Bot, Sparkles, RefreshCw,
   Check, Copy, X, Paperclip, ChevronDown, ArrowDown, Brain,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { aiChatStream, getChatHistory, clearChatHistory, executeChatAction, type ChatMessage, type ChatStreamEvent, type ActionConfirmation } from '../api/client'
+import { aiChatStream, getChatHistory, clearChatHistory, executeChatAction, getSettings, type ChatMessage, type ChatStreamEvent, type ActionConfirmation } from '../api/client'
 
 // ════════════════════════════════════════════════════════════
 //  常量
@@ -237,9 +237,7 @@ export default function AIChat() {
   const [sidebarSearch, setSidebarSearch] = useState('')
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [showJump, setShowJump] = useState(false)
-  const [deepThink, setDeepThink] = useState(false)
-  const [webSearch, setWebSearch] = useState(false)
-  const [modelOpen, setModelOpen] = useState(false)
+  const [currentModel, setCurrentModel] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const streamingContentRef = useRef('')
@@ -251,6 +249,7 @@ export default function AIChat() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   // ── 加载历史 ──
   const load = useCallback(async () => {
@@ -258,6 +257,10 @@ export default function AIChat() {
       const { history } = await getChatHistory()
       setMessages(history.map(m => ({ ...m, toolCalls: [], actions: [], actionResults: {} })))
     } catch { /* ignore */ }
+    try {
+      const s = await getSettings()
+      setCurrentModel(s.ai_text_model || s.ai_model || '')
+    } catch { /* 模型名读取失败不阻断对话 */ }
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -783,34 +786,32 @@ export default function AIChat() {
                   <Paperclip size={14} />
                 </button>
                 <button
-                  className={`aic-pill ${deepThink ? 'aic-pill-on' : ''}`}
-                  onClick={() => setDeepThink(v => !v)}
-                  title="深度思考"
+                  disabled
+                  title="后端未支持深度思考开关，该选项暂不可用"
+                  className="aic-pill"
                 >
                   <Brain size={13} />
-                  深度思考
+                  深度思考（未支持）
                 </button>
                 <button
-                  className={`aic-pill ${webSearch ? 'aic-pill-on' : ''}`}
-                  onClick={() => setWebSearch(v => !v)}
-                  title="联网搜索"
+                  disabled
+                  title="后端暂未提供联网检索能力，该开关暂不可用"
+                  className="aic-pill"
                 >
                   <Globe size={13} />
-                  联网搜索
+                  联网搜索（未支持）
                 </button>
               </div>
 
-              {/* 右侧：模型选择 + 设置 + 发送/停止 */}
+              {/* 右侧：当前模型（只读）+ 设置 + 发送/停止 */}
               <div className="aic-composer-trailing">
-                <button
+                <div
                   className="aic-model-btn"
-                  onClick={() => setModelOpen(o => !o)}
-                  title="选择模型"
+                  title="当前模型由后端配置，前端暂不支持切换"
                 >
-                  <span className="aic-model-name">GLM 4.5 Flash</span>
-                  <ChevronDown size={12} className="text-cd-text-tertiary" />
-                </button>
-                <button className="aic-settings-btn" title="设置">
+                  <span className="aic-model-name">{currentModel || '默认模型'}</span>
+                </div>
+                <button className="aic-settings-btn" title="设置" onClick={() => navigate('/settings')}>
                   <Settings size={15} />
                 </button>
 
