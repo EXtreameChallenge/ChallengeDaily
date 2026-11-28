@@ -11,10 +11,12 @@ def test_b22_core_endpoints_do_not_include_scaffold(authed_client):
     import routes
     import enterprise_plugin
 
-    assert len(routes.ALL_BLUEPRINTS) == 60
+    # R17: 新增 relay 蓝图（relay_bp），蓝图 60→61；实测 61
+    assert len(routes.ALL_BLUEPRINTS) == 61
     # 轮10：原 937 - 510 个 P 系列端点 + 2 个真实模板端点 = 429
     # R16: +1 真实端点 POST /api/mubu/import-opml（原 429 快照已过期）
-    assert sum(len(bp.deferred_functions) for bp in routes.ALL_BLUEPRINTS) == 430
+    # R17: +5 真实路由（stats/focus-score、stats/anomalies、relay/actions、chat scene、week-plan/meta year），端点 430→435；实测 435
+    assert sum(len(bp.deferred_functions) for bp in routes.ALL_BLUEPRINTS) == 435
     assert len(enterprise_plugin.load_blueprints()) == 43
 
     status = authed_client.get("/api/enterprise/plugin/status").get_json()
