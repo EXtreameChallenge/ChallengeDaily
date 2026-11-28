@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("CHALLENGE_DAILY_DATA_DIR", tempfile.mkdtemp(prefix="cd_r17_scene_"))
 
 # 预置 routes 包桩，避免触发 routes/__init__.py 的 Windows 依赖链
+_orig_routes = sys.modules.get("routes")
+_orig_validators = sys.modules.get("routes.validators")
 _routes_pkg = types.ModuleType("routes")
 _routes_pkg.__path__ = [str(ROOT / "routes")]
 sys.modules["routes"] = _routes_pkg
@@ -28,6 +30,15 @@ from services.chat_scenes import (  # noqa: E402
     SCENE_KEYS, SCENE_PROMPTS, is_valid_scene, resolve_scene, scene_prompt,
 )
 from routes import validators  # noqa: E402
+
+# 收集阶段即还原真实 routes 包：pytest 收集先于任何 fixture 收尾，
+# 若留桩在 sys.modules，后续测试模块的 `import routes` 会绑定到空桩。
+if _orig_routes is not None:
+    sys.modules["routes"] = _orig_routes
+else:
+    sys.modules.pop("routes", None)
+if _orig_validators is None:
+    sys.modules.pop("routes.validators", None)
 
 
 def test_scene_prompts_cover_all_keys():
