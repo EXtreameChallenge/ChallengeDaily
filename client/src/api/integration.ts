@@ -1090,14 +1090,24 @@ export async function uploadOpmlFile(file: File): Promise<{ status: string; impo
   const token = await getApiToken()
   const formData = new FormData()
   formData.append('file', file)
-  const res = await fetch(`${getBaseUrl()}/api/mubu/import-opml`, {
-    method: 'POST',
-    headers: token ? { 'X-API-Token': token } : {},
-    body: formData,
-  })
+  let res: Response
+  try {
+    res = await fetch(`${getBaseUrl()}/api/mubu/import-opml`, {
+      method: 'POST',
+      headers: token ? { 'X-API-Token': token } : {},
+      body: formData,
+    })
+  } catch {
+    // 网络层失败：后端不可达，明确抛出，不在调用侧静默吞掉
+    throw new Error('无法连接后端服务，OPML 导入未完成')
+  }
   if (!res.ok) {
-    const errData = await res.json().catch(() => ({ error: `HTTP ${res.status}` }))
-    throw new Error(errData.error || 'OPML 导入失败')
+    const errData: { error?: string } = await res.json().catch(() => ({}))
+    const reason =
+      res.status === 501 ? '后端尚未提供 OPML 导入接口（501）'
+      : res.status === 502 ? '导入服务暂不可用（502）'
+      : errData.error || `OPML 导入失败（HTTP ${res.status}）`
+    throw new Error(reason)
   }
   return res.json()
 }
