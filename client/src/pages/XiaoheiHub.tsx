@@ -187,7 +187,8 @@ export default function XiaoheiHub() {
     const body = { ...form, duration_sec: Number(form.duration_sec || 0), date: recordDay }
     try {
       if (editingId) {
-        const r: any = await post(`/api/xiaohei/work-records/${editingId}`, body)
+        // 后端 /work-records/<id> 仅注册 PUT/DELETE，编辑必须走 PUT（POST 会 405）
+        const r: any = await request(`/api/xiaohei/work-records/${editingId}`, { method: 'PUT', body: JSON.stringify(body) })
         flash(r?.ok ? '已保存修改' : (r?.error || '保存失败'))
       } else {
         const r: any = await post('/api/xiaohei/work-records', body)
