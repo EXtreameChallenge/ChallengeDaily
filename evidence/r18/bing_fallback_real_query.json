@@ -1,0 +1,39 @@
+{
+  "query": "Flask Server-Sent Events 流式输出 教程",
+  "started_at": "2026-11-29T01:17:00.731598",
+  "chain": "ddgs 多后端 → cn.bing.com 直连回退",
+  "sources": [
+    {
+      "title": "Flask 教程 | 菜鸟教程",
+      "url": "https://www.runoob.com/flask/flask-tutorial.html",
+      "snippet": "Flask 教程 | 菜鸟教程 菜鸟教程 -- 学的不仅是技术，更是梦想！ Vue3 教程 Vue2 教程 Bootstrap3 Bootstrap4 Bootstrap5 机器学习 PyTorch TensorFlow Sklearn NLP AI Agent Ollama Coding Plan Flask 教程 Flask 教程 Flask 简介 Flask 安装 Flask 第一个应用 Flask 基本概念 Flask 项目结构 Flask 路由 Flask 请求与响"
+    },
+    {
+      "title": "Welcome to Flask — Flask Documentation (3.1.x)",
+      "url": "https://flask.palletsprojects.com/",
+      "snippet": "Welcome to Flask — Flask Documentation (3.1.x) Navigation index modules | next | Flask Documentation (3.1.x) » Welcome to Flask Welcome to Flask ¶ Welcome to Flask’s documentation. Flask is a lightweight WSGI web application framework. It i"
+    },
+    {
+      "title": "【Python Web】一文搞懂 Flask 框架：从入门到实战的完整 ...",
+      "url": "https://blog.csdn.net/climber1121/article/details/146714968",
+      "snippet": "2026年2月23日 · 本文全面介绍Flask框架，涵盖其简介、基础知识、模板系统、表单处理、数据库集成、用户认证与授权、REST API …"
+    },
+    {
+      "title": "Flask 欢迎您 — Flask 文档 (3.1.x) - Flask 框架",
+      "url": "https://flask.org.cn/",
+      "snippet": "2025年3月22日 · 用户指南 ¶ Flask 提供了配置和约定，以及合理的默认值，以便快速入门。 文档的这一部分解释了 Flask 框架的不同 …"
+    },
+    {
+      "title": "欢迎来到 Flask 的世界 — Flask Documentation (3.1.x)",
+      "url": "https://flask.palletsprojects.com/zh-cn/",
+      "snippet": "2026年9月10日 · Flask is a lightweight WSGI web application framework. It is designed to make getting started quick and easy, with …"
+    },
+    {
+      "title": "Python Flask 框架超详细全解 - 知乎",
+      "url": "https://zhuanlan.zhihu.com/p/2025503207003109236",
+      "snippet": "2026年4月9日 · 这是一份 从入门到实战、覆盖所有核心知识点的 Flask 终极教程，你可以直接照着学、照着用，零基础也能完全看懂 …"
+    }
+  ],
+  "status": "ok",
+  "error": null
+}

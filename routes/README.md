@@ -48,7 +48,7 @@
 | 蓝图 | 前缀 | 说明 |
 |------|------|------|
 | agent_bp | /api/agent | AI Agent |
-| chat_bp | /api/chat | 聊天 |
+| chat_bp | /api/ai | 聊天 |
 | coach_bp | /api/coach | AI教练 |
 | insight_bp | /api/insight | 洞察 |
 | deep_insight_bp | /api/deep-insight | 深度洞察 |

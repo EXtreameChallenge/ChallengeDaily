@@ -109,16 +109,21 @@ def test_search_ok_sources_structure(monkeypatch):
 
 
 def test_search_error_on_engine_failure(monkeypatch):
-    """引擎超时/异常：status=error，sources 必为空（禁止空列表假成功）。"""
+    """ddgs 与 Bing 均失败：status=error，sources 必为空（禁止空列表假成功）。"""
 
     class _Timeout(Exception):
         pass
 
     _install_ddgs(monkeypatch, raises=_Timeout("startpage timed out"))
+
+    def _bing_raise(query, max_results=6):
+        raise _Timeout("cn.bing.com timed out")
+
+    monkeypatch.setattr(web_search, "_bing_search", _bing_raise)
     result = web_search.search_web("任意问题")
     assert result.status == "error"
     assert result.sources == []
-    assert result.error and "超时" in result.error or "不可用" in result.error
+    assert result.error and ("ddgs" in result.error or "bing" in result.error)
 
 
 def test_search_empty_query_error(monkeypatch):
@@ -140,12 +145,13 @@ def test_search_empty_query_error(monkeypatch):
 
 
 def test_search_error_when_no_valid_url(monkeypatch):
-    """结果里没有合法 http(s) URL 时按失败处理，不返回空来源列表。"""
+    """结果里没有合法 http(s) URL 且 Bing 回退也无结果：按失败处理。"""
     raw = [
         {"title": "非法链接", "href": "javascript:alert(1)", "body": "x"},
         {"title": "缺 URL", "body": "y"},
     ]
     _install_ddgs(monkeypatch, raw=raw)
+    monkeypatch.setattr(web_search, "_bing_search", lambda query, max_results=6: [])
     result = web_search.search_web("问题")
     assert result.status == "error"
     assert result.sources == []
@@ -162,6 +168,70 @@ def test_build_sources_context_numbering():
     assert "[2] 乙" in ctx and "https://example.com/2" in ctx
     assert "[n]" in ctx  # 引用约束说明
     assert web_search.build_sources_context([]) == ""
+
+
+# ── be3b: cn.bing.com 直连回退与解析 ──
+
+_BING_HTML_TWO = """
+<html><body><ol id="b_results">
+<li class="b_algo">
+  <h2><a href="https://example.com/flask">Flask 框架指南</a></h2>
+  <div class="b_caption"><p>Flask 是一个轻量 Python Web 框架。</p></div>
+</li>
+<li class="b_algo">
+  <h2><a href="https://example.com/sse">SSE 流式输出教程</a></h2>
+  <div class="b_caption"><p>Server-Sent Events 用于服务端推送。</p></div>
+</li>
+</ol></body></html>
+"""
+
+
+def test_parse_bing_html_basic():
+    """Bing 结果页解析：标题/URL/摘要与 b_algo 结构对应。"""
+    records = web_search._parse_bing_html(_BING_HTML_TWO)
+    assert len(records) == 2
+    assert records[0]["title"] == "Flask 框架指南"
+    assert records[0]["url"] == "https://example.com/flask"
+    assert "轻量" in records[0]["snippet"]
+    assert records[1]["url"] == "https://example.com/sse"
+
+
+def test_parse_bing_html_skips_invalid_and_dedup():
+    """非法协议链接跳过，同 URL 去重。"""
+    html = """
+    <li class="b_algo"><h2><a href="javascript:alert(1)">脚本链接</a></h2></li>
+    <li class="b_algo"><h2><a href="https://example.com/a">合法 A</a></h2><p>摘要 A</p></li>
+    <li class="b_algo"><h2><a href="https://example.com/a">重复 A</a></h2><p>重复</p></li>
+    """
+    records = web_search._parse_bing_html(html)
+    assert len(records) == 1
+    assert records[0]["url"] == "https://example.com/a"
+
+
+def test_parse_bing_html_empty_page():
+    """无 b_algo 结构的页面返回空列表，不伪造结果。"""
+    assert web_search._parse_bing_html("<html><body>无结果</body></html>") == []
+
+
+def test_search_falls_back_to_bing(monkeypatch):
+    """ddgs 失败后回退 Bing：来源来自 Bing 解析结果，status=ok。"""
+
+    class _Timeout(Exception):
+        pass
+
+    _install_ddgs(monkeypatch, raises=_Timeout("ddgs down"))
+    bing_records = [
+        {"title": "Bing 结果甲", "url": "https://example.com/1", "snippet": "摘要甲"},
+        {"title": "Bing 结果乙", "url": "https://example.com/2", "snippet": "摘要乙"},
+    ]
+    monkeypatch.setattr(web_search, "_bing_search", lambda query, max_results=6: bing_records)
+    monkeypatch.setattr(web_search, "_fetch_excerpt", lambda url: "")
+    result = web_search.search_web("测试问题")
+    assert result.status == "ok"
+    assert [s["url"] for s in result.sources] == [
+        "https://example.com/1",
+        "https://example.com/2",
+    ]
 
 
 # ═══════════════════════════════════════════════════════════════
