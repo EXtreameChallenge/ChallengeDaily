@@ -61,7 +61,7 @@ function pickLowpoint(todayMin: number, hour: number): string | null {
   // 仅在上午到下午早段（6-16 点）且今日时长较短时显示
   if (hour < 6 || hour > 16) return null
   if (todayMin >= 60) return null // 已专注 1 小时以上不再提示
-  return LOWPOINT_MESSAGES[Math.floor(Math.random() * LOWPOINT_MESSAGES.length)]
+  return LOWPOINT_MESSAGES[(todayMin + hour) % LOWPOINT_MESSAGES.length]
 }
 
 export default function EmotionalCare() {

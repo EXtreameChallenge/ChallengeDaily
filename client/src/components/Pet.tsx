@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { getTodayStats, getCoachStatus, getPetMood, type CoachStatus, type PetMood } from '../api/client'
 
+// 消息池按序号轮播（不使用随机数，避免不可复现的展示结果）
+let msgRot = 0
+function rotatingPick<T>(pool: T[]): T | undefined {
+  if (pool.length === 0) return undefined
+  msgRot = (msgRot + 1) % pool.length
+  return pool[msgRot]
+}
+
 // ─── 宠物形象定义 ──────────────────────────────
 type PetStyle = 'yuexinmao' | 'codex' | 'claude' | 'cat'
 
@@ -177,8 +185,7 @@ export default function Pet() {
     const blink = () => {
       setEyeBlink(true)
       window.setTimeout(() => setEyeBlink(false), 150)
-      const nextBlink = 2000 + Math.random() * 4000
-      blinkTimer.current = window.setTimeout(blink, nextBlink)
+      blinkTimer.current = window.setTimeout(blink, 2500)
     }
     blinkTimer.current = window.setTimeout(blink, 3000)
     return () => { if (blinkTimer.current) window.clearTimeout(blinkTimer.current) }
@@ -197,9 +204,9 @@ export default function Pet() {
     const showIdle = () => {
       // P7-3: 使用情绪消息池替代固定消息
       const pool = MOOD_MESSAGES[mood] || (currentActivity ? WORK_MESSAGES : IDLE_MESSAGES)
-      const msg = pool[Math.floor(Math.random() * pool.length)]
-      showBubble(msg, 4000)
-      idleMsgTimer.current = window.setTimeout(showIdle, 30000 + Math.random() * 30000)
+      const msg = rotatingPick(pool)
+      if (msg) showBubble(msg, 4000)
+      idleMsgTimer.current = window.setTimeout(showIdle, 30000)
     }
     idleMsgTimer.current = window.setTimeout(showIdle, 10000)
     return () => { if (idleMsgTimer.current) window.clearTimeout(idleMsgTimer.current) }
@@ -232,8 +239,8 @@ export default function Pet() {
     setHappy(true)
     if (happyTimer.current) window.clearTimeout(happyTimer.current)
     happyTimer.current = window.setTimeout(() => setHappy(false), 1000)
-    const msg = ENCOURAGE_MESSAGES[Math.floor(Math.random() * ENCOURAGE_MESSAGES.length)]
-    showBubble(msg, 3500)
+    const msg = rotatingPick(ENCOURAGE_MESSAGES)
+    if (msg) showBubble(msg, 3500)
   }, [isDragging, showBubble])
 
   const handleMouseDown = (e: React.MouseEvent) => {

@@ -2,15 +2,47 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { get, post } from '../api/client'
 
-const DEMO_MODULES: Record<string, { icon: string; title: string; desc: string }> = {
-  publisher: { icon: '📹', title: '视频发布器', desc: '账号绑定与多平台发布均未接线；接口返回 not_implemented，不会创建任务。' },
-  wechat: { icon: '💬', title: '微信集成', desc: '扫码登录与消息同步未接线；不会拉起登录，也不会写绑定状态。' },
-  browser: { icon: '🌐', title: '浏览器自动化', desc: 'DeepSeek/ChatGPT 自动开窗未接线；不会启动浏览器。' },
-  mcp: { icon: '🔧', title: 'MCP 服务器管理', desc: '企业页仅保留说明；真实开关在「设置 → 集成 → MCP stdio 服务」。' },
-  miniprogram: { icon: '📱', title: '小程序同步', desc: '同步通道未接线；不会上传或下载任何数据。' },
-  student: { icon: '🎓', title: '学生认证', desc: '认证服务未接入；不会自动通过任何邮箱，也不返回 verified=true。' },
-  festival: { icon: '🎉', title: '效率节活动', desc: '活动数据未接入；当前不展示虚构奖励或排名。' },
-  survey: { icon: '📝', title: '问卷调查', desc: '问卷系统未接入；不会记录或丢弃任何答案。' },
+const DEMO_MODULES: Record<string, { icon: string; title: string; desc: string; need: string }> = {
+  publisher: {
+    icon: '📹', title: '视频发布器',
+    desc: '账号绑定与多平台发布均未接线；接口返回 not_implemented，不会创建任务。',
+    need: '启用条件：需要各视频平台开放平台账号与 API 授权凭证，并由后端补齐账号绑定与发布任务接口。',
+  },
+  wechat: {
+    icon: '💬', title: '微信集成',
+    desc: '扫码登录与消息同步未接线；不会拉起登录，也不会写绑定状态。',
+    need: '启用条件：需要微信公众号 / 企业微信的 appid、secret 与可访问的回调 webhook URL，并由后端补齐绑定流程。',
+  },
+  browser: {
+    icon: '🌐', title: '浏览器自动化',
+    desc: 'DeepSeek/ChatGPT 自动开窗未接线；不会启动浏览器。',
+    need: '启用条件：需要本机受控浏览器与自动化驱动（如 Playwright），并由后端补齐开窗 / 页面操作接口。',
+  },
+  mcp: {
+    icon: '🔧', title: 'MCP 服务器管理',
+    desc: '企业页仅保留说明；真实开关在「设置 → 集成 → MCP stdio 服务」。',
+    need: '启用条件：无需外部账号；MCP stdio 开关已在设置 → 集成中提供，本页不再重复管理。',
+  },
+  miniprogram: {
+    icon: '📱', title: '小程序同步',
+    desc: '同步通道未接线；不会上传或下载任何数据。',
+    need: '启用条件：需要小程序账号凭证与配套的同步通道后端接口，当前均未提供。',
+  },
+  student: {
+    icon: '🎓', title: '学生认证',
+    desc: '认证服务未接入；不会自动通过任何邮箱，也不返回 verified=true。',
+    need: '启用条件：需要学校邮箱域名校验规则或第三方认证服务接口，当前均未提供。',
+  },
+  festival: {
+    icon: '🎉', title: '效率节活动',
+    desc: '活动数据未接入；当前不展示虚构奖励或排名。',
+    need: '启用条件：需要运营侧提供活动规则、奖励配置与排名数据源的后端接口，当前均未提供。',
+  },
+  survey: {
+    icon: '📝', title: '问卷调查',
+    desc: '问卷系统未接入；不会记录或丢弃任何答案。',
+    need: '启用条件：需要问卷模板配置与答案落库的后端接口，当前均未提供。',
+  },
 }
 
 export default function EnterpriseHub() {
@@ -163,6 +195,7 @@ export default function EnterpriseHub() {
           <div className="text-6xl mb-4">{DEMO_MODULES[activeTab].icon}</div>
           <h2 className="text-base font-semibold mb-2">{DEMO_MODULES[activeTab].title}</h2>
           <p className="text-sm text-gray-500 max-w-lg mx-auto">{DEMO_MODULES[activeTab].desc}</p>
+          <p className="text-xs text-amber-700/80 max-w-lg mx-auto mt-3">{DEMO_MODULES[activeTab].need}</p>
           {activeTab === 'mcp' && (
             <Link to="/settings" className="inline-block mt-4 px-4 py-2 bg-cd-accent text-white text-sm rounded-xl">
               去设置 → 集成 → MCP 开关

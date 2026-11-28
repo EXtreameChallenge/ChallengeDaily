@@ -1,5 +1,5 @@
-﻿import { useRelayEngine, type RelayCard } from './RelayEngine'
-import { X, ChevronRight } from 'lucide-react'
+import { useRelayEngine, type RelayCard, type ActionRuntime } from './RelayEngine'
+import { X, ChevronRight, Loader2, CheckCircle2, Ban, AlertCircle } from 'lucide-react'
 
 /**
  * 接力卡片 UI 组件
@@ -10,18 +10,19 @@ import { X, ChevronRight } from 'lucide-react'
  * - 主按钮高亮，用户一眼知道"推荐做什么"
  * - 可关闭，不强制
  *
- * 科学依据：
- * - BJ Fogg 行为模型：降低"行动"的能力门槛到一次点击
- * - 决策疲劳：最多3个选项，主按钮预推荐
- * - 自主感：永远可以关闭/忽略
+ * 动作执行结果来自后端动作端点：
+ * - 成功：展示执行结果；不支持：展示后端给出的原因；失败：展示错误提示。
  */
 
-interface RelayCardViewProps {
-  card: RelayCard
+const RUNTIME_META: Record<ActionRuntime['status'], { icon: typeof CheckCircle2; cls: string } | null> = {
+  pending: { icon: Loader2, cls: 'text-cd-text-tertiary' },
+  ok: { icon: CheckCircle2, cls: 'text-cd-green' },
+  unsupported: { icon: Ban, cls: 'text-amber-400' },
+  error: { icon: AlertCircle, cls: 'text-red-400' },
 }
 
-export function RelayCardView({ card }: RelayCardViewProps) {
-  const { dismissCard } = useRelayEngine()
+export function RelayCardView({ card }: { card: RelayCard }) {
+  const { dismissCard, executeAction } = useRelayEngine()
 
   return (
     <div className="bg-cd-card border border-cd-green/30 rounded-2xl shadow-lg shadow-cd-green/5 overflow-hidden animate-slide-in-right">
@@ -51,28 +52,54 @@ export function RelayCardView({ card }: RelayCardViewProps) {
           {card.message}
         </p>
 
-        {/* 行动按钮：后端尚未接入对应执行链路，全部禁用并标注不可用 */}
+        {/* 行动按钮：点击后由后端动作端点执行，状态按后端响应如实展示 */}
         <div className="flex flex-wrap gap-2">
-          {card.actions.map((action, idx) => (
-            <button
-              key={idx}
-              disabled
-              title="该动作尚未接入"
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-2xl text-xs font-medium transition ${
-                action.primary
-                  ? 'bg-cd-green text-white hover:opacity-90'
-                  : 'border border-cd-border text-cd-text-secondary hover:bg-cd-hover hover:text-cd-text'
-              }`}
-            >
-              {action.label}
-              {action.primary && <ChevronRight size={12} />}
-            </button>
-          ))}
+          {card.actions.map((action, idx) => {
+            const rt = card.actionRuntimes?.[idx]
+            const pending = rt?.status === 'pending'
+            const meta = rt ? RUNTIME_META[rt.status] : null
+            const Icon = meta?.icon
+            return (
+              <button
+                key={idx}
+                onClick={() => executeAction(card.id, idx)}
+                disabled={pending}
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-2xl text-xs font-medium transition ${
+                  action.primary
+                    ? 'bg-cd-green text-white hover:opacity-90'
+                    : 'border border-cd-border text-cd-text-secondary hover:bg-cd-hover hover:text-cd-text'
+                } ${pending ? 'opacity-60 cursor-wait' : ''}`}
+              >
+                {Icon && <Icon size={12} className={meta?.cls} />}
+                {action.label}
+                {action.primary && !rt && <ChevronRight size={12} />}
+              </button>
+            )
+          })}
         </div>
-        <p className="text-xs text-cd-text-tertiary mt-2">该动作尚未接入，暂不可执行</p>
+
+        {/* 最近一次动作的执行结果 / 原因 / 错误 */}
+        {card.actionRuntimes && Object.values(card.actionRuntimes).length > 0 && (
+          <div className="mt-2 space-y-1">
+            {Object.entries(card.actionRuntimes).map(([idx, rt]) => {
+              const meta = RUNTIME_META[rt.status]
+              const Icon = meta?.icon
+              return (
+                <p key={idx} className={`text-xs flex items-center gap-1 ${meta?.cls || 'text-cd-text-tertiary'}`}>
+                  {Icon && <Icon size={11} className={pendingCls(rt.status)} />}
+                  {rt.message}
+                </p>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
+}
+
+function pendingCls(status: ActionRuntime['status']): string {
+  return status === 'pending' ? 'animate-spin' : ''
 }
 
 /**

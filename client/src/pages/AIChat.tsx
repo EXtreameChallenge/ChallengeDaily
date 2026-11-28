@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, Children, type React
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import {
   Send, Plus, Trash2, Bot, Sparkles, RefreshCw,
-  Check, Copy, X, Paperclip, ChevronDown, ArrowDown, Brain,
+  Check, Copy, X, ChevronDown, ArrowDown, Brain,
   BarChart3, ListTodo, Timer, FileText, TrendingUp, UserCircle,
   Loader2, PanelLeftClose, PanelLeftOpen, Square, Settings,
   Search, Globe, ChevronRight,
@@ -28,6 +28,15 @@ const TOOL_LABELS: Record<string, { label: string; emoji: string }> = {
   save_diary:          { label: '保存日记',     emoji: '📝' },
 }
 
+// 对话场景（请求体 scene 字段；依赖后端 be2 补丁 SCENE_PROMPTS 匹配场景提示词）
+const SCENES: Array<{ key: string; label: string }> = [
+  { key: 'general', label: '通用' },
+  { key: 'plan', label: '计划待办' },
+  { key: 'review', label: '复盘总结' },
+  { key: 'coach', label: '教练建议' },
+  { key: 'diary', label: '日记记录' },
+]
+
 // 欢迎页快捷建议卡片
 const QUICK_SUGGESTIONS = [
   { icon: BarChart3,   title: '今日工作概览', desc: '快速了解今天的整体情况', prompt: '我今天的工作情况怎么样？请给我一个概览' },
@@ -48,12 +57,6 @@ interface ToolCall {
   result?: string
   startedAt: number
   finishedAt?: number
-}
-
-interface Attachment {
-  id: string
-  name: string
-  size: number
 }
 
 interface DisplayMessage {
@@ -235,7 +238,7 @@ export default function AIChat() {
   const [loading, setLoading] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [sidebarSearch, setSidebarSearch] = useState('')
-  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [scene, setScene] = useState('general')
   const [showJump, setShowJump] = useState(false)
   const [currentModel, setCurrentModel] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -244,7 +247,6 @@ export default function AIChat() {
   const streamingReasoningRef = useRef('')
   const reasoningStartRef = useRef<number>(0)
   const nearBottomRef = useRef(true)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const sentFromUrlRef = useRef(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -310,7 +312,6 @@ export default function AIChat() {
     const msg = (text || input).trim()
     if (!msg || loading) return
     setInput('')
-    setAttachments([])
     setLoading(true)
     streamingContentRef.current = ''
     streamingReasoningRef.current = ''
@@ -421,6 +422,7 @@ export default function AIChat() {
           }
         },
         controller.signal,
+        scene,
       )
     } catch (e: any) {
       if (controller.signal.aborted || e?.name === 'AbortError') return
@@ -457,15 +459,6 @@ export default function AIChat() {
         m.id === msgId ? { ...m, actionResults: { ...m.actionResults, [idx]: 'rejected' as const } } : m
       ))
     }
-  }
-
-  // ── 附件（占位：仅本地预览） ──
-  const onPickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files) return
-    const added: Attachment[] = Array.from(files).map(f => ({ id: `${Date.now()}-${f.name}`, name: f.name, size: f.size }))
-    setAttachments(prev => [...prev, ...added])
-    e.target.value = ''
   }
 
   // ── 侧栏：按日期分组历史 ──
@@ -560,7 +553,7 @@ export default function AIChat() {
         {/* 底部：设置 + 折叠 */}
         <div className="aic-side-bottom">
           {sidebarOpen && (
-            <button className="aic-session-row" title="设置（占位）">
+            <button onClick={() => navigate('/settings')} className="aic-session-row" title="打开设置">
               <Settings size={14} className="shrink-0" />
               <span className="aic-session-title">设置</span>
             </button>
@@ -728,27 +721,6 @@ export default function AIChat() {
 
         {/* ═══════ 底部 Composer ═══════ */}
         <div className="aic-composer-wrap">
-          {/* 附件预览条 */}
-          {attachments.length > 0 && (
-            <div className="aic-attachments">
-              {attachments.map(a => (
-                <div key={a.id} className="aic-attachment-card">
-                  <FileText size={16} className="text-cd-accent shrink-0" />
-                  <div className="aic-attachment-info">
-                    <div className="aic-attachment-name">{a.name}</div>
-                    <div className="aic-attachment-size">{(a.size / 1024).toFixed(1)} KB</div>
-                  </div>
-                  <button
-                    onClick={() => setAttachments(prev => prev.filter(p => p.id !== a.id))}
-                    className="aic-attachment-remove"
-                  >
-                    <X size={10} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
           {/* composer 卡片 */}
           <div className="aic-composer glass-strong">
             <textarea
@@ -766,28 +738,25 @@ export default function AIChat() {
               rows={1}
               disabled={loading}
             />
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={onPickFiles}
-            />
 
             {/* 底部工具栏 */}
             <div className="aic-composer-row">
               {/* 左侧工具 */}
               <div className="aic-composer-tools">
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="aic-add-btn"
-                  title="添加附件"
-                >
-                  <Paperclip size={14} />
-                </button>
+                {/* 场景选择：随请求体 scene 字段发送给后端匹配场景提示词 */}
+                {SCENES.map(s => (
+                  <button
+                    key={s.key}
+                    onClick={() => setScene(s.key)}
+                    title={`对话场景：${s.label}`}
+                    className={`aic-pill ${scene === s.key ? 'aic-pill-on' : ''}`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
                 <button
                   disabled
-                  title="后端未支持深度思考开关，该选项暂不可用"
+                  title="后端对话接口未提供深度思考模式，该开关暂不可用；当前模型按后端默认配置回答"
                   className="aic-pill"
                 >
                   <Brain size={13} />
@@ -795,7 +764,7 @@ export default function AIChat() {
                 </button>
                 <button
                   disabled
-                  title="后端暂未提供联网检索能力，该开关暂不可用"
+                  title="后端对话链路未接入联网检索工具，也未配置搜索服务凭证；当前仅基于本地数据回答，该开关暂不可用"
                   className="aic-pill"
                 >
                   <Globe size={13} />

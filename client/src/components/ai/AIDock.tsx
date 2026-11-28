@@ -66,39 +66,11 @@ const AGENT_TOOLS = [
   { label: '番茄钟', icon: Timer, prompt: '我最近的番茄钟执行情况怎么样？' },
 ]
 
-/** 功能开关按钮（仿 DeepSeek harness） */
-function ToggleButton({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean
-  onClick: () => void
-  icon: React.ComponentType<{ size?: number | string; className?: string }>
-  label: string
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-1 h-7 px-2.5 rounded-full text-xs transition border ${
-        active
-          ? 'bg-cd-accent/20 border-cd-accent/50 text-white'
-          : 'border-white/15 text-white/65 hover:bg-white/10'
-      }`}
-    >
-      <Icon size={12} />
-      {label}
-    </button>
-  )
-}
-
 export default function AIDock() {
   const location = useLocation()
   const [input, setInput] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [mode, setMode] = useState<DockMode>('chat')
-  const [deepThink, setDeepThink] = useState(false)
   const [messages, setMessages] = useState<DockMessage[]>([])
   const [streaming, setStreaming] = useState(false)
 
@@ -146,14 +118,10 @@ export default function AIDock() {
 
   const nextId = () => idRef.current++
 
-  /** 组装发送给后端的消息：附带当前页面上下文 + 开关提示 */
+  /** 组装发送给后端的消息：附带当前页面上下文 */
   const buildComposed = useCallback(
-    (text: string): string => {
-      let composed = `【当前页面：${pageLabel}】\n${text}`
-      if (deepThink) composed += '\n\n[请先进行深度思考，再给出回答]'
-      return composed
-    },
-    [pageLabel, deepThink],
+    (text: string): string => `【当前页面：${pageLabel}】\n${text}`,
+    [pageLabel],
   )
 
   const handleSend = useCallback(
@@ -327,15 +295,17 @@ export default function AIDock() {
           {/* 功能工具栏：仅展开时显示 */}
           <div className="px-3 pt-2 pb-2 shrink-0 bg-white/5">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <ToggleButton
-                active={deepThink}
-                onClick={() => setDeepThink(v => !v)}
-                icon={Brain}
-                label="深度思考"
-              />
               <button
                 disabled
-                title="后端暂未提供联网检索能力，该开关暂不可用"
+                title="后端对话接口未提供深度思考模式，该开关暂不可用；当前模型按后端默认配置回答"
+                className="flex items-center gap-1 h-7 px-2.5 rounded-full text-xs border border-white/15 text-white/40 cursor-not-allowed"
+              >
+                <Brain size={12} />
+                深度思考（未支持）
+              </button>
+              <button
+                disabled
+                title="后端对话链路未接入联网检索工具，也未配置搜索服务凭证；当前仅基于本地数据回答，该开关暂不可用"
                 className="flex items-center gap-1 h-7 px-2.5 rounded-full text-xs border border-white/15 text-white/40 cursor-not-allowed"
               >
                 <Globe size={12} />

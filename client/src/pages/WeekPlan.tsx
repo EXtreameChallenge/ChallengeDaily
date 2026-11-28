@@ -5,7 +5,7 @@ import {
 } from 'recharts'
 import {
   getWeekPlan, getUnassignedTodos, getWeekPlanStats, getMonthPlan, getMonthPlanStats,
-  assignTodo, unassignTodo, createTodo, request, updatePlanMeta,
+  assignTodo, unassignTodo, createTodo, request, updatePlanMeta, getPlanMeta,
   getWeekStart, getWeekDates, getMonthKey, getGoals,
   type TodoV2, type WeekPlanData, type WeekPlanStats, type MonthPlanData, type MonthPlanStats,
 } from '../api/client'
@@ -44,7 +44,9 @@ export default function WeekPlan() {
   const [yearMonthStats, setYearMonthStats] = useState<(MonthPlanStats | null)[]>([])
   const [yearWeekStats, setYearWeekStats] = useState<Map<string, WeekPlanStats>>(new Map())
   const [yearLoading, setYearLoading] = useState(false)
-  const [yearGoal, setYearGoal] = useState('') // 年度目标：年视图仅预览，后端 plan_type 白名单仅 month/week，不落盘
+  const [yearGoal, setYearGoal] = useState('')
+  const [yearGoalSaving, setYearGoalSaving] = useState(false)
+  const [yearGoalError, setYearGoalError] = useState<string | null>(null)
   const [monthGoalDraft, setMonthGoalDraft] = useState('')
   const [dragId, setDragId] = useState<number | null>(null)
   const [dragOverCol, setDragOverCol] = useState<string | null>(null)
@@ -100,6 +102,8 @@ export default function WeekPlan() {
         if (s) wMap.set(ws, s)
       })
       setYearWeekStats(wMap)
+      // 读取已保存的年度目标（be2 放开 year 类型后生效；读路径未就绪时保持空）
+      getPlanMeta('year', String(year)).then(meta => setYearGoal(meta.goal || '')).catch(() => {})
       // 过滤出跨越该年的目标
       setYearGoals((goalsRes.goals || []).filter((g: any) => {
         const sy = g.start_date ? new Date(g.start_date).getFullYear() : year
@@ -213,6 +217,20 @@ export default function WeekPlan() {
       success('月目标已更新')
       loadMonth(monthKey)
     } catch { error('保存月目标失败') }
+  }
+
+  // 年度目标保存（依赖后端 be2 补丁放开 plan_type=year；失败保留错误态，不弹假成功）
+  const saveYearGoal = async () => {
+    setYearGoalError(null)
+    setYearGoalSaving(true)
+    try {
+      await updatePlanMeta({ plan_type: 'year', plan_key: String(yearKey), goal: yearGoal })
+      success('年度目标已保存')
+    } catch (e) {
+      setYearGoalError(e instanceof Error ? e.message : '保存年度目标失败，请稍后重试')
+    } finally {
+      setYearGoalSaving(false)
+    }
   }
 
   // ── AI 拆解目标 ──
@@ -399,6 +417,9 @@ export default function WeekPlan() {
             setYearGoal={setYearGoal}
             yearGoals={yearGoals}
             getYearWeekStarts={_getYearWeekStarts}
+            onSaveYearGoal={saveYearGoal}
+            yearGoalSaving={yearGoalSaving}
+            yearGoalError={yearGoalError}
           />
         )}
         {viewMode === 'month' && monthPlan && (

@@ -129,8 +129,13 @@ export async function splitTask(data: { parent_id: number; title: string; week_s
   return request('/api/week-plan/split', { method: 'POST', body: JSON.stringify(data) }) as Promise<{ status: string; id: number }>
 }
 
-export async function updatePlanMeta(data: { plan_type: 'month' | 'week'; plan_key: string; title?: string; goal?: string }): Promise<{ status: string }> {
+export async function updatePlanMeta(data: { plan_type: 'month' | 'week' | 'year'; plan_key: string; title?: string; goal?: string }): Promise<{ status: string }> {
   return request('/api/week-plan/meta', { method: 'PUT', body: JSON.stringify(data) }) as Promise<{ status: string }>
+}
+
+/** 读取计划元数据（依赖后端 be2 补丁放开 year 类型并提供 meta 读路径；失败时返回空目标） */
+export async function getPlanMeta(planType: 'month' | 'week' | 'year', planKey: string): Promise<{ title?: string; goal?: string }> {
+  return request(`/api/week-plan/meta?plan_type=${planType}&plan_key=${encodeURIComponent(planKey)}`) as Promise<{ title?: string; goal?: string }>
 }
 
 export async function getWeekPlanStats(weekStart: string): Promise<WeekPlanStats> {

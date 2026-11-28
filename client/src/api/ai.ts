@@ -24,11 +24,12 @@ export interface ActionConfirmation {
   confirm_message: string
 }
 
-/** 流式对话：返回一个可读的SSE流 */
+/** 流式对话：返回一个可读的SSE流；scene 为对话场景（依赖后端 be2 补丁 SCENE_PROMPTS） */
 export async function aiChatStream(
   message: string,
   onEvent: (event: ChatStreamEvent) => void,
   signal?: AbortSignal,
+  scene?: string,
 ): Promise<void> {
   const token = await getApiToken()
   const url = `${getBaseUrl()}/api/ai/chat/stream`
@@ -38,7 +39,7 @@ export async function aiChatStream(
       'Content-Type': 'application/json',
       ...(token ? { 'X-API-Token': token } : {}),
     },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(scene ? { message, scene } : { message }),
     signal,
   })
   if (!res.ok) {

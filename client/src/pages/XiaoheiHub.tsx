@@ -615,9 +615,9 @@ export default function XiaoheiHub() {
           <div className="text-6xl mb-4">📄</div>
           <h2 className="text-base font-semibold mb-2">PDF工具箱</h2>
           <p className="text-sm text-gray-500 mb-6">
-            合并 / 拆分请在「工具中心 → PDF工具」使用；真实压缩需 Ghostscript，规划中。
+            合并 / 拆分请在「工具中心 → PDF工具」使用；压缩功能后端返回 501：仓库内未集成 Ghostscript/qpdf 压缩引擎，不做原样复制的假压缩。
           </p>
-          <button disabled className="px-6 py-3 bg-gray-200 text-gray-500 rounded-xl cursor-not-allowed">压缩（规划中）</button>
+          <button disabled className="px-6 py-3 bg-gray-200 text-gray-500 rounded-xl cursor-not-allowed">压缩暂不可用</button>
         </div>
       )}
 
@@ -629,15 +629,23 @@ export default function XiaoheiHub() {
             <div><span className="text-gray-500">余额: </span><span className="text-3xl font-bold">{points.balance}</span></div>
             <div><span className="text-gray-500">累计获得: </span><span className="text-3xl font-bold">{points.credits}</span></div>
           </div>
-          <p className="text-sm text-gray-500 mb-4">积分可用于AI报告生成、词云、PDF压缩等功能，消费后写入真实账本</p>
+          <p className="text-sm text-gray-500 mb-4">积分可用于 AI 报告生成、词云、音频转写等已接入功能，消费后写入真实账本</p>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {Object.entries(pricing).map(([item, price]) => (
-              <div key={item} className="p-4 bg-white/50 rounded-xl">
-                <div className="font-medium text-sm">{PRICING_LABELS[item] || item}</div>
-                <div className="text-xs text-gray-500 mt-1">{price} 积分/次</div>
-                <button onClick={() => consumePoints(item)} className="mt-2 px-3 py-1 bg-cd-accent text-white rounded-lg text-xs">消费</button>
-              </div>
-            ))}
+            {Object.entries(pricing).map(([item, price]) => {
+              const compressDisabled = item === 'pdf_compress'
+              return (
+                <div key={item} className="p-4 bg-white/50 rounded-xl">
+                  <div className="font-medium text-sm">{PRICING_LABELS[item] || item}</div>
+                  <div className="text-xs text-gray-500 mt-1">{price} 积分/次</div>
+                  <button
+                    onClick={() => consumePoints(item)}
+                    disabled={compressDisabled}
+                    title={compressDisabled ? '压缩引擎未集成（后端 501），暂不可用，不扣除积分' : undefined}
+                    className="mt-2 px-3 py-1 bg-cd-accent text-white rounded-lg text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                  >消费</button>
+                </div>
+              )
+            })}
           </div>
           <div className="mt-6">
             <h3 className="text-sm font-semibold mb-2">使用记录</h3>
@@ -769,8 +777,9 @@ export default function XiaoheiHub() {
         <div className="glass rounded-2xl p-8 text-center">
           <div className="text-6xl mb-4">💬</div>
           <h2 className="text-base font-semibold mb-2">微信集成</h2>
-          <p className="text-sm text-gray-500 mb-4">微信集成规划中：后续接入小黑 xiaoheiBot 微信绑定流程</p>
-          <button disabled className="px-4 py-2 bg-gray-300 text-white rounded-xl cursor-not-allowed">暂未开放</button>
+          <p className="text-sm text-gray-500 mb-2">微信绑定与消息同步未接入，不会拉起登录，也不会写入绑定状态。</p>
+          <p className="text-xs text-gray-400 mb-4">启用条件：需要微信公众号 / 企业微信的 appid、secret 与可访问的回调 webhook URL，并由后端补齐绑定流程。</p>
+          <button disabled className="px-4 py-2 bg-gray-300 text-white rounded-xl cursor-not-allowed">暂不可用</button>
         </div>
       )}
 
@@ -801,9 +810,10 @@ export default function XiaoheiHub() {
             演示 / 规划中 · 活动数据未接入
           </div>
           <h2 className="text-base font-semibold mb-2">🔥 效率节</h2>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-gray-500 mb-2">
             当前没有真实活动、奖励或排名数据；不会展示虚构奖励。已解锁的真实成就请看「徽章」Tab。
           </p>
+          <p className="text-xs text-gray-400">启用条件：需要运营侧提供活动规则、奖励配置与排名数据源的后端接口，当前均未提供。</p>
         </div>
       )}
 
@@ -814,9 +824,10 @@ export default function XiaoheiHub() {
             演示 / 规划中 · 问卷系统未接入
           </div>
           <h2 className="text-base font-semibold mb-2">问卷调查</h2>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-gray-500 mb-2">
             暂无真实问卷；提交入口未开放，不会记录或丢弃任何答案。
           </p>
+          <p className="text-xs text-gray-400">启用条件：需要问卷模板配置与答案落库的后端接口，当前均未提供。</p>
         </div>
       )}
 

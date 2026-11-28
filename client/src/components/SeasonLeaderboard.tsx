@@ -18,6 +18,9 @@ import {
 } from '../api/client'
 import { useToast } from './Toast'
 
+// 组件实例序号（用于无障碍 id，替代随机串）
+let lbSeq = 0
+
 interface Props {
   open: boolean
   onClose: () => void
@@ -157,7 +160,7 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
   // H3 修复：Modal 焦点管理 — ESC 键关闭 + 打开时聚焦 + role/aria 无障碍
   // 注意：hooks 必须在 early return 之前调用，否则违反 React Hooks 规则
   const modalRef = useRef<HTMLDivElement>(null)
-  const titleId = useMemo(() => `season-lb-title-${Math.random().toString(36).slice(2, 8)}`, [])
+  const titleId = useMemo(() => { lbSeq += 1; return `season-lb-title-${lbSeq}` }, [])
   useEffect(() => {
     if (!open) return
     const handleKeyDown = (e: KeyboardEvent) => {

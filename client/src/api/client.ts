@@ -27,15 +27,19 @@ export { startPomodoro, stopPomodoro, getPomodoroSessions, getPomodoroStats, get
 export type { PomodoroSession, PomodoroQuality, SmartDurationResult, PomodoroReport, PomodoroSessionReport } from './pomodoro'
 
 // ── 统计 API ──
-export { getHourlyStats, getTrendStats, getRhythmStats, getRecentHeatmap, getDistractionHeatmap, getCalendarView, getSankeyData } from './stats'
-export type { RecentHeatmapDay, DistractionHeatmapEntry, CalendarDay, CalendarViewData, SankeyLink } from './stats'
+export { getHourlyStats, getTrendStats, getRhythmStats, getRecentHeatmap, getDistractionHeatmap, getCalendarView, getSankeyData, getFocusScore, getAnomalies } from './stats'
+export type { RecentHeatmapDay, DistractionHeatmapEntry, CalendarDay, CalendarViewData, SankeyLink, FocusScoreData, FocusScoreBreakdownItem, FocusScoreTrendItem, AnomalyItem, AnomalySeverity } from './stats'
+
+// ── 接力链动作 ──
+export { executeRelayAction } from './relay'
+export type { RelayActionType, RelayActionResult } from './relay'
 
 // ── 画像 API ──
 export { getProfile, getDistilledProfile, saveProfile, addCorrection, deleteCorrection, getDailyProfile, generateDailyProfile, getWeeklyContext, getDeepInsight, getProfileAnalyses, getProfileAnalysisByType, triggerProfileAnalysis } from './profile'
 export type { UserProfile, UserCorrection, DailyProfile, ProfileData, DistilledAppItem, DistilledProfile, DeepInsightFramework, DeepInsightFinding, DeepInsightSummary, DeepInsightData, ProfileAnalysisItem, ProfileAnalysesResponse, TriggerAnalysisResult, TriggerAnalysisResponse } from './profile'
 
 // ── 待办/周计划 API ──
-export { getTodos, createTodo, updateTodo, deleteTodo, getMonthPlan, getWeekPlan, getUnassignedTodos, assignTodo, unassignTodo, updateTaskTime, splitTask, updatePlanMeta, getWeekPlanStats, getMonthPlanStats, getTodayTodos, addTodoProgress } from './todo'
+export { getTodos, createTodo, updateTodo, deleteTodo, getMonthPlan, getWeekPlan, getUnassignedTodos, assignTodo, unassignTodo, updateTaskTime, splitTask, updatePlanMeta, getPlanMeta, getWeekPlanStats, getMonthPlanStats, getTodayTodos, addTodoProgress } from './todo'
 export type { Todo, TaskLevel, TodoV2, MonthTask, MonthPlanData, WeekPlanData, WeekPlanStats, MonthPlanStats } from './todo'
 
 // ── AI API ──

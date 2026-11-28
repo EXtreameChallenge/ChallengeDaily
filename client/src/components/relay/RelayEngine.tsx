@@ -1,4 +1,11 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
+import { executeRelayAction, type RelayActionType } from '../../api/client'
+
+// 单个接力动作的运行时状态（执行结果 / 不支持原因 / 失败提示）
+export interface ActionRuntime {
+  status: 'pending' | 'ok' | 'unsupported' | 'error'
+  message: string
+}
 
 /**
  * 接力链引擎（Relay Engine）
@@ -27,19 +34,6 @@ export type RelayEventType =
   | 'meeting_ended'            // 会议结束
   | 'low_energy'               // 低能量时段
 
-// 接力链行动类型
-export type RelayActionType =
-  | 'start_pomodoro'           // 开始番茄钟
-  | 'complete_todo'             // 完成待办
-  | 'create_todo'               // 创建待办
-  | 'create_goal'               // 创建目标
-  | 'create_habit'              // 创建习惯
-  | 'block_app'                 // 屏蔽应用
-  | 'navigate'                  // 跳转页面
-  | 'show_insight'              // 显示洞察
-  | 'take_break'                // 休息提醒
-  | 'write_diary'               // 写日记
-
 // 接力行动
 export interface RelayAction {
   type: RelayActionType
@@ -59,6 +53,8 @@ export interface RelayCard {
   dismissible: boolean
   createdAt: number
   expiresAt?: number
+  // 各动作的执行状态（按 actions 下标索引）
+  actionRuntimes?: Record<number, ActionRuntime>
 }
 
 // 接力链规则
@@ -74,7 +70,7 @@ interface RelayEngineContextType {
   cards: RelayCard[]
   triggerEvent: (event: RelayEventType, data?: Record<string, unknown>) => void
   dismissCard: (id: string) => void
-  executeAction: (cardId: string, actionIndex: number) => void
+  executeAction: (cardId: string, actionIndex: number) => Promise<void>
   registerRule: (rule: RelayRule) => void
 }
 
@@ -196,6 +192,9 @@ const BUILTIN_RULES: RelayRule[] = [
   },
 ]
 
+// 卡片 id 自增序号（避免随机数；同事件同规则下保持唯一）
+let cardSeq = 0
+
 export function RelayEngineProvider({ children }: { children: ReactNode }) {
   const [cards, setCards] = useState<RelayCard[]>([])
   const [rules, setRules] = useState<RelayRule[]>(BUILTIN_RULES)
@@ -218,9 +217,10 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
 
     const newCards: RelayCard[] = matchingRules.map(rule => {
       const cardData = rule.generateCard(data)
+      cardSeq += 1
       return {
         ...cardData,
-        id: `${rule.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: `${rule.id}-${Date.now()}-${cardSeq}`,
         event,
         createdAt: Date.now(),
       }
@@ -235,12 +235,37 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
     setCards(prev => prev.filter(c => c.id !== id))
   }, [])
 
-  // 各接力行动（开始番茄钟/完成待办/创建目标/屏蔽应用等 10 类）均未接入
-  // 后端执行器：仓库内无 relay 蓝图，前端也没有对应处理链路。
-  // 当前不执行任何动作：不调 API、不关卡片、不弹成功提示，按钮在 UI 层禁用。
-  const executeAction = useCallback((_cardId: string, _actionIndex: number) => {
-    // 待接入：行动处理器落地后再在此分发
-  }, [])
+  // 执行接力动作：调用后端动作端点（依赖 be2 补丁 POST /api/relay/actions）。
+  // 后端返回 supported:false 时如实展示原因；网络/HTTP 失败时给出明确错误提示，
+  // 不弹假成功、不静默关闭卡片。
+  const executeAction = useCallback(async (cardId: string, actionIndex: number) => {
+    const card = cards.find(c => c.id === cardId)
+    const action = card?.actions[actionIndex]
+    if (!card || !action) return
+
+    const patchRuntime = (rt: ActionRuntime) => {
+      setCards(prev => prev.map(c => {
+        if (c.id !== cardId) return c
+        const runtimes = { ...(c.actionRuntimes || {}), [actionIndex]: rt }
+        return { ...c, actionRuntimes: runtimes }
+      }))
+    }
+
+    patchRuntime({ status: 'pending', message: '正在执行…' })
+    try {
+      const res = await executeRelayAction(action.type, action.data)
+      if (res.supported) {
+        patchRuntime({ status: 'ok', message: res.result || '已执行' })
+      } else {
+        patchRuntime({ status: 'unsupported', message: res.reason || '该动作后端暂不支持执行' })
+      }
+    } catch (err) {
+      patchRuntime({
+        status: 'error',
+        message: err instanceof Error ? err.message : '动作执行失败，请稍后重试',
+      })
+    }
+  }, [cards])
 
   const registerRule = useCallback((rule: RelayRule) => {
     setRules(prev => [...prev, rule])

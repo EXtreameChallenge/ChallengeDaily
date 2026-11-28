@@ -75,3 +75,46 @@ export async function getSankeyData(date?: string): Promise<{ links: SankeyLink[
   const params = date ? `?date=${date}` : ''
   return request(`/api/stats/sankey${params}`) as Promise<{ links: SankeyLink[]; nodes: string[] }>
 }
+
+// ── 专注评分 / 异常提醒（依赖后端 be2 补丁：/api/stats/focus-score、/api/stats/anomalies）──
+
+export interface FocusScoreBreakdownItem {
+  score: number
+  weight: number
+  weighted: number
+}
+
+export interface FocusScoreTrendItem {
+  date: string
+  score: number
+  grade: string
+}
+
+export interface FocusScoreData {
+  score: number
+  grade: 'S' | 'A' | 'B' | 'C' | 'D' | string
+  trend: FocusScoreTrendItem[]
+  breakdown: Record<string, FocusScoreBreakdownItem>
+}
+
+/** 专注综合评分（后端聚合生产力/番茄质量/注意力/任务/习惯完成度） */
+export async function getFocusScore(days = 7): Promise<FocusScoreData> {
+  const data = await request(`/api/stats/focus-score?days=${days}`)
+  return data as FocusScoreData
+}
+
+export type AnomalySeverity = 'high' | 'medium' | 'low'
+
+export interface AnomalyItem {
+  type: string
+  title: string
+  detail: string
+  suggestion: string
+  severity: AnomalySeverity
+}
+
+/** 异常行为/数据提醒列表 */
+export async function getAnomalies(days = 7): Promise<{ anomalies: AnomalyItem[] }> {
+  const data = await request(`/api/stats/anomalies?days=${days}`)
+  return data as { anomalies: AnomalyItem[] }
+}

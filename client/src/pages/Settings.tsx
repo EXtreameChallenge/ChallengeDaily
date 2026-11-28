@@ -368,7 +368,7 @@ export default function Settings() {
         })
         setMubuStatus(data.cookie_valid === false ? 'cookie_invalid' : normalizeMubuStatus(data.status))
       } catch {
-        // 后端尚未实现 /api/mubu/status 时静默失败
+        // 状态读取失败（后端未就绪 / 网络异常）：保留默认空状态，不阻断页面
       }
     }
     fetchMubuStatus()
@@ -677,7 +677,7 @@ export default function Settings() {
       const s = await getMemoryStatus()
       setMemoryStatus(s)
     } catch {
-      // 后端未实现 /api/memory/status 时静默失败
+      // 状态读取失败（后端未就绪 / 网络异常）：置空并显示未启用兜底态
       setMemoryStatus(null)
     }
   }, [])

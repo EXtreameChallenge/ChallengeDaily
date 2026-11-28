@@ -38,6 +38,8 @@ import BenchmarkPanel from '../../components/BenchmarkPanel'
 import MorningRitual from '../../components/MorningRitual'
 import EveningRitual from '../../components/EveningRitual'
 import DistractionHeatmap from '../../components/DistractionHeatmap'
+import FocusScoreRing from '../../components/FocusScoreRing'
+import AnomalyAlert from '../../components/AnomalyAlert'
 import InfoTooltip from '../../components/InfoTooltip'
 import { useGrowthStore } from '../../stores/growthStore'
 import {
@@ -377,6 +379,8 @@ return (
       </div>
 
       <div className="mb-3"><EmotionalCare /></div>
+      <div className="mb-3"><FocusScoreRing /></div>
+      <div className="mb-3"><AnomalyAlert /></div>
       <div className="mb-3"><SmartCoachPanel /></div>
 
       {/* ── 第一行：时间线(左2) + 快捷面板(右1) ── */}

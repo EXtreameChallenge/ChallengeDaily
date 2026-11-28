@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- 工具接口返回体为动态 JSON，局部断言即可 */
 import { useState, useEffect, useCallback } from 'react'
-import { get, post } from '../api/client'
+import { get, post, getBaseUrl, getApiToken } from '../api/client'
 
 interface Notification {
   id: string
@@ -39,6 +39,30 @@ export default function ToolsHub() {
   const [splitInput, setSplitInput] = useState('')
   const [splitPages, setSplitPages] = useState('1-3')
   const [pdfMsg, setPdfMsg] = useState('')
+  // PDF 压缩：后端 501 的 reason/hint 透传；仓库内无真实压缩实现路径（无 Ghostscript/qpdf 调用、无 pikepdf 压缩代码）
+  const [pdfCompress, setPdfCompress] = useState<{ reason: string; hint?: string } | null>(null)
+
+  const probePdfCompress = useCallback(async () => {
+    try {
+      const token = await getApiToken()
+      const res = await fetch(`${getBaseUrl()}/api/tools/pdf/compress`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { 'X-API-Token': token } : {}) },
+        body: '{}',
+      })
+      const body = await res.json().catch(() => ({} as Record<string, unknown>))
+      setPdfCompress({
+        reason: String(body.error || '后端返回 501：压缩引擎未集成'),
+        hint: body.hint ? String(body.hint) : undefined,
+      })
+    } catch {
+      setPdfCompress({ reason: '无法连接后端，暂未获取到压缩引擎状态' })
+    }
+  }, [])
+
+  useEffect(() => {
+    if (activeTab === 'pdf') probePdfCompress()
+  }, [activeTab, probePdfCompress])
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -263,9 +287,14 @@ export default function ToolsHub() {
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">压缩 PDF</h2>
               <button disabled
-                className="px-5 py-2 bg-gray-200 text-gray-500 rounded-xl text-sm cursor-not-allowed">压缩引擎未安装，暂不可用</button>
+                className="px-5 py-2 bg-gray-200 text-gray-500 rounded-xl text-sm cursor-not-allowed">暂不可用</button>
             </div>
-            <p className="text-xs text-gray-500 mt-2">后端 /api/tools/pdf/compress 返回 501：真实压缩需要 Ghostscript/qpdf 引擎，本应用暂未集成；不做“原样复制”的假压缩。</p>
+            <p className="text-xs text-gray-500 mt-2">
+              {pdfCompress?.reason || '正在读取后端压缩能力状态…'}
+            </p>
+            {pdfCompress?.hint && (
+              <p className="text-xs text-gray-500 mt-1">可用替代：{pdfCompress.hint}</p>
+            )}
           </div>
         </div>
       )}

@@ -17,10 +17,14 @@ interface YearViewProps {
   setYearGoal: (v: string) => void
   yearGoals: any[]
   getYearWeekStarts: (year: number) => string[]
+  onSaveYearGoal: () => void
+  yearGoalSaving: boolean
+  yearGoalError: string | null
 }
 
 export default function YearView({
   yearKey, yearMonthStats, yearWeekStats, yearLoading, yearGoal, setYearGoal, yearGoals, getYearWeekStarts,
+  onSaveYearGoal, yearGoalSaving, yearGoalError,
 }: YearViewProps) {
   const monthLabels = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
   // 构建日期→专注分钟 映射
@@ -104,18 +108,25 @@ export default function YearView({
         <div className="flex items-center gap-2 mb-2">
           <Target size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">{yearKey} 年度目标</h2>
-          <span className="text-[10px] text-cd-text-tertiary ml-auto">年视图仅预览，暂不支持保存</span>
+          <button
+            onClick={onSaveYearGoal}
+            disabled={yearGoalSaving}
+            className="ml-auto px-3 py-1 rounded-lg text-xs font-medium bg-cd-green text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {yearGoalSaving ? '保存中…' : '保存目标'}
+          </button>
         </div>
         <textarea
           value={yearGoal}
-          readOnly
-          disabled
-          placeholder="年度目标请在「长期目标」页创建；跨年度目标会显示在上方时间线"
+          onChange={e => setYearGoal(e.target.value)}
+          placeholder="写下本年度的核心目标；跨年度长期目标会显示在上方时间线"
           rows={2}
           className="w-full px-3 py-2 rounded-lg text-sm border border-cd-border resize-none"
           style={{ background: 'var(--cd-bg-input)', color: 'var(--cd-text)' }}
         />
-        <p className="text-[11px] text-cd-text-tertiary mt-2">后端计划类型白名单仅支持 month/week，年度目标暂不落盘；本输入内容刷新后不会保留。</p>
+        {yearGoalError && (
+          <p className="text-[11px] text-red-400 mt-2">{yearGoalError}</p>
+        )}
         <div className="flex gap-4 mt-3 text-xs">
           <span className="text-cd-text-secondary">累计专注 <span className="text-cd-green font-semibold tabular-nums">{Math.round(yearTotal)}m</span></span>
           <span className="text-cd-text-secondary">完成任务 <span className="text-cd-accent font-semibold tabular-nums">{yearCompleted}/{yearTotalTasks}</span></span>
