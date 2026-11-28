@@ -205,32 +205,101 @@ def _score_for_day(target_date: str) -> dict:
     }
 
 
-def compute_focus_score(target_date: str | None = None) -> dict:
-    """聚合当日统一专注分。
+def _window_days(target_date: str, days: int) -> list[str]:
+    """返回以 target_date 为结尾、长度 days 的连续日期列表（升序）。"""
+    end = date.fromisoformat(target_date)
+    return [(end - timedelta(days=offset)).isoformat()
+            for offset in range(days - 1, -1, -1)]
+
+
+def _window_dim_score(dim_key: str, days_list: list[str]) -> dict:
+    """窗口内单维度聚合：对各单日可用子分取算术平均，样本量累加。
+
+    子分口径与单日完全一致（见各 ``_xxx_dim`` 实现）；窗口内无任何
+    可用日时 available=False、子分记 0。
+    """
+    daily = [_DIM_FUNCS[dim_key](d) for d in days_list]
+    available = [d for d in daily if d["available"]]
+    samples = sum(d["samples"] for d in daily)
+    if not available:
+        return {"score": 0.0, "available": False, "samples": samples, "available_days": 0}
+    score = round(sum(d["score"] for d in available) / len(available), 1)
+    return {"score": score, "available": True, "samples": samples,
+            "available_days": len(available)}
+
+
+def _score_for_window(days_list: list[str]) -> dict:
+    """计算窗口（N 天）五维聚合明细与加权总分。"""
+    breakdown = []
+    total = 0.0
+    available_dims = 0
+    for key, weight in WEIGHTS.items():
+        dim = _window_dim_score(key, days_list)
+        if dim["available"]:
+            available_dims += 1
+        total += dim["score"] * weight
+        breakdown.append({
+            "key": key,
+            "label": _DIM_LABELS[key],
+            "score": dim["score"],
+            "weight": weight,
+            "available": dim["available"],
+            "samples": dim["samples"],
+            "available_days": dim["available_days"],
+        })
+    total = round(min(max(total, 0), 100), 1)
+    return {
+        "date": days_list[-1],
+        "score": total,
+        "grade": _grade(total),
+        "breakdown": breakdown,
+        "available_dims": available_dims,
+        "total_dims": len(WEIGHTS),
+    }
+
+
+def compute_focus_score(target_date: str | None = None, days: int = 1) -> dict:
+    """聚合统一专注分，支持单日（days=1，默认）或近 N 天窗口。
+
+    口径：
+    - ``days`` 合法范围 1-30；``target_date`` 为窗口结尾日。
+    - 窗口内每个维度对各单日可用子分取算术平均（单日口径不变），
+      样本量累加；无可用日的维度 available=False。
+    - ``days=1`` 时与原单日结果一致；``trend`` 为窗口内逐日分数；
+      默认 days=1 时 trend 仍保持最近 7 天（向后兼容）。
 
     返回结构::
 
         {
           "date": "YYYY-MM-DD",
+          "days": 1,
+          "window": {"start": ..., "end": ..., "days": 1},
           "score": 0-100,
           "grade": "S|A|B|C|D",
-          "breakdown": [ {key,label,score,weight,available,samples}, ... ],
+          "breakdown": [ {key,label,score,weight,available,samples,available_days}, ... ],
           "weights": { ...五维权重... },
           "coverage": "available_dims/total_dims",
-          "trend": [ {"date":..., "score":...}, ... 最近 7 天 ]
+          "trend": [ {"date":..., "score":...}, ... ]
         }
     """
     target_date = target_date or date.today().isoformat()
-    current = _score_for_day(target_date)
+    days = max(1, min(int(days), 30))
+    window = _window_days(target_date, days)
 
-    trend = []
-    for offset in range(6, -1, -1):
-        day = (date.fromisoformat(target_date) - timedelta(days=offset)).isoformat()
-        day_result = _score_for_day(day)
-        trend.append({"date": day, "score": day_result["score"]})
+    if days == 1:
+        current = _score_for_day(target_date)
+        trend = []
+        for offset in range(6, -1, -1):
+            day = (date.fromisoformat(target_date) - timedelta(days=offset)).isoformat()
+            trend.append({"date": day, "score": _score_for_day(day)["score"]})
+    else:
+        current = _score_for_window(window)
+        trend = [{"date": d, "score": _score_for_day(d)["score"]} for d in window]
 
     return {
         "date": current["date"],
+        "days": days,
+        "window": {"start": window[0], "end": window[-1], "days": days},
         "score": current["score"],
         "grade": current["grade"],
         "breakdown": current["breakdown"],

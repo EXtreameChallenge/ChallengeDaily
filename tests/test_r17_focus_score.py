@@ -6,7 +6,7 @@
 import os
 import sys
 import tempfile
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,3 +122,49 @@ def test_score_is_weighted_sum_not_hardcoded(temp_db):
     assert first_task == 50.0
     assert second_task == 100.0
     assert second["score"] >= first["score"]
+
+
+def test_days7_window_matches_single_day_when_only_today(temp_db):
+    """days=7 窗口内只有今天有数据时，各维度子分与单日结果一致。"""
+    today = date.today().isoformat()
+    _seed_today(today)
+    single = compute_focus_score(today, days=1)
+    window = compute_focus_score(today, days=7)
+
+    assert window["days"] == 7
+    assert window["window"]["end"] == today
+    assert window["window"]["start"] == (date.today() - timedelta(days=6)).isoformat()
+    assert len(window["trend"]) == 7
+
+    single_by = {d["key"]: d for d in single["breakdown"]}
+    window_by = {d["key"]: d for d in window["breakdown"]}
+    for key in single_by:
+        assert window_by[key]["score"] == single_by[key]["score"]
+
+
+def test_window_dim_is_mean_of_available_days(temp_db):
+    """窗口维度 = 各单日可用子分的算术平均（任务完成率：昨日 0 / 今日 50 → 25）。"""
+    today = date.today().isoformat()
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    # 昨日：2 个待办全部未完成 → 完成率 0
+    db.insert_todo(title="昨日未完成A", assigned_date=yesterday)
+    db.insert_todo(title="昨日未完成B", assigned_date=yesterday)
+    # 今日：2 个待办 1 完成 → 完成率 50
+    t1 = db.insert_todo(title="今日完成", assigned_date=today)
+    db.insert_todo(title="今日未完成", assigned_date=today)
+    db.update_todo(t1, status="completed")
+
+    window = compute_focus_score(today, days=7)
+    task = {d["key"]: d for d in window["breakdown"]}["task_completion"]
+    assert task["available"] is True
+    assert task["available_days"] == 2
+    assert task["score"] == 25.0
+
+
+def test_days_out_of_range_clamped_in_service(temp_db):
+    """路由层对非法 days 返回 400；服务层兜底钳制到 1-30。"""
+    today = date.today().isoformat()
+    result = compute_focus_score(today, days=40)
+    assert result["days"] == 30
+    result_low = compute_focus_score(today, days=0)
+    assert result_low["days"] == 1

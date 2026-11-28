@@ -6,7 +6,7 @@
 import os
 import sys
 import tempfile
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -117,3 +117,34 @@ def test_report_missing_cleared_after_report(temp_db):
         conn.commit()
     result = detect_anomalies(today)
     assert "daily_report_missing" not in _types(result)
+
+
+def test_days7_hit_carries_date(temp_db):
+    """近 7 天窗口命中带命中当日 date；昨日深夜活跃在 days=7 下被检出。"""
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    for i in range(31):
+        _add_activity(yesterday, f"23:{i:02d}", "开发", "Code")
+
+    result = detect_anomalies(date.today().isoformat(), days=7)
+    assert result["days"] == 7
+    assert result["window"]["end"] == date.today().isoformat()
+    late = [a for a in result["anomalies"] if a["type"] == "late_night_activity"]
+    assert len(late) == 1
+    assert late[0]["date"] == yesterday
+
+
+def test_days1_misses_yesterday_hit(temp_db):
+    """days=1 只看今天，昨日的异常不计入。"""
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    for i in range(31):
+        _add_activity(yesterday, f"23:{i:02d}", "开发", "Code")
+
+    result = detect_anomalies(date.today().isoformat(), days=1)
+    assert "late_night_activity" not in _types(result)
+
+
+def test_anomaly_days_clamped_in_service(temp_db):
+    """路由层对非法 days 返回 400；服务层兜底钳制到 1-30。"""
+    today = date.today().isoformat()
+    assert detect_anomalies(today, days=40)["days"] == 30
+    assert detect_anomalies(today, days=0)["days"] == 1

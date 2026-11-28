@@ -106,19 +106,40 @@ def focus_score_calendar():
     return jsonify({"days": days, "month_stats": month_stats})
 
 
+def _parse_days_arg():
+    """解析 days 查询参数：缺省 1；非法值返回 (None, 错误信息)。
+
+    合法范围 1-30。非法 days 按 400 处理（不做静默钳制）。
+    """
+    raw = request.args.get("days")
+    if raw is None or raw == "":
+        return 1, None
+    try:
+        days = int(raw)
+    except (TypeError, ValueError):
+        return None, "days 需为 1-30 的整数"
+    if not 1 <= days <= 30:
+        return None, "days 合法范围 1-30"
+    return days, None
+
+
 @bp.route("/api/stats/anomalies")
 def anomalies():
     """行为异常检测：6 类规则命中列表（规则/阈值见 services/anomaly_detector.py）。
 
-    query: date=YYYY-MM-DD（默认今天）
-    返回: { date, anomalies: [...], rules: [...] }
+    query: date=YYYY-MM-DD（默认今天，与 days 同给时 date 优先，作为窗口结尾日）
+           days=1-30（默认 1，近 N 天窗口；每条命中带 date）
+    返回: { date, days, window, anomalies: [...], rules: [...] }
     """
     from services.anomaly_detector import detect_anomalies
     target_date = request.args.get("date") or date.today().isoformat()
     if not validate_date(target_date):
         return jsonify({"error": "日期格式无效，需 YYYY-MM-DD"}), 400
+    days, days_err = _parse_days_arg()
+    if days_err:
+        return jsonify({"error": days_err}), 400
     try:
-        return jsonify(detect_anomalies(target_date))
+        return jsonify(detect_anomalies(target_date, days=days))
     except Exception as e:
         logger.error(f"异常检测失败: {e}", exc_info=True)
         return jsonify({"error": "查询失败"}), 500
@@ -128,15 +149,19 @@ def anomalies():
 def focus_score():
     """统一专注分：五维加权聚合（维度/权重/口径见 services/focus_score.py）。
 
-    query: date=YYYY-MM-DD（默认今天）
-    返回: { date, score, grade, breakdown, weights, coverage, trend }
+    query: date=YYYY-MM-DD（默认今天，与 days 同给时 date 优先，作为窗口结尾日）
+           days=1-30（默认 1；近 N 天窗口聚合，子分口径与单日一致）
+    返回: { date, days, window, score, grade, breakdown, weights, coverage, trend }
     """
     from services.focus_score import compute_focus_score
     target_date = request.args.get("date") or date.today().isoformat()
     if not validate_date(target_date):
         return jsonify({"error": "日期格式无效，需 YYYY-MM-DD"}), 400
+    days, days_err = _parse_days_arg()
+    if days_err:
+        return jsonify({"error": days_err}), 400
     try:
-        return jsonify(compute_focus_score(target_date))
+        return jsonify(compute_focus_score(target_date, days=days))
     except Exception as e:
         logger.error(f"专注分聚合失败: {e}", exc_info=True)
         return jsonify({"error": "查询失败"}), 500

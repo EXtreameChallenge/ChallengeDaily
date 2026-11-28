@@ -241,38 +241,61 @@ def _check_report_missing(target_date: str) -> dict | None:
     return None
 
 
-def detect_anomalies(target_date: str | None = None) -> dict:
-    """检测目标日的 6 类异常，返回可解释命中列表。
+def _window_days(target_date: str, days: int) -> list[str]:
+    """返回以 target_date 为结尾、长度 days 的连续日期列表（升序）。"""
+    end = date.fromisoformat(target_date)
+    return [(end - timedelta(days=offset)).isoformat()
+            for offset in range(days - 1, -1, -1)]
+
+
+def detect_anomalies(target_date: str | None = None, days: int = 1) -> dict:
+    """检测 6 类异常，返回可解释命中列表；支持单日（days=1，默认）或近 N 天窗口。
+
+    口径：
+    - ``days`` 合法范围 1-30；``target_date`` 为窗口结尾日。
+    - 窗口内逐日跑全部规则，每条命中记录带 ``date``（命中当日）；
+      各规则判定阈值与单日一致（见模块 docstring）。
 
     返回结构::
 
         {
           "date": "YYYY-MM-DD",
-          "anomalies": [ {type, severity, title, message, evidence, threshold}, ... ],
+          "days": 1,
+          "window": {"start": ..., "end": ..., "days": 1},
+          "anomalies": [ {type, severity, title, message, evidence, threshold, date}, ... ],
           "rules": [ ...六类规则说明... ]
         }
     """
     target_date = target_date or date.today().isoformat()
-    activities = _activities_for(target_date)
+    days = max(1, min(int(days), 30))
+    window = _window_days(target_date, days)
     interval_sec = _interval_sec()
 
-    checks = [
-        lambda: _check_late_night(activities, interval_sec),
-        lambda: _check_app_overuse(target_date),
-        lambda: _check_sedentary(activities, interval_sec),
-        lambda: _check_gap(activities),
-        lambda: _check_category_shift(target_date, activities),
-        lambda: _check_report_missing(target_date),
-    ]
-
     anomalies: list[dict] = []
-    for check in checks:
-        try:
-            hit = check()
-        except Exception as e:
-            logger.warning("异常规则执行失败: %s", e)
-            continue
-        if hit:
-            anomalies.append(hit)
+    for day in window:
+        activities = _activities_for(day)
+        checks = [
+            lambda a=activities: _check_late_night(a, interval_sec),
+            lambda d=day: _check_app_overuse(d),
+            lambda a=activities: _check_sedentary(a, interval_sec),
+            lambda a=activities: _check_gap(a),
+            lambda d=day, a=activities: _check_category_shift(d, a),
+            lambda d=day: _check_report_missing(d),
+        ]
+        for check in checks:
+            try:
+                hit = check()
+            except Exception as e:
+                logger.warning("异常规则执行失败 %s: %s", day, e)
+                continue
+            if hit:
+                hit["date"] = day
+                anomalies.append(hit)
 
-    return {"date": target_date, "anomalies": anomalies, "rules": RULES_DOC}
+    return {
+        "date": target_date,
+        "days": days,
+        "window": {"start": window[0], "end": window[-1], "days": days},
+        "anomalies": anomalies,
+        "rules": RULES_DOC,
+    }
