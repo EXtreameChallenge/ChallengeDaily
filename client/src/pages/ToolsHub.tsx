@@ -31,6 +31,10 @@ export default function ToolsHub() {
   const [mdPath, setMdPath] = useState('')
   const [mdMsg, setMdMsg] = useState('')
   const [recMsg, setRecMsg] = useState('')
+  const [lastRecordPath, setLastRecordPath] = useState('')
+  const [transcript, setTranscript] = useState('')
+  const [transcribing, setTranscribing] = useState(false)
+  const [transcribeMsg, setTranscribeMsg] = useState('')
   const [mergePaths, setMergePaths] = useState('')
   const [splitInput, setSplitInput] = useState('')
   const [splitPages, setSplitPages] = useState('1-3')
@@ -66,8 +70,36 @@ export default function ToolsHub() {
     try {
       const res: any = await post('/api/tools/recorder/stop')
       setRecording(false)
-      setRecMsg(res?.ok ? `已保存到临时目录：${res.filepath}` : (res?.error || '录音保存失败'))
+      if (res?.ok) {
+        setLastRecordPath(res.filepath || '')
+        setTranscript('')
+        setTranscribeMsg('')
+        setRecMsg(`已保存到临时目录：${res.filepath}`)
+      } else {
+        setRecMsg(res?.error || '录音保存失败')
+      }
     } catch (e: any) { setRecording(false); setRecMsg('录音保存失败') }
+  }
+
+  // 调用后端已注册的 /api/tools/recorder/transcribe 将最近录音转写为文本
+  const transcribeLast = async () => {
+    if (!lastRecordPath) { setTranscribeMsg('请先录音并停止，生成音频文件后再转写'); return }
+    setTranscribing(true)
+    setTranscribeMsg('')
+    try {
+      const res: any = await post('/api/tools/recorder/transcribe', { filepath: lastRecordPath })
+      if (res?.ok) {
+        setTranscript(res.text || '')
+      } else {
+        setTranscript('')
+        setTranscribeMsg(res?.error || '转写失败')
+      }
+    } catch (e: any) {
+      setTranscript('')
+      setTranscribeMsg(e?.message || '转写失败（后端不可用）')
+    } finally {
+      setTranscribing(false)
+    }
   }
 
   const saveMarkdown = async () => {
@@ -161,8 +193,20 @@ export default function ToolsHub() {
             className={`px-8 py-3 rounded-full text-white font-medium transition-colors ${recording ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}>
             {recording ? '停止录音' : '开始录音'}
           </button>
+          <div>
+            <button onClick={transcribeLast} disabled={transcribing || !lastRecordPath}
+              className="mt-3 px-5 py-2 bg-cd-accent text-white rounded-xl text-sm disabled:opacity-40">
+              {transcribing ? '转写中...' : '转写为文本'}
+            </button>
+          </div>
           <p className="text-sm text-gray-500 mt-4">录音文件自动保存到临时目录</p>
           {recMsg && <p className="text-xs text-amber-600 mt-2 break-all">{recMsg}</p>}
+          {transcribeMsg && <p className="text-xs text-amber-600 mt-2 break-all">{transcribeMsg}</p>}
+          {transcript && (
+            <textarea readOnly value={transcript} rows={4}
+              className="mt-3 w-full px-3 py-2 rounded-xl border text-sm bg-white/50 text-left"
+              placeholder="转写文本..." />
+          )}
         </div>
       )}
 
@@ -219,9 +263,9 @@ export default function ToolsHub() {
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">压缩 PDF</h2>
               <button disabled
-                className="px-5 py-2 bg-gray-200 text-gray-500 rounded-xl text-sm cursor-not-allowed">规划中</button>
+                className="px-5 py-2 bg-gray-200 text-gray-500 rounded-xl text-sm cursor-not-allowed">压缩引擎未安装，暂不可用</button>
             </div>
-            <p className="text-xs text-gray-500 mt-2">真实压缩需 Ghostscript/qpdf 引擎，当前未集成，不做“原样复制”的假压缩。</p>
+            <p className="text-xs text-gray-500 mt-2">后端 /api/tools/pdf/compress 返回 501：真实压缩需要 Ghostscript/qpdf 引擎，本应用暂未集成；不做“原样复制”的假压缩。</p>
           </div>
         </div>
       )}

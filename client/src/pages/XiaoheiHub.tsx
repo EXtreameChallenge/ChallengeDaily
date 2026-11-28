@@ -63,6 +63,10 @@ export default function XiaoheiHub() {
   const [recording, setRecording] = useState(false)
   const [recordDuration, setRecordDuration] = useState(0)
   const [recMsg, setRecMsg] = useState('')
+  const [lastRecordPath, setLastRecordPath] = useState('')
+  const [transcript, setTranscript] = useState('')
+  const [transcribing, setTranscribing] = useState(false)
+  const [transcribeMsg, setTranscribeMsg] = useState('')
   const [tplMsg, setTplMsg] = useState('')
   const [kbMsg, setKbMsg] = useState('')
   const [mdContent, setMdContent] = useState('')
@@ -207,6 +211,27 @@ export default function XiaoheiHub() {
       flash('已删除记录')
       loadWorkRecords()
     } catch { flash('删除失败') }
+  }
+
+  // 调用后端已注册的 /api/tools/recorder/transcribe 将最近录音转写为文本
+  const transcribeLast = async () => {
+    if (!lastRecordPath) { setTranscribeMsg('请先录音并停止，生成音频文件后再转写'); return }
+    setTranscribing(true)
+    setTranscribeMsg('')
+    try {
+      const res: any = await post('/api/tools/recorder/transcribe', { filepath: lastRecordPath })
+      if (res?.ok) {
+        setTranscript(res.text || '')
+      } else {
+        setTranscript('')
+        setTranscribeMsg(res?.error || '转写失败')
+      }
+    } catch (e: any) {
+      setTranscript('')
+      setTranscribeMsg(e?.message || '转写失败（后端不可用）')
+    } finally {
+      setTranscribing(false)
+    }
   }
 
   const startEdit = (r: WorkRecord) => {
@@ -528,7 +553,14 @@ export default function XiaoheiHub() {
               if (recording) {
                 const res: any = await post('/api/tools/recorder/stop')
                 setRecording(false)
-                setRecMsg(res?.ok ? `已保存：${res.filepath}` : (res?.error || '保存失败'))
+                if (res?.ok) {
+                  setLastRecordPath(res.filepath || '')
+                  setTranscript('')
+                  setTranscribeMsg('')
+                  setRecMsg(`已保存：${res.filepath}`)
+                } else {
+                  setRecMsg(res?.error || '保存失败')
+                }
               } else {
                 const res: any = await post('/api/tools/recorder/start')
                 if (res?.ok) { setRecording(true); setRecordDuration(0); setRecMsg('') }
@@ -538,7 +570,19 @@ export default function XiaoheiHub() {
           }} className={`px-8 py-3 rounded-full text-white font-medium ${recording ? 'bg-red-500' : 'bg-green-500'}`}>
             {recording ? '停止录音' : '开始录音'}
           </button>
+          <div>
+            <button onClick={transcribeLast} disabled={transcribing || !lastRecordPath}
+              className="mt-3 px-5 py-2 bg-cd-accent text-white rounded-xl text-sm disabled:opacity-40">
+              {transcribing ? '转写中...' : '转写为文本'}
+            </button>
+          </div>
           {recMsg && <p className="text-xs text-amber-600 mt-3 break-all">{recMsg}</p>}
+          {transcribeMsg && <p className="text-xs text-amber-600 mt-2 break-all">{transcribeMsg}</p>}
+          {transcript && (
+            <textarea readOnly value={transcript} rows={4}
+              className="mt-3 w-full px-3 py-2 rounded-xl border text-sm bg-white/50 text-left"
+              placeholder="转写文本..." />
+          )}
         </div>
       )}
 
