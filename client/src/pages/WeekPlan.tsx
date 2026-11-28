@@ -44,7 +44,7 @@ export default function WeekPlan() {
   const [yearMonthStats, setYearMonthStats] = useState<(MonthPlanStats | null)[]>([])
   const [yearWeekStats, setYearWeekStats] = useState<Map<string, WeekPlanStats>>(new Map())
   const [yearLoading, setYearLoading] = useState(false)
-  const [yearGoal, setYearGoal] = useState('') // 年度目标（本地状态：API 暂无 year 级 meta）
+  const [yearGoal, setYearGoal] = useState('') // 年度目标：年视图仅预览，后端 plan_type 白名单仅 month/week，不落盘
   const [monthGoalDraft, setMonthGoalDraft] = useState('')
   const [dragId, setDragId] = useState<number | null>(null)
   const [dragOverCol, setDragOverCol] = useState<string | null>(null)
