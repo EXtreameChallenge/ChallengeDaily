@@ -9,11 +9,20 @@ keyboard_bp = Blueprint('keyboard', __name__, url_prefix='/api/keyboard')
 
 @keyboard_bp.route('/stats', methods=['GET'])
 def get_keyboard_stats():
-    """获取按键统计（含监听/依赖可用性）"""
-    from keyboard_tracker import get_stats, get_hotkeys, is_listening, check_availability
+    """获取按键统计（含监听/依赖可用性）。
+
+    支持 ``?date=YYYY-MM-DD`` 按日回查持久化日表；表无数据时回退内存。
+    """
+    from keyboard_tracker import get_stats_by_date, is_listening, check_availability
+    stat_date = request.args.get("date") or None
+    stats = get_stats_by_date(stat_date)
+    hotkeys = [
+        {"key": k, "count": v}
+        for k, v in sorted(stats.items(), key=lambda x: x[1], reverse=True)[:20]
+    ]
     return jsonify({
-        "stats": get_stats(),
-        "hotkeys": get_hotkeys(20),
+        "stats": stats,
+        "hotkeys": hotkeys,
         "listening": is_listening(),
         "available": check_availability(),
     })

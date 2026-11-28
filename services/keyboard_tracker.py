@@ -170,6 +170,31 @@ def is_listening() -> bool:
 
 
 def get_stats() -> dict[str, int]:
+    # 内存为空时先把今日已落库计数载入，避免重启后首读只剩空内存
+    if not _key_stats:
+        _load_persisted()
+    with _stats_lock:
+        return dict(_key_stats)
+
+
+def get_stats_by_date(stat_date: str | None = None) -> dict[str, int]:
+    """按日回查 keyboard_stats_daily；表内无该日数据时回退进程内存统计。
+
+    R16-P1: 旧读路径只回内存，历史日/重启后未落库加载时数据丢失。
+    优先查持久化日表，表无记录再用内存兜底。
+    """
+    stat_date = stat_date or _today()
+    try:
+        from db import get_conn
+        with get_conn() as conn:
+            rows = conn.execute(
+                "SELECT key_name, count FROM keyboard_stats_daily WHERE stat_date = ?",
+                (stat_date,),
+            ).fetchall()
+        if rows:
+            return {r[0]: int(r[1] or 0) for r in rows}
+    except Exception as e:
+        logger.debug(f"键盘统计回查日表失败，回退内存: {e}")
     with _stats_lock:
         return dict(_key_stats)
 
