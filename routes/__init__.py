@@ -58,6 +58,7 @@ from routes.keyboard_routes import keyboard_bp
 from routes.tools_routes import tools_bp
 from routes.enterprise_routes import enterprise_bp
 from routes.xiaohei_routes import bp as xiaohei_bp
+from routes.relay import bp as relay_bp
 
 ALL_BLUEPRINTS = [
     health_bp,
@@ -120,4 +121,5 @@ ALL_BLUEPRINTS = [
     tools_bp,
     enterprise_bp,
     xiaohei_bp,
+    relay_bp,
 ]
