@@ -108,9 +108,9 @@ export default function XiaoheiHub() {
       const uc: any = await get('/api/tools/notifications/unread-count')
       setUnreadCount(uc?.count || 0)
 
-      // 待办
+      // 待办（后端 GET /api/todos 返回 {"todos":[...]}）
       const t: any = await get('/api/todos')
-      setTodos((t?.items || t || []).slice(0, 10))
+      setTodos((t?.todos || []).slice(0, 10))
 
       // 积分（xiaohei 真实账本）
       const p: any = await get('/api/xiaohei/points/balance')
