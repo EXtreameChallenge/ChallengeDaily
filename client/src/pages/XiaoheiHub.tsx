@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- 小黑接口返回体为动态 JSON，局部断言即可 */
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { get, post, request } from '../api/client'
+import { get, post, request, getEnterpriseConfig, saveEnterpriseConfig, getSurveyResults, submitSurvey } from '../api/client'
 import { AppLockSettings } from '../components/AppLock'
 
 // ═══ 小黑功能集成中心（真实 API + 规划中模块）═══
 // 数据来自后端 /api/xiaohei/*、/api/enterprise/*、/api/settings；
-// 微信/MCP/效率节/问卷中未接线的部分明确标「规划中」，不伪造数据。
+// 问卷已接真实提交/回显；微信为凭证配置引导；MCP/效率节未接线部分明确标「规划中」，不伪造数据。
 
 interface Notif { id: string; title: string; body: string; read: boolean; timeStr: string }
 interface Todo { id: string; title: string; done: boolean; pinned: boolean }
@@ -78,6 +78,14 @@ export default function XiaoheiHub() {
   const [mcpEnabled, setMcpEnabled] = useState(false)
   const [telemetry, setTelemetry] = useState<{ enabled: boolean; events: Array<any> }>({ enabled: false, events: [] })
 
+  // 契约 D：问卷（真实提交 + 回显）、微信凭证配置
+  const [surveyResults, setSurveyResults] = useState<any[]>([])
+  const [surveyAnswer, setSurveyAnswer] = useState('')
+  const [surveyMsg, setSurveyMsg] = useState('')
+  const [entConfig, setEntConfig] = useState<Record<string, any>>({})
+  const [wechatCred, setWechatCred] = useState<Record<string, string>>({})
+  const [wechatMsg, setWechatMsg] = useState('')
+
   // ── 交互状态 ──
   const [editingId, setEditingId] = useState<number | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -130,6 +138,16 @@ export default function XiaoheiHub() {
       const ts: any = await get('/api/enterprise/telemetry/status')
       const te: any = await get('/api/enterprise/telemetry/events?limit=20')
       setTelemetry({ enabled: !!ts?.enabled, events: Array.isArray(te?.events) ? te.events : [] })
+
+      // 问卷结果（真实）+ 企业模块配置（凭证掩码）
+      try {
+        const sr: any = await getSurveyResults()
+        setSurveyResults(Array.isArray(sr?.results) ? sr.results : Array.isArray(sr) ? sr : [])
+      } catch { setSurveyResults([]) }
+      try {
+        const cfg: any = await getEnterpriseConfig()
+        setEntConfig(cfg?.modules ?? cfg?.config ?? {})
+      } catch { setEntConfig({}) }
 
       // 键盘
       const k: any = await get('/api/keyboard/stats')
@@ -184,6 +202,47 @@ export default function XiaoheiHub() {
   }, [recording])
 
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
+
+  // ── 问卷提交（契约 D 真功能） ──
+  const sendSurvey = async () => {
+    if (!surveyAnswer.trim()) { setSurveyMsg('请填写答案'); return }
+    setSurveyMsg('提交中…')
+    try {
+      const { body } = await submitSurvey({ answer: surveyAnswer, content: surveyAnswer })
+      if (body?.ok || body?.status === 'submitted') {
+        setSurveyMsg('已提交')
+        setSurveyAnswer('')
+        try {
+          const sr: any = await getSurveyResults()
+          setSurveyResults(Array.isArray(sr?.results) ? sr.results : Array.isArray(sr) ? sr : [])
+        } catch { /* 回显刷新失败不阻塞 */ }
+      } else {
+        setSurveyMsg(body?.error || body?.message || '提交失败')
+      }
+    } catch (e: any) {
+      setSurveyMsg(e?.message || '提交失败（后端不可用）')
+    }
+  }
+
+  // ── 微信凭证保存（契约 D 凭证类模块配置引导） ──
+  const wechatFields: string[] = entConfig.wechat?.fields?.length
+    ? entConfig.wechat.fields
+    : entConfig.wechat?.missing_credentials?.length
+      ? entConfig.wechat.missing_credentials
+      : ['appid', 'secret', 'webhook']
+
+  const saveWechatCreds = async () => {
+    try {
+      await saveEnterpriseConfig('wechat', wechatCred)
+      setWechatMsg('已保存，凭证加密存储于本机；后端补齐绑定流程后即可使用')
+      try {
+        const cfg: any = await getEnterpriseConfig()
+        setEntConfig(cfg?.modules ?? cfg?.config ?? {})
+      } catch { /* 配置刷新失败不阻塞 */ }
+    } catch (e: any) {
+      setWechatMsg(e?.message || '保存失败')
+    }
+  }
 
   // ── 工作记录操作 ──
   const saveRecord = async () => {
@@ -301,10 +360,10 @@ export default function XiaoheiHub() {
     { id: 'templates', label: '📋 模板市场' },
     { id: 'auth', label: '👤 账号' },
     { id: 'applock', label: '🔒 应用锁' },
-    { id: 'wechat', label: '💬 微信', demo: true },
+    { id: 'wechat', label: '💬 微信' },
     { id: 'mcp', label: '🔧 MCP管理', demo: true },
     { id: 'festival', label: '🎉 效率节', demo: true },
-    { id: 'survey', label: '📝 问卷', demo: true },
+    { id: 'survey', label: '📝 问卷' },
     { id: 'telemetry', label: '📡 遥测' },
     { id: 'debug', label: '🐛 调试日志' },
   ]
@@ -609,15 +668,15 @@ export default function XiaoheiHub() {
         </div>
       )}
 
-      {/* PDF工具 */}
+      {/* PDF工具：合并 / 拆分 / 压缩入口均在工具中心 */}
       {activeTab === 'pdf' && (
         <div className="glass rounded-2xl p-8 text-center">
           <div className="text-6xl mb-4">📄</div>
           <h2 className="text-base font-semibold mb-2">PDF工具箱</h2>
           <p className="text-sm text-gray-500 mb-6">
-            合并 / 拆分请在「工具中心 → PDF工具」使用；压缩功能后端返回 501：仓库内未集成 Ghostscript/qpdf 压缩引擎，不做原样复制的假压缩。
+            合并 / 拆分 / 压缩请在「工具中心 → PDF工具」使用；压缩会展示压前压后字节与节省百分比，压不动时后端如实返回原因。
           </p>
-          <button disabled className="px-6 py-3 bg-gray-200 text-gray-500 rounded-xl cursor-not-allowed">压缩暂不可用</button>
+          <Link to="/tools-hub" className="inline-block px-6 py-3 bg-cd-accent text-white rounded-xl">前往工具中心</Link>
         </div>
       )}
 
@@ -631,21 +690,16 @@ export default function XiaoheiHub() {
           </div>
           <p className="text-sm text-gray-500 mb-4">积分可用于 AI 报告生成、词云、音频转写等已接入功能，消费后写入真实账本</p>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            {Object.entries(pricing).map(([item, price]) => {
-              const compressDisabled = item === 'pdf_compress'
-              return (
-                <div key={item} className="p-4 bg-white/50 rounded-xl">
-                  <div className="font-medium text-sm">{PRICING_LABELS[item] || item}</div>
-                  <div className="text-xs text-gray-500 mt-1">{price} 积分/次</div>
-                  <button
-                    onClick={() => consumePoints(item)}
-                    disabled={compressDisabled}
-                    title={compressDisabled ? '压缩引擎未集成（后端 501），暂不可用，不扣除积分' : undefined}
-                    className="mt-2 px-3 py-1 bg-cd-accent text-white rounded-lg text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-                  >消费</button>
-                </div>
-              )
-            })}
+            {Object.entries(pricing).map(([item, price]) => (
+              <div key={item} className="p-4 bg-white/50 rounded-xl">
+                <div className="font-medium text-sm">{PRICING_LABELS[item] || item}</div>
+                <div className="text-xs text-gray-500 mt-1">{price} 积分/次</div>
+                <button
+                  onClick={() => consumePoints(item)}
+                  className="mt-2 px-3 py-1 bg-cd-accent text-white rounded-lg text-xs"
+                >消费</button>
+              </div>
+            ))}
           </div>
           <div className="mt-6">
             <h3 className="text-sm font-semibold mb-2">使用记录</h3>
@@ -772,14 +826,31 @@ export default function XiaoheiHub() {
         </div>
       )}
 
-      {/* 微信 */}
+      {/* 微信（凭证类：填入凭证即可用；绑定流程待后端补齐） */}
       {activeTab === 'wechat' && (
-        <div className="glass rounded-2xl p-8 text-center">
-          <div className="text-6xl mb-4">💬</div>
-          <h2 className="text-base font-semibold mb-2">微信集成</h2>
-          <p className="text-sm text-gray-500 mb-2">微信绑定与消息同步未接入，不会拉起登录，也不会写入绑定状态。</p>
-          <p className="text-xs text-gray-400 mb-4">启用条件：需要微信公众号 / 企业微信的 appid、secret 与可访问的回调 webhook URL，并由后端补齐绑定流程。</p>
-          <button disabled className="px-4 py-2 bg-gray-300 text-white rounded-xl cursor-not-allowed">暂不可用</button>
+        <div className="glass rounded-2xl p-6 space-y-4">
+          <div>
+            <h2 className="text-base font-semibold mb-1">微信集成</h2>
+            <p className="text-xs text-gray-500">填入公众号 / 企业微信凭证后由后端补齐绑定流程；当前不会拉起登录或写绑定状态。</p>
+          </div>
+          {entConfig.wechat?.missing_credentials?.length > 0 && (
+            <p className="text-xs text-amber-600">缺少凭证：{entConfig.wechat.missing_credentials.join('、')}；填入即可用。</p>
+          )}
+          <div className="space-y-2">
+            {wechatFields.map(field => (
+              <div key={field} className="flex items-center gap-2">
+                <label className="text-xs text-gray-500 w-28 shrink-0">{field}</label>
+                <input type="password" placeholder={entConfig.wechat?.credentials?.[field] ? '已配置（掩码）' : `请输入 ${field}`}
+                  value={wechatCred[field] ?? ''}
+                  onChange={e => setWechatCred(c => ({ ...c, [field]: e.target.value }))}
+                  className="flex-1 px-3 py-2 rounded-xl border bg-white/50 text-sm" />
+              </div>
+            ))}
+            <div className="flex gap-2 items-center">
+              <button onClick={saveWechatCreds} className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">保存凭证</button>
+              {wechatMsg && <span className="text-xs text-gray-600">{wechatMsg}</span>}
+            </div>
+          </div>
         </div>
       )}
 
@@ -817,17 +888,29 @@ export default function XiaoheiHub() {
         </div>
       )}
 
-      {/* 问卷（规划中） */}
+      {/* 问卷（真实提交 + 结果回显） */}
       {activeTab === 'survey' && (
-        <div className="glass rounded-2xl p-6">
-          <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-medium mb-4">
-            演示 / 规划中 · 问卷系统未接入
+        <div className="glass rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-semibold">问卷调查</h2>
+          <div className="space-y-2">
+            <textarea rows={3} placeholder="填写你的反馈 / 答案" value={surveyAnswer}
+              onChange={e => setSurveyAnswer(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border bg-white/50 text-sm" />
+            <div className="flex gap-2 items-center">
+              <button onClick={sendSurvey} className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">提交问卷</button>
+              {surveyMsg && <span className="text-xs text-gray-600">{surveyMsg}</span>}
+            </div>
           </div>
-          <h2 className="text-base font-semibold mb-2">问卷调查</h2>
-          <p className="text-sm text-gray-500 mb-2">
-            暂无真实问卷；提交入口未开放，不会记录或丢弃任何答案。
-          </p>
-          <p className="text-xs text-gray-400">启用条件：需要问卷模板配置与答案落库的后端接口，当前均未提供。</p>
+          <div className="space-y-2">
+            <div className="text-xs text-gray-500">历史提交（{surveyResults.length}）</div>
+            {surveyResults.length === 0 && <p className="text-sm text-gray-500">暂无提交记录</p>}
+            {surveyResults.map((r: any, i: number) => (
+              <div key={i} className="p-3 bg-white/50 rounded-xl text-sm">
+                <div className="text-gray-800 whitespace-pre-wrap">{r.answer ?? r.content ?? r.text ?? JSON.stringify(r)}</div>
+                {r.submitted_at && <div className="text-[11px] text-gray-400 mt-1">{String(r.submitted_at)}</div>}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { aiChatStream, type ChatStreamEvent } from '../../api/client'
+import { aiChatStream, type ChatStreamEvent, type ChatSource } from '../../api/client'
 
 /**
  * 底部常驻 AI 对话框（AIDock）— 随问随答版
@@ -21,6 +21,10 @@ interface DockMessage {
   role: 'user' | 'assistant'
   content: string
   isStreaming?: boolean
+  thinking?: string
+  sources?: ChatSource[]
+  searchStatus?: string
+  searchError?: string
 }
 
 type DockMode = 'chat' | 'agent'
@@ -71,6 +75,8 @@ export default function AIDock() {
   const [input, setInput] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [mode, setMode] = useState<DockMode>('chat')
+  const [deepThink, setDeepThink] = useState(false)
+  const [webSearch, setWebSearch] = useState(false)
   const [messages, setMessages] = useState<DockMessage[]>([])
   const [streaming, setStreaming] = useState(false)
 
@@ -143,6 +149,8 @@ export default function AIDock() {
       const controller = new AbortController()
       abortRef.current = controller
       let acc = ''
+      let thinkAcc = ''
+      const dockSources: ChatSource[] = []
 
       try {
         await aiChatStream(
@@ -154,6 +162,32 @@ export default function AIDock() {
                 acc += ev.content
                 setMessages(prev =>
                   prev.map(m => (m.id === assistantId ? { ...m, content: acc } : m)),
+                )
+                break
+              case 'thinking':
+                thinkAcc += ev.content
+                setMessages(prev =>
+                  prev.map(m => (m.id === assistantId ? { ...m, thinking: thinkAcc } : m)),
+                )
+                break
+              case 'sources': {
+                const existing = new Set(dockSources.map(s => s.url))
+                ev.sources.filter(s => s.url && !existing.has(s.url)).forEach(s => dockSources.push(s))
+                setMessages(prev =>
+                  prev.map(m => (m.id === assistantId ? { ...m, sources: [...dockSources] } : m)),
+                )
+                break
+              }
+              case 'search_status': {
+                const phaseLabel = ev.phase === 'searching' ? '检索中…' : ev.phase === 'reading' ? '阅读来源…' : '检索完成'
+                setMessages(prev =>
+                  prev.map(m => (m.id === assistantId ? { ...m, searchStatus: phaseLabel } : m)),
+                )
+                break
+              }
+              case 'search_error':
+                setMessages(prev =>
+                  prev.map(m => (m.id === assistantId ? { ...m, searchError: ev.content } : m)),
                 )
                 break
               case 'error':
@@ -169,12 +203,14 @@ export default function AIDock() {
                   prev.map(m => (m.id === assistantId ? { ...m, isStreaming: false } : m)),
                 )
                 break
-              // tool_call / tool_result：坞内面板只展示正文，工具过程忽略
+              // tool_call / tool_result / thinking_step：坞内精简面板忽略
               default:
                 break
             }
           },
           controller.signal,
+          undefined,
+          { webSearch, deepThink },
         )
       } catch (e: any) {
         if (controller.signal.aborted || e?.name === 'AbortError') return
@@ -272,6 +308,25 @@ export default function AIDock() {
                 ) : (
                   <div key={m.id} className="flex justify-start">
                     <div className="max-w-[85%]">
+                      {m.searchStatus && (
+                        <div className="text-[11px] text-white/45 mb-1">{m.searchStatus}</div>
+                      )}
+                      {m.searchError && (
+                        <div className="text-[11px] text-red-300/90 mb-1">⚠️ 检索失败：{m.searchError}</div>
+                      )}
+                      {m.thinking && (
+                        <div className="text-[11px] text-white/45 mb-1 line-clamp-1">思考中…</div>
+                      )}
+                      {m.sources && m.sources.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mb-1">
+                          {m.sources.slice(0, 3).map((s, i) => (
+                            <a key={`${s.url}-${i}`} href={s.url} target="_blank" rel="noopener noreferrer"
+                              className="text-[10px] px-1.5 py-0.5 rounded-full border border-white/15 text-white/55 hover:border-cd-accent hover:text-cd-accent">
+                              {s.title || '来源'}
+                            </a>
+                          ))}
+                        </div>
+                      )}
                       {m.content ? (
                         <div className="text-sm leading-relaxed text-white/90 [&_li]:ml-4 [&_li]:list-disc [&_strong]:text-white">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -296,20 +351,24 @@ export default function AIDock() {
           <div className="px-3 pt-2 pb-2 shrink-0 bg-white/5">
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
-                disabled
-                title="后端对话接口未提供深度思考模式，该开关暂不可用；当前模型按后端默认配置回答"
-                className="flex items-center gap-1 h-7 px-2.5 rounded-full text-xs border border-white/15 text-white/40 cursor-not-allowed"
+                onClick={() => setDeepThink(v => !v)}
+                title="深度思考：先推理再给出回答"
+                className={`flex items-center gap-1 h-7 px-2.5 rounded-full text-xs border transition ${
+                  deepThink ? 'border-cd-accent/50 text-white bg-cd-accent/20' : 'border-white/15 text-white/65 hover:bg-white/10'
+                }`}
               >
                 <Brain size={12} />
-                深度思考（未支持）
+                深度思考
               </button>
               <button
-                disabled
-                title="后端对话链路未接入联网检索工具，也未配置搜索服务凭证；当前仅基于本地数据回答，该开关暂不可用"
-                className="flex items-center gap-1 h-7 px-2.5 rounded-full text-xs border border-white/15 text-white/40 cursor-not-allowed"
+                onClick={() => setWebSearch(v => !v)}
+                title="联网搜索：回答前检索公开来源并附引用"
+                className={`flex items-center gap-1 h-7 px-2.5 rounded-full text-xs border transition ${
+                  webSearch ? 'border-cd-accent/50 text-white bg-cd-accent/20' : 'border-white/15 text-white/65 hover:bg-white/10'
+                }`}
               >
                 <Globe size={12} />
-                联网搜索（未支持）
+                联网搜索
               </button>
               {mode === 'agent' &&
                 AGENT_TOOLS.map(t => (

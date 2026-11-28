@@ -1,10 +1,36 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { executeRelayAction, type RelayActionType } from '../../api/client'
 
-// 单个接力动作的运行时状态（执行结果 / 不支持原因 / 失败提示）
+// 允许前端跳转的合法路由白名单（navigate 动作校验，防止跳到未知/外部路径）
+const LEGAL_ROUTES = new Set([
+  '/', '/timeline', '/report', '/focus', '/week-plan', '/todos', '/diary',
+  '/heatmap', '/calendar', '/apps', '/app-tags', '/history', '/agent', '/settings',
+  '/profile', '/achievements', '/countdowns', '/ai-chat', '/dashboard', '/ai-coach',
+  '/study-room', '/rules-engine', '/goals', '/export', '/habits', '/health',
+  '/inspiration', '/daily-cards', '/memory', '/clipboard', '/toolbox',
+  '/keyboard-heatmap', '/tools-hub', '/enterprise-hub', '/xiaohei-hub',
+])
+
+// 屏蔽动作匹配到的进程预览项
+export interface BlockMatch {
+  name: string
+  pid?: number | string
+}
+
+// 休息会话（take_break）
+export interface BreakSession {
+  duration_min: number
+  session_id?: string
+}
+
+// 单个接力动作的运行时状态（执行结果 / 不支持原因 / 失败提示 / 待确认 / 洞察 / 休息会话）
 export interface ActionRuntime {
-  status: 'pending' | 'ok' | 'unsupported' | 'error'
+  status: 'pending' | 'ok' | 'unsupported' | 'error' | 'confirm'
   message: string
+  insight?: Record<string, unknown>
+  matches?: BlockMatch[]
+  breakSession?: BreakSession
 }
 
 /**
@@ -71,6 +97,7 @@ interface RelayEngineContextType {
   triggerEvent: (event: RelayEventType, data?: Record<string, unknown>) => void
   dismissCard: (id: string) => void
   executeAction: (cardId: string, actionIndex: number) => Promise<void>
+  confirmBlockAction: (cardId: string, actionIndex: number, confirm: boolean) => Promise<void>
   registerRule: (rule: RelayRule) => void
 }
 
@@ -198,6 +225,7 @@ let cardSeq = 0
 export function RelayEngineProvider({ children }: { children: ReactNode }) {
   const [cards, setCards] = useState<RelayCard[]>([])
   const [rules, setRules] = useState<RelayRule[]>(BUILTIN_RULES)
+  const navigate = useNavigate()
 
   // 清理过期卡片
   useEffect(() => {
@@ -235,7 +263,87 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
     setCards(prev => prev.filter(c => c.id !== id))
   }, [])
 
-  // 执行接力动作：调用后端动作端点（依赖 be2 补丁 POST /api/relay/actions）。
+  const patchRuntime = useCallback((cardId: string, actionIndex: number, rt: ActionRuntime) => {
+    setCards(prev => prev.map(c => {
+      if (c.id !== cardId) return c
+      const runtimes = { ...(c.actionRuntimes || {}), [actionIndex]: rt }
+      return { ...c, actionRuntimes: runtimes }
+    }))
+  }, [])
+
+  // 按动作类型分发后端返回结果（契约 C：navigate / show_insight / take_break / block_app）
+  const applyResult = useCallback((
+    cardId: string,
+    actionIndex: number,
+    action: RelayAction,
+    res: { supported: boolean; status?: string; result?: Record<string, unknown> | null; reason?: string },
+  ) => {
+    if (!res.supported) {
+      patchRuntime(cardId, actionIndex, { status: 'unsupported', message: res.reason || '该动作后端暂不支持执行' })
+      return
+    }
+    const result = (res.result && typeof res.result === 'object') ? res.result : {}
+    switch (action.type) {
+      case 'navigate': {
+        const route = typeof result.route === 'string' && result.route
+          ? result.route
+          : typeof action.data?.route === 'string' ? action.data.route : ''
+        if (route && LEGAL_ROUTES.has(route)) {
+          navigate(route)
+          patchRuntime(cardId, actionIndex, { status: 'ok', message: `已跳转到 ${route}` })
+        } else {
+          patchRuntime(cardId, actionIndex, { status: 'error', message: `非法路由：${route || '空'}` })
+        }
+        break
+      }
+      case 'show_insight': {
+        const payload = (result.payload && typeof result.payload === 'object') ? result.payload : result
+        patchRuntime(cardId, actionIndex, {
+          status: 'ok',
+          message: '已展示洞察',
+          insight: payload as Record<string, unknown>,
+        })
+        break
+      }
+      case 'take_break': {
+        const rawMin = Number(result.duration_min)
+        const dur = Number.isFinite(rawMin) && rawMin > 0 ? rawMin : 5
+        patchRuntime(cardId, actionIndex, {
+          status: 'ok',
+          message: `开始休息 ${dur} 分钟`,
+          breakSession: {
+            duration_min: dur,
+            session_id: result.session_id ? String(result.session_id) : undefined,
+          },
+        })
+        break
+      }
+      case 'block_app': {
+        const rawMatches = Array.isArray(result.matches) ? result.matches : []
+        const matches: BlockMatch[] = rawMatches.map((m) => (
+          typeof m === 'string'
+            ? { name: m }
+            : { name: String((m as Record<string, unknown>)?.name || (m as Record<string, unknown>)?.app || '未命名进程'), pid: (m as Record<string, unknown>)?.pid as BlockMatch['pid'] }
+        ))
+        if (matches.length > 0) {
+          patchRuntime(cardId, actionIndex, { status: 'confirm', message: '请确认要屏蔽的应用', matches })
+        } else {
+          patchRuntime(cardId, actionIndex, {
+            status: 'ok',
+            message: typeof result.message === 'string' ? result.message : '未匹配到可屏蔽进程',
+          })
+        }
+        break
+      }
+      default:
+        patchRuntime(cardId, actionIndex, {
+          status: 'ok',
+          message: typeof result.message === 'string' ? result.message : '已执行',
+        })
+    }
+  }, [navigate, patchRuntime])
+
+  // 执行接力动作：调用后端动作端点（POST /api/relay/actions）。
   // 后端返回 supported:false 时如实展示原因；网络/HTTP 失败时给出明确错误提示，
   // 不弹假成功、不静默关闭卡片。
   const executeAction = useCallback(async (cardId: string, actionIndex: number) => {
@@ -243,29 +351,40 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
     const action = card?.actions[actionIndex]
     if (!card || !action) return
 
-    const patchRuntime = (rt: ActionRuntime) => {
-      setCards(prev => prev.map(c => {
-        if (c.id !== cardId) return c
-        const runtimes = { ...(c.actionRuntimes || {}), [actionIndex]: rt }
-        return { ...c, actionRuntimes: runtimes }
-      }))
-    }
-
-    patchRuntime({ status: 'pending', message: '正在执行…' })
+    patchRuntime(cardId, actionIndex, { status: 'pending', message: '正在执行…' })
     try {
       const res = await executeRelayAction(action.type, action.data)
-      if (res.supported) {
-        patchRuntime({ status: 'ok', message: res.result || '已执行' })
-      } else {
-        patchRuntime({ status: 'unsupported', message: res.reason || '该动作后端暂不支持执行' })
-      }
+      applyResult(cardId, actionIndex, action, res)
     } catch (err) {
-      patchRuntime({
+      patchRuntime(cardId, actionIndex, {
         status: 'error',
         message: err instanceof Error ? err.message : '动作执行失败，请稍后重试',
       })
     }
-  }, [cards])
+  }, [cards, applyResult, patchRuntime])
+
+  // block_app 两阶段：取消 → 如实标记未执行；确认 → 带 confirm:true 再调一次
+  const confirmBlockAction = useCallback(async (cardId: string, actionIndex: number, confirm: boolean) => {
+    const card = cards.find(c => c.id === cardId)
+    const action = card?.actions[actionIndex]
+    if (!card || !action) return
+
+    if (!confirm) {
+      patchRuntime(cardId, actionIndex, { status: 'unsupported', message: '已取消屏蔽' })
+      return
+    }
+
+    patchRuntime(cardId, actionIndex, { status: 'pending', message: '正在屏蔽…' })
+    try {
+      const res = await executeRelayAction(action.type, action.data, true)
+      applyResult(cardId, actionIndex, action, res)
+    } catch (err) {
+      patchRuntime(cardId, actionIndex, {
+        status: 'error',
+        message: err instanceof Error ? err.message : '屏蔽动作执行失败，请稍后重试',
+      })
+    }
+  }, [cards, applyResult, patchRuntime])
 
   const registerRule = useCallback((rule: RelayRule) => {
     setRules(prev => [...prev, rule])
@@ -277,6 +396,7 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
       triggerEvent,
       dismissCard,
       executeAction,
+      confirmBlockAction,
       registerRule,
     }}>
       {children}

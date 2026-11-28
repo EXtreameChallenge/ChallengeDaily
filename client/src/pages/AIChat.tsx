@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { aiChatStream, getChatHistory, clearChatHistory, executeChatAction, getSettings, type ChatMessage, type ChatStreamEvent, type ActionConfirmation } from '../api/client'
+import { aiChatStream, getChatHistory, clearChatHistory, executeChatAction, getSettings, type ChatMessage, type ChatStreamEvent, type ActionConfirmation, type ChatSource, type ThinkingStep } from '../api/client'
 
 // ════════════════════════════════════════════════════════════
 //  常量
@@ -66,10 +66,34 @@ interface DisplayMessage {
   created_at: string
   reasoning?: string
   reasoningMs?: number
+  thinkingMode?: 'reasoning' | 'orchestration'
+  thinkingSteps?: ThinkingStep[]
+  sources?: ChatSource[]
+  searchStatus?: { phase: 'searching' | 'reading' | 'done'; query?: string }
+  searchError?: string
   toolCalls?: ToolCall[]
   actions?: ActionConfirmation[]
   actionResults?: Record<number, 'confirmed' | 'rejected'>
   isStreaming?: boolean
+}
+
+/** 解析历史消息回显的 JSON 字段（sources_json / thinking_json），非法内容回退空数组 */
+function parseJsonArray<T>(raw: unknown): T[] {
+  if (!raw) return []
+  if (Array.isArray(raw)) return raw as T[]
+  if (typeof raw !== 'string') return []
+  try {
+    const v = JSON.parse(raw)
+    return Array.isArray(v) ? (v as T[]) : []
+  } catch {
+    return []
+  }
+}
+
+const SEARCH_PHASE_LABEL: Record<string, string> = {
+  searching: '联网检索中…',
+  reading: '正在阅读来源…',
+  done: '检索完成',
 }
 
 // ════════════════════════════════════════════════════════════
@@ -230,6 +254,54 @@ function ToolRow({ tool }: { tool: ToolCall }) {
 }
 
 // ════════════════════════════════════════════════════════════
+//  编排模式分步思考（可折叠）
+// ════════════════════════════════════════════════════════════
+function ThinkingSteps({ steps }: { steps: ThinkingStep[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="aic-think">
+      <button className="aic-think-row" onClick={() => setOpen(o => !o)}>
+        <ListTodo size={14} className="shrink-0 text-cd-text-tertiary" />
+        <span className="aic-think-label">分步思考（{steps.length}）</span>
+        <ChevronDown size={14} className={`ml-auto shrink-0 text-cd-text-tertiary transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="aic-think-body space-y-2">
+          {steps.map(st => (
+            <div key={st.step}>
+              <div className="text-xs font-medium text-cd-text">{st.step}. {st.title}</div>
+              {st.content && <div className="text-xs text-cd-text-secondary mt-0.5">{st.content}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ════════════════════════════════════════════════════════════
+//  联网来源卡片（新窗口打开）
+// ════════════════════════════════════════════════════════════
+function SourceCards({ sources }: { sources: ChatSource[] }) {
+  return (
+    <div className="aic-sources">
+      {sources.map((s, i) => (
+        <a
+          key={`${s.url}-${i}`}
+          href={s.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="aic-source-card"
+        >
+          <div className="aic-source-title">{s.title || s.url}</div>
+          {s.snippet && <div className="aic-source-snippet">{s.snippet}</div>}
+        </a>
+      ))}
+    </div>
+  )
+}
+
+// ════════════════════════════════════════════════════════════
 //  主页面
 // ════════════════════════════════════════════════════════════
 export default function AIChat() {
@@ -239,6 +311,8 @@ export default function AIChat() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [sidebarSearch, setSidebarSearch] = useState('')
   const [scene, setScene] = useState('general')
+  const [deepThink, setDeepThink] = useState(false)
+  const [webSearch, setWebSearch] = useState(false)
   const [showJump, setShowJump] = useState(false)
   const [currentModel, setCurrentModel] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -246,6 +320,8 @@ export default function AIChat() {
   const streamingContentRef = useRef('')
   const streamingReasoningRef = useRef('')
   const reasoningStartRef = useRef<number>(0)
+  const streamingStepsRef = useRef<ThinkingStep[]>([])
+  const streamingSourcesRef = useRef<ChatSource[]>([])
   const nearBottomRef = useRef(true)
   const sentFromUrlRef = useRef(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -257,7 +333,14 @@ export default function AIChat() {
   const load = useCallback(async () => {
     try {
       const { history } = await getChatHistory()
-      setMessages(history.map(m => ({ ...m, toolCalls: [], actions: [], actionResults: {} })))
+      setMessages(history.map(m => ({
+        ...m,
+        sources: parseJsonArray<ChatSource>(m.meta?.sources_json),
+        thinkingSteps: parseJsonArray<ThinkingStep>(m.meta?.thinking_json),
+        toolCalls: [],
+        actions: [],
+        actionResults: {},
+      })))
     } catch { /* ignore */ }
     try {
       const s = await getSettings()
@@ -315,6 +398,8 @@ export default function AIChat() {
     setLoading(true)
     streamingContentRef.current = ''
     streamingReasoningRef.current = ''
+    streamingStepsRef.current = []
+    streamingSourcesRef.current = []
     reasoningStartRef.current = Date.now()
 
     // 重置 textarea 高度
@@ -385,6 +470,51 @@ export default function AIChat() {
               }))
               break
             }
+            case 'thinking':
+              streamingReasoningRef.current += event.content
+              setMessages(prev => prev.map(m =>
+                m.id === assistantId ? { ...m, reasoning: streamingReasoningRef.current } : m
+              ))
+              break
+            case 'thinking_step': {
+              streamingStepsRef.current = [...streamingStepsRef.current, {
+                step: event.step, title: event.title, content: event.content,
+              }]
+              setMessages(prev => prev.map(m =>
+                m.id === assistantId ? { ...m, thinkingSteps: [...streamingStepsRef.current] } : m
+              ))
+              break
+            }
+            case 'thinking_done':
+              setMessages(prev => prev.map(m =>
+                m.id === assistantId ? {
+                  ...m,
+                  reasoningMs: event.elapsed_ms,
+                  thinkingMode: event.mode,
+                } : m
+              ))
+              break
+            case 'search_status':
+              setMessages(prev => prev.map(m =>
+                m.id === assistantId
+                  ? { ...m, searchStatus: { phase: event.phase, query: event.query } }
+                  : m
+              ))
+              break
+            case 'sources': {
+              const existing = new Set(streamingSourcesRef.current.map(s => s.url))
+              const incoming = event.sources.filter(s => s.url && !existing.has(s.url))
+              streamingSourcesRef.current = [...streamingSourcesRef.current, ...incoming]
+              setMessages(prev => prev.map(m =>
+                m.id === assistantId ? { ...m, sources: [...streamingSourcesRef.current] } : m
+              ))
+              break
+            }
+            case 'search_error':
+              setMessages(prev => prev.map(m =>
+                m.id === assistantId ? { ...m, searchError: event.content } : m
+              ))
+              break
             case 'done': {
               const reasoningMs = streamingReasoningRef.current
                 ? Date.now() - reasoningStartRef.current
@@ -398,6 +528,8 @@ export default function AIChat() {
                   actions,
                   reasoning: streamingReasoningRef.current || undefined,
                   reasoningMs,
+                  thinkingSteps: streamingStepsRef.current.length ? [...streamingStepsRef.current] : m.thinkingSteps,
+                  sources: streamingSourcesRef.current.length ? [...streamingSourcesRef.current] : m.sources,
                   isStreaming: false,
                 }
               }))
@@ -423,6 +555,7 @@ export default function AIChat() {
         },
         controller.signal,
         scene,
+        { webSearch, deepThink },
       )
     } catch (e: any) {
       if (controller.signal.aborted || e?.name === 'AbortError') return
@@ -640,6 +773,29 @@ export default function AIChat() {
                           </div>
                         )}
 
+                        {/* 检索错误横幅：明确告知检索失败，不装作有结果 */}
+                        {msg.searchError && (
+                          <div className="aic-search-error">⚠️ 联网检索失败：{msg.searchError}</div>
+                        )}
+
+                        {/* 检索进度 */}
+                        {msg.searchStatus && msg.searchStatus.phase !== 'done' && (
+                          <div className="aic-search-status">
+                            <Loader2 size={12} className="animate-spin shrink-0" />
+                            <span>{SEARCH_PHASE_LABEL[msg.searchStatus.phase]}{msg.searchStatus.query ? `：${msg.searchStatus.query}` : ''}</span>
+                          </div>
+                        )}
+
+                        {/* 编排模式分步思考（可折叠） */}
+                        {msg.thinkingSteps && msg.thinkingSteps.length > 0 && (
+                          <ThinkingSteps steps={msg.thinkingSteps} />
+                        )}
+
+                        {/* 联网来源卡片（新窗口打开） */}
+                        {msg.sources && msg.sources.length > 0 && (
+                          <SourceCards sources={msg.sources} />
+                        )}
+
                         {/* 正文 Markdown */}
                         {msg.content && (
                           <ReactMarkdown
@@ -755,20 +911,20 @@ export default function AIChat() {
                   </button>
                 ))}
                 <button
-                  disabled
-                  title="后端对话接口未提供深度思考模式，该开关暂不可用；当前模型按后端默认配置回答"
-                  className="aic-pill"
+                  onClick={() => setDeepThink(v => !v)}
+                  title="深度思考：先推理再给出回答"
+                  className={`aic-pill ${deepThink ? 'aic-pill-on' : ''}`}
                 >
                   <Brain size={13} />
-                  深度思考（未支持）
+                  深度思考
                 </button>
                 <button
-                  disabled
-                  title="后端对话链路未接入联网检索工具，也未配置搜索服务凭证；当前仅基于本地数据回答，该开关暂不可用"
-                  className="aic-pill"
+                  onClick={() => setWebSearch(v => !v)}
+                  title="联网搜索：回答前检索公开来源并附引用"
+                  className={`aic-pill ${webSearch ? 'aic-pill-on' : ''}`}
                 >
                   <Globe size={13} />
-                  联网搜索（未支持）
+                  联网搜索
                 </button>
               </div>
 

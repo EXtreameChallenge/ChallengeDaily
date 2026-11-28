@@ -7,6 +7,26 @@ export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   created_at: string
+  /** 历史回显元数据：sources_json / thinking_json / flags（后端 chat_history 附带） */
+  meta?: {
+    sources_json?: string
+    thinking_json?: string
+    flags?: Record<string, unknown>
+  } | null
+}
+
+/** 联网检索来源条目 */
+export interface ChatSource {
+  title: string
+  url: string
+  snippet?: string
+}
+
+/** 编排模式分步思考产物 */
+export interface ThinkingStep {
+  step: number
+  title: string
+  content: string
 }
 
 // SSE 流式事件类型
@@ -16,6 +36,13 @@ export type ChatStreamEvent =
   | { type: 'tool_result'; name: string; id: string; result: string }
   | { type: 'done' }
   | { type: 'error'; content: string }
+  // ── R18 契约A：联网检索 + 深度思考 ──
+  | { type: 'search_status'; phase: 'searching' | 'reading' | 'done'; query?: string }
+  | { type: 'sources'; sources: ChatSource[] }
+  | { type: 'search_error'; content: string }
+  | { type: 'thinking'; content: string }
+  | { type: 'thinking_step'; step: number; title: string; content: string }
+  | { type: 'thinking_done'; elapsed_ms: number; mode: 'reasoning' | 'orchestration' }
 
 // 操作确认数据
 export interface ActionConfirmation {
@@ -24,22 +51,27 @@ export interface ActionConfirmation {
   confirm_message: string
 }
 
-/** 流式对话：返回一个可读的SSE流；scene 为对话场景（依赖后端 be2 补丁 SCENE_PROMPTS） */
+/** 流式对话：scene 为对话场景；web_search/deep_think 为 R18 可选布尔开关 */
 export async function aiChatStream(
   message: string,
   onEvent: (event: ChatStreamEvent) => void,
   signal?: AbortSignal,
   scene?: string,
+  opts?: { webSearch?: boolean; deepThink?: boolean },
 ): Promise<void> {
   const token = await getApiToken()
   const url = `${getBaseUrl()}/api/ai/chat/stream`
+  const payload: Record<string, unknown> = { message }
+  if (scene) payload.scene = scene
+  if (opts?.webSearch) payload.web_search = true
+  if (opts?.deepThink) payload.deep_think = true
   const res = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { 'X-API-Token': token } : {}),
     },
-    body: JSON.stringify(scene ? { message, scene } : { message }),
+    body: JSON.stringify(payload),
     signal,
   })
   if (!res.ok) {

@@ -1,47 +1,31 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { get, post } from '../api/client'
+import {
+  get, post,
+  getEnterpriseConfig, saveEnterpriseConfig, openBrowserTarget,
+  getSurveyResults, submitSurvey, submitStudentVerification,
+  type ConfigModuleState,
+} from '../api/client'
 
-const DEMO_MODULES: Record<string, { icon: string; title: string; desc: string; need: string }> = {
+// 凭证类模块的候选字段（最终缺失字段以后端 412 missing_credentials 与 config.fields 为准）
+const CRED_FIELDS: Record<string, string[]> = {
+  publisher: ['platform', 'api_key', 'account'],
+  wechat: ['appid', 'secret', 'webhook'],
+  miniprogram: ['appid', 'secret'],
+}
+
+const CRED_MODULES: Record<string, { icon: string; title: string; desc: string }> = {
   publisher: {
     icon: '📹', title: '视频发布器',
-    desc: '账号绑定与多平台发布均未接线；接口返回 not_implemented，不会创建任务。',
-    need: '启用条件：需要各视频平台开放平台账号与 API 授权凭证，并由后端补齐账号绑定与发布任务接口。',
+    desc: '填入平台开放平台凭证后，由后端补齐账号绑定与发布任务接口；当前不会创建发布任务。',
   },
   wechat: {
     icon: '💬', title: '微信集成',
-    desc: '扫码登录与消息同步未接线；不会拉起登录，也不会写绑定状态。',
-    need: '启用条件：需要微信公众号 / 企业微信的 appid、secret 与可访问的回调 webhook URL，并由后端补齐绑定流程。',
-  },
-  browser: {
-    icon: '🌐', title: '浏览器自动化',
-    desc: 'DeepSeek/ChatGPT 自动开窗未接线；不会启动浏览器。',
-    need: '启用条件：需要本机受控浏览器与自动化驱动（如 Playwright），并由后端补齐开窗 / 页面操作接口。',
-  },
-  mcp: {
-    icon: '🔧', title: 'MCP 服务器管理',
-    desc: '企业页仅保留说明；真实开关在「设置 → 集成 → MCP stdio 服务」。',
-    need: '启用条件：无需外部账号；MCP stdio 开关已在设置 → 集成中提供，本页不再重复管理。',
+    desc: '填入公众号 / 企业微信凭证与回调地址后，后端方可拉起绑定流程；当前不会写绑定状态。',
   },
   miniprogram: {
     icon: '📱', title: '小程序同步',
-    desc: '同步通道未接线；不会上传或下载任何数据。',
-    need: '启用条件：需要小程序账号凭证与配套的同步通道后端接口，当前均未提供。',
-  },
-  student: {
-    icon: '🎓', title: '学生认证',
-    desc: '认证服务未接入；不会自动通过任何邮箱，也不返回 verified=true。',
-    need: '启用条件：需要学校邮箱域名校验规则或第三方认证服务接口，当前均未提供。',
-  },
-  festival: {
-    icon: '🎉', title: '效率节活动',
-    desc: '活动数据未接入；当前不展示虚构奖励或排名。',
-    need: '启用条件：需要运营侧提供活动规则、奖励配置与排名数据源的后端接口，当前均未提供。',
-  },
-  survey: {
-    icon: '📝', title: '问卷调查',
-    desc: '问卷系统未接入；不会记录或丢弃任何答案。',
-    need: '启用条件：需要问卷模板配置与答案落库的后端接口，当前均未提供。',
+    desc: '填入小程序凭证与配套同步通道后，方可上传 / 下载数据；当前不会同步任何数据。',
   },
 }
 
@@ -52,6 +36,21 @@ export default function EnterpriseHub() {
   const [templates, setTemplates] = useState<any[]>([])
   const [telemetry, setTelemetry] = useState<{ enabled: boolean; events: Array<any> }>({ enabled: false, events: [] })
   const [email, setEmail] = useState('')
+
+  // 契约 D：模块配置（密钥掩码）
+  const [config, setConfig] = useState<Record<string, ConfigModuleState>>({})
+  // browser
+  const [browserMsg, setBrowserMsg] = useState('')
+  // survey
+  const [surveyResults, setSurveyResults] = useState<any[]>([])
+  const [surveyAnswer, setSurveyAnswer] = useState('')
+  const [surveyMsg, setSurveyMsg] = useState('')
+  // student
+  const [studentForm, setStudentForm] = useState({ name: '', student_id: '', school: '', email: '' })
+  const [studentMsg, setStudentMsg] = useState<{ status?: string; text: string } | null>(null)
+  // 凭证表单
+  const [credForm, setCredForm] = useState<Record<string, Record<string, string>>>({})
+  const [credMsg, setCredMsg] = useState<Record<string, string>>({})
 
   const refreshReal = async () => {
     try {
@@ -71,35 +70,123 @@ export default function EnterpriseHub() {
     }
   }
 
+  const refreshConfig = async () => {
+    try {
+      const cfg = await getEnterpriseConfig()
+      setConfig(cfg.modules ?? (cfg as any)?.config ?? {})
+    } catch { /* 配置接口未就绪时保留空态 */ }
+  }
+
+  const refreshSurvey = async () => {
+    try {
+      const r = await getSurveyResults() as any
+      const list = Array.isArray(r?.results) ? r.results : Array.isArray(r) ? r : []
+      setSurveyResults(list)
+    } catch {
+      setSurveyResults([])
+    }
+  }
+
   const downloadTemplate = async (templateId: number) => {
     await post(`/api/enterprise/templates/${templateId}/download`)
     await refreshReal()
   }
 
-  useEffect(() => { refreshReal(); refreshTelemetry() }, [])
+  useEffect(() => { refreshReal(); refreshTelemetry(); refreshConfig(); refreshSurvey() }, [])
 
-  const tabs: Array<{ id: string; label: string; demo?: boolean }> = [
+  // ── browser：真开浏览器 ──
+  const openTarget = async (target: 'deepseek' | 'chatgpt') => {
+    setBrowserMsg('正在打开…')
+    try {
+      const { status, body } = await openBrowserTarget(target)
+      if (status === 200 && body?.ok !== false) {
+        setBrowserMsg(body?.message || '已在默认浏览器打开')
+      } else if (status === 412) {
+        const missing = Array.isArray(body?.missing_credentials) ? body.missing_credentials : []
+        setBrowserMsg(missing.length > 0 ? `缺少凭证：${missing.join('、')}，填入凭证即可用` : '凭证未配置，填入凭证即可用')
+      } else {
+        setBrowserMsg(body?.error || body?.message || '打开失败')
+      }
+    } catch (e: any) {
+      setBrowserMsg(e?.message || '打开失败（后端不可用）')
+    }
+  }
+
+  // ── survey：提交 + 结果回显 ──
+  const sendSurvey = async () => {
+    if (!surveyAnswer.trim()) { setSurveyMsg('请填写答案'); return }
+    setSurveyMsg('提交中…')
+    try {
+      const { body } = await submitSurvey({ answer: surveyAnswer, content: surveyAnswer })
+      if (body?.ok || body?.status === 'submitted') {
+        setSurveyMsg('已提交')
+        setSurveyAnswer('')
+        refreshSurvey()
+      } else {
+        setSurveyMsg(body?.error || body?.message || '提交失败')
+      }
+    } catch (e: any) {
+      setSurveyMsg(e?.message || '提交失败（后端不可用）')
+    }
+  }
+
+  // ── student：本地提交 pending_manual_review ──
+  const submitStudent = async () => {
+    setStudentMsg(null)
+    try {
+      const { body } = await submitStudentVerification(studentForm)
+      if (body?.ok || body?.status === 'pending_manual_review') {
+        setStudentMsg({ status: body.status || 'pending_manual_review', text: body.message || '已提交，等待人工复核' })
+      } else {
+        setStudentMsg({ status: 'error', text: body?.error || body?.message || '提交失败' })
+      }
+    } catch (e: any) {
+      setStudentMsg({ status: 'error', text: e?.message || '提交失败（后端不可用）' })
+    }
+  }
+
+  // ── 凭证保存 ──
+  const credFields = (module: string): string[] => {
+    const state = config[module]
+    return state?.fields?.length ? state.fields
+      : state?.missing_credentials?.length ? state.missing_credentials
+      : CRED_FIELDS[module] ?? []
+  }
+
+  const saveCreds = async (module: string) => {
+    try {
+      await saveEnterpriseConfig(module, credForm[module] ?? {})
+      setCredMsg(m => ({ ...m, [module]: '已保存，凭证加密存储于本机' }))
+      refreshConfig()
+    } catch (e: any) {
+      setCredMsg(m => ({ ...m, [module]: e?.message || '保存失败' }))
+    }
+  }
+
+  const tabs: Array<{ id: string; label: string; badge?: 'real' | 'config' | 'demo' }> = [
     { id: 'overview', label: '📊 总览' },
     { id: 'auth', label: '👤 账号' },
     { id: 'points', label: '💎 积分' },
     { id: 'templates', label: '📋 模板' },
-    { id: 'publisher', label: '📹 发布', demo: true },
-    { id: 'wechat', label: '💬 微信', demo: true },
-    { id: 'browser', label: '🌐 浏览器', demo: true },
-    { id: 'mcp', label: '🔧 MCP', demo: true },
-    { id: 'miniprogram', label: '📱 小程序', demo: true },
-    { id: 'student', label: '🎓 学生', demo: true },
-    { id: 'festival', label: '🎉 效率节', demo: true },
-    { id: 'survey', label: '📝 问卷', demo: true },
+    { id: 'publisher', label: '📹 发布', badge: 'config' },
+    { id: 'wechat', label: '💬 微信', badge: 'config' },
+    { id: 'browser', label: '🌐 浏览器', badge: 'real' },
+    { id: 'mcp', label: '🔧 MCP', badge: 'demo' },
+    { id: 'miniprogram', label: '📱 小程序', badge: 'config' },
+    { id: 'student', label: '🎓 学生', badge: 'real' },
+    { id: 'festival', label: '🎉 效率节', badge: 'demo' },
+    { id: 'survey', label: '📝 问卷', badge: 'real' },
     { id: 'telemetry', label: '📡 遥测' },
   ]
+
+  const badgeLabel: Record<string, string> = { real: '·已接入', config: '·待配凭证', demo: '·规划中' }
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="mb-6">
         <h1 className="text-xl font-bold">🏢 企业功能中心</h1>
         <p className="text-sm text-gray-500 mt-1">
-          真实功能：账号 / 积分 / 模板 / 本地遥测；演示模块 8 个，均明确标注「规划中」，不会返回假成功。
+          已接入：浏览器开窗 / 问卷 / 学生认证；凭证类模块填入本机凭证即可用；规划中模块明确标注，不返回假成功。
         </p>
       </div>
 
@@ -111,7 +198,7 @@ export default function EnterpriseHub() {
               activeTab === tab.id ? 'bg-cd-accent text-white shadow' : 'text-gray-600 hover:bg-white/50'
             }`}>
             {tab.label}
-            {tab.demo && <span className="ml-1 text-[10px] opacity-60">·演示</span>}
+            {tab.badge && <span className="ml-1 text-[10px] opacity-60">{badgeLabel[tab.badge]}</span>}
           </button>
         ))}
       </div>
@@ -120,9 +207,10 @@ export default function EnterpriseHub() {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { icon: '💎', label: '积分余额', value: points.balance },            { icon: '👤', label: '登录状态', value: session.loggedIn ? '已登录' : '未登录' },
+            { icon: '💎', label: '积分余额', value: points.balance },
+            { icon: '👤', label: '登录状态', value: session.loggedIn ? '已登录' : '未登录' },
             { icon: '📡', label: '本地遥测', value: telemetry.enabled ? '已开启' : '已关闭（默认）' },
-            { icon: '🧪', label: '演示模块', value: '8 个 · 规划中' },
+            { icon: '🧪', label: '模块状态', value: '已接入 3 · 待配 3 · 规划 2' },
           ].map((card, i) => (
             <div key={i} className="glass rounded-2xl p-5">
               <div className="text-3xl mb-2">{card.icon}</div>
@@ -186,21 +274,128 @@ export default function EnterpriseHub() {
         </div>
       )}
 
-      {/* 8 个演示模块：统一诚实占位 */}
-      {activeTab in DEMO_MODULES && (
-        <div className="glass rounded-2xl p-8 text-center border border-amber-300/50">
-          <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-medium mb-4">
-            演示 / 规划中 · 接口未接线
+      {/* browser：真开浏览器（DeepSeek / ChatGPT） */}
+      {activeTab === 'browser' && (
+        <div className="glass rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-semibold">浏览器自动化</h2>
+          <p className="text-xs text-gray-500">调用后端在本机默认浏览器打开目标站点；未配置受控浏览器驱动时后端会如实返回错误。</p>
+          <div className="flex gap-2">
+            <button onClick={() => openTarget('deepseek')}
+              className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">打开 DeepSeek</button>
+            <button onClick={() => openTarget('chatgpt')}
+              className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">打开 ChatGPT</button>
           </div>
-          <div className="text-6xl mb-4">{DEMO_MODULES[activeTab].icon}</div>
-          <h2 className="text-base font-semibold mb-2">{DEMO_MODULES[activeTab].title}</h2>
-          <p className="text-sm text-gray-500 max-w-lg mx-auto">{DEMO_MODULES[activeTab].desc}</p>
-          <p className="text-xs text-amber-700/80 max-w-lg mx-auto mt-3">{DEMO_MODULES[activeTab].need}</p>
-          {activeTab === 'mcp' && (
-            <Link to="/settings" className="inline-block mt-4 px-4 py-2 bg-cd-accent text-white text-sm rounded-xl">
-              去设置 → 集成 → MCP 开关
-            </Link>
-          )}
+          {browserMsg && <p className="text-xs text-gray-600">{browserMsg}</p>}
+        </div>
+      )}
+
+      {/* survey：问卷提交 + 结果回显 */}
+      {activeTab === 'survey' && (
+        <div className="glass rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-semibold">问卷调查</h2>
+          <div className="space-y-2">
+            <textarea rows={3} placeholder="填写你的反馈 / 答案" value={surveyAnswer}
+              onChange={e => setSurveyAnswer(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border bg-white/50 text-sm" />
+            <div className="flex gap-2 items-center">
+              <button onClick={sendSurvey} className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">提交问卷</button>
+              {surveyMsg && <span className="text-xs text-gray-600">{surveyMsg}</span>}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <div className="text-xs text-gray-500">历史提交（{surveyResults.length}）</div>
+            {surveyResults.length === 0 && <p className="text-sm text-gray-500">暂无提交记录</p>}
+            {surveyResults.map((r: any, i: number) => (
+              <div key={i} className="p-3 bg-white/50 rounded-xl text-sm">
+                <div className="text-gray-800 whitespace-pre-wrap">{r.answer ?? r.content ?? r.text ?? JSON.stringify(r)}</div>
+                {r.submitted_at && <div className="text-[11px] text-gray-400 mt-1">{String(r.submitted_at)}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* student：本地提交，pending_manual_review */}
+      {activeTab === 'student' && (
+        <div className="glass rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-semibold">学生认证</h2>
+          <p className="text-xs text-gray-500">本地提交进入人工复核队列（pending_manual_review），不会自动通过。</p>
+          <div className="grid grid-cols-2 gap-2">
+            <input placeholder="姓名" value={studentForm.name} onChange={e => setStudentForm(f => ({ ...f, name: e.target.value }))}
+              className="px-3 py-2 rounded-xl border bg-white/50 text-sm" />
+            <input placeholder="学号" value={studentForm.student_id} onChange={e => setStudentForm(f => ({ ...f, student_id: e.target.value }))}
+              className="px-3 py-2 rounded-xl border bg-white/50 text-sm" />
+            <input placeholder="学校" value={studentForm.school} onChange={e => setStudentForm(f => ({ ...f, school: e.target.value }))}
+              className="px-3 py-2 rounded-xl border bg-white/50" />
+            <input placeholder="学校邮箱" value={studentForm.email} onChange={e => setStudentForm(f => ({ ...f, email: e.target.value }))}
+              className="px-3 py-2 rounded-xl border bg-white/50 text-sm" />
+          </div>
+          <div className="flex gap-2 items-center">
+            <button onClick={submitStudent} className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">提交复核</button>
+            {studentMsg && (
+              <span className={`text-xs ${studentMsg.status === 'error' ? 'text-red-500' : 'text-green-600'}`}>{studentMsg.text}</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 凭证类模块：配置引导 + 缺失字段 */}
+      {Object.keys(CRED_MODULES).includes(activeTab) && (() => {
+        const meta = CRED_MODULES[activeTab]
+        const fields = credFields(activeTab)
+        const state = config[activeTab]
+        const missing = state?.missing_credentials ?? []
+        return (
+          <div className="glass rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="text-3xl">{meta.icon}</span>
+              <div>
+                <h2 className="text-base font-semibold">{meta.title}</h2>
+                <p className="text-xs text-gray-500">{meta.desc}</p>
+              </div>
+            </div>
+            {missing.length > 0 && (
+              <p className="text-xs text-amber-600">缺少凭证：{missing.join('、')}；填入凭证即可用。</p>
+            )}
+            <div className="space-y-2">
+              {fields.map(field => (
+                <div key={field} className="flex items-center gap-2">
+                  <label className="text-xs text-gray-500 w-28 shrink-0">{field}</label>
+                  <input type="password" placeholder={state?.credentials?.[field] ? '已配置（掩码）' : `请输入 ${field}`}
+                    value={credForm[activeTab]?.[field] ?? ''}
+                    onChange={e => setCredForm(f => ({ ...f, [activeTab]: { ...(f[activeTab] ?? {}), [field]: e.target.value } }))}
+                    className="flex-1 px-3 py-2 rounded-xl border bg-white/50 text-sm" />
+                </div>
+              ))}
+              <div className="flex gap-2 items-center">
+                <button onClick={() => saveCreds(activeTab)} className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">保存凭证</button>
+                {credMsg[activeTab] && <span className="text-xs text-gray-600">{credMsg[activeTab]}</span>}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* MCP：说明 + 跳转设置（本页不重复管理） */}
+      {activeTab === 'mcp' && (
+        <div className="glass rounded-2xl p-8 text-center border border-amber-300/50">
+          <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-medium mb-4">规划中 · 真开关在设置</div>
+          <div className="text-6xl mb-4">🔧</div>
+          <h2 className="text-base font-semibold mb-2">MCP 服务器管理</h2>
+          <p className="text-sm text-gray-500 max-w-lg mx-auto">企业页仅保留说明；真实 MCP stdio 开关在「设置 → 集成」中提供。</p>
+          <Link to="/settings" className="inline-block mt-4 px-4 py-2 bg-cd-accent text-white text-sm rounded-xl">
+            去设置 → 集成 → MCP 开关
+          </Link>
+        </div>
+      )}
+
+      {/* 效率节：活动数据未接入（如实占位） */}
+      {activeTab === 'festival' && (
+        <div className="glass rounded-2xl p-8 text-center border border-amber-300/50">
+          <div className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-medium mb-4">规划中 · 活动数据未接入</div>
+          <div className="text-6xl mb-4">🎉</div>
+          <h2 className="text-base font-semibold mb-2">效率节活动</h2>
+          <p className="text-sm text-gray-500 max-w-lg mx-auto">活动规则、奖励配置与排名数据源尚未接入；当前不展示虚构奖励或排名。</p>
         </div>
       )}
 

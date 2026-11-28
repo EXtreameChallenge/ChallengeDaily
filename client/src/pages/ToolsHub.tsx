@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- 工具接口返回体为动态 JSON，局部断言即可 */
 import { useState, useEffect, useCallback } from 'react'
-import { get, post, getBaseUrl, getApiToken } from '../api/client'
+import { get, post } from '../api/client'
 
 interface Notification {
   id: string
@@ -39,30 +39,22 @@ export default function ToolsHub() {
   const [splitInput, setSplitInput] = useState('')
   const [splitPages, setSplitPages] = useState('1-3')
   const [pdfMsg, setPdfMsg] = useState('')
-  // PDF 压缩：后端 501 的 reason/hint 透传；仓库内无真实压缩实现路径（无 Ghostscript/qpdf 调用、无 pikepdf 压缩代码）
-  const [pdfCompress, setPdfCompress] = useState<{ reason: string; hint?: string } | null>(null)
+  // PDF 压缩（R18 契约B）：POST /api/tools/pdf/compress {input, output?, level}
+  const [compressInput, setCompressInput] = useState('')
+  const [compressOutput, setCompressOutput] = useState('')
+  const [compressLevel, setCompressLevel] = useState<'low' | 'medium' | 'high'>('medium')
+  const [compressing, setCompressing] = useState(false)
+  const [compressResult, setCompressResult] = useState<{
+    input_bytes: number; output_bytes: number; saved_pct: number; output: string; engine?: string
+  } | null>(null)
+  const [compressNote, setCompressNote] = useState('')
 
-  const probePdfCompress = useCallback(async () => {
-    try {
-      const token = await getApiToken()
-      const res = await fetch(`${getBaseUrl()}/api/tools/pdf/compress`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { 'X-API-Token': token } : {}) },
-        body: '{}',
-      })
-      const body = await res.json().catch(() => ({} as Record<string, unknown>))
-      setPdfCompress({
-        reason: String(body.error || '后端返回 501：压缩引擎未集成'),
-        hint: body.hint ? String(body.hint) : undefined,
-      })
-    } catch {
-      setPdfCompress({ reason: '无法连接后端，暂未获取到压缩引擎状态' })
-    }
-  }, [])
-
-  useEffect(() => {
-    if (activeTab === 'pdf') probePdfCompress()
-  }, [activeTab, probePdfCompress])
+  const formatBytes = (n: number): string => {
+    if (!Number.isFinite(n)) return '-'
+    if (n < 1024) return `${n} B`
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+    return `${(n / 1024 / 1024).toFixed(2)} MB`
+  }
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -149,6 +141,45 @@ export default function ToolsHub() {
       const res: any = await post('/api/tools/pdf/split', { inputPath: splitInput, pages: splitPages, outputDir: '' })
       setPdfMsg(res?.ok ? `已拆出 ${res.pages} 页：${res.outputPath}` : (res?.error || '拆分失败'))
     } catch (e: any) { setPdfMsg(e?.message || '拆分失败') }
+  }
+
+  const compressPdf = async () => {
+    if (!compressInput.trim()) { setCompressNote('请填写要压缩的 PDF 绝对路径'); return }
+    setCompressing(true)
+    setCompressNote('')
+    setCompressResult(null)
+    try {
+      const res: any = await post('/api/tools/pdf/compress', {
+        input: compressInput.trim(),
+        output: compressOutput.trim() || undefined,
+        level: compressLevel,
+      })
+      if (res?.ok) {
+        // 压不动：compressed:false + reason，如实展示，不冒充压缩成功
+        if (res.compressed === false) {
+          setCompressNote(res.reason || '该 PDF 无法进一步压缩')
+        } else {
+          setCompressResult({
+            input_bytes: Number(res.input_bytes) || 0,
+            output_bytes: Number(res.output_bytes) || 0,
+            saved_pct: Number(res.saved_pct) || 0,
+            output: String(res.output || res.outputPath || ''),
+            engine: res.engine ? String(res.engine) : undefined,
+          })
+        }
+      } else {
+        setCompressNote(res?.error || '压缩失败')
+      }
+    } catch (e: any) {
+      setCompressNote(e?.message || '压缩失败（后端不可用）')
+    } finally {
+      setCompressing(false)
+    }
+  }
+
+  const copyCompressOutput = async () => {
+    if (!compressResult?.output) return
+    try { await navigator.clipboard.writeText(compressResult.output) } catch { /* 剪贴板不可用时忽略 */ }
   }
 
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
@@ -284,17 +315,39 @@ export default function ToolsHub() {
           </div>
 
           <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">压缩 PDF</h2>
-              <button disabled
-                className="px-5 py-2 bg-gray-200 text-gray-500 rounded-xl text-sm cursor-not-allowed">暂不可用</button>
+            <h2 className="text-base font-semibold mb-2">压缩 PDF</h2>
+            <div className="flex gap-2 flex-wrap">
+              <input className="flex-1 min-w-[240px] px-3 py-2 rounded-xl border text-sm bg-white/50"
+                placeholder="要压缩的 PDF 绝对路径" value={compressInput} onChange={e => setCompressInput(e.target.value)} />
+              <input className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border text-sm bg-white/50"
+                placeholder="输出路径（可选，留空由后端生成）" value={compressOutput} onChange={e => setCompressOutput(e.target.value)} />
+              <select className="w-32 px-3 py-2 rounded-xl border text-sm bg-white/50"
+                value={compressLevel} onChange={e => setCompressLevel(e.target.value as typeof compressLevel)}>
+                <option value="low">低压缩</option>
+                <option value="medium">中压缩</option>
+                <option value="high">高压缩</option>
+              </select>
+              <button onClick={compressPdf} disabled={compressing}
+                className="px-5 py-2 bg-cd-accent text-white rounded-xl text-sm disabled:opacity-40">
+                {compressing ? '压缩中…' : '压缩'}
+              </button>
             </div>
-            <p className="text-xs text-gray-500 mt-2">
-              {pdfCompress?.reason || '正在读取后端压缩能力状态…'}
-            </p>
-            {pdfCompress?.hint && (
-              <p className="text-xs text-gray-500 mt-1">可用替代：{pdfCompress.hint}</p>
+
+            {compressResult && (
+              <div className="mt-3 p-3 rounded-xl border border-green-200 bg-green-50/50 text-sm space-y-1">
+                <div className="flex gap-4 text-xs text-gray-600">
+                  <span>压前：{formatBytes(compressResult.input_bytes)}</span>
+                  <span>压后：{formatBytes(compressResult.output_bytes)}</span>
+                  <span className="text-green-600">节省 {compressResult.saved_pct.toFixed(1)}%</span>
+                  {compressResult.engine && <span className="text-gray-400">引擎：{compressResult.engine}</span>}
+                </div>
+                <div className="flex items-center gap-2 text-xs text-gray-500 break-all">
+                  <span className="shrink-0">输出：{compressResult.output}</span>
+                  <button onClick={copyCompressOutput} className="shrink-0 text-blue-500 hover:underline">复制路径</button>
+                </div>
+              </div>
             )}
+            {compressNote && <p className="text-xs text-amber-600 mt-2 break-all">{compressNote}</p>}
           </div>
         </div>
       )}
