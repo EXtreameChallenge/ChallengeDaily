@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("CHALLENGE_DAILY_DATA_DIR", tempfile.mkdtemp(prefix="cd_r17_days_"))
 
+_orig_routes = sys.modules.get("routes")
+_orig_stats = sys.modules.get("routes.stats")
 _routes_pkg = types.ModuleType("routes")
 _routes_pkg.__path__ = [str(ROOT / "routes")]
 sys.modules["routes"] = _routes_pkg
@@ -25,6 +27,15 @@ install()
 import pytest  # noqa: E402
 from flask import Flask  # noqa: E402
 from routes import stats  # noqa: E402
+
+# 收集阶段即还原真实 routes 包：空桩若留在 sys.modules，后续测试模块的
+# `import routes` 会绑定到空桩（单跑通过、全量跑才暴露的顺序污染）。
+if _orig_routes is not None:
+    sys.modules["routes"] = _orig_routes
+else:
+    sys.modules.pop("routes", None)
+if _orig_stats is None:
+    sys.modules.pop("routes.stats", None)
 
 _app = Flask(__name__)
 
