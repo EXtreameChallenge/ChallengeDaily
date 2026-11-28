@@ -285,7 +285,14 @@ def get_season_leaderboard(month: Optional[str] = None, metric: str = 'productiv
       my_history: [{month, rank, score}],
       distribution: [{range, count, is_mine}],
       season_goals: [{key, name, my_progress, target, completed}],
+      synthetic_peers: bool,   # 榜单中是否含基准参照合成用户（非真人）
+      peer_source: str,       # 同行来源口径：benchmark_percentile_synth / 混合来源
     }
+
+    口径说明（R16-P0）：除"我"和群组成员的匿名记录外，榜单里的同行分数与昵称
+    均由 benchmark 行业基准百分位数据确定性合成，仅作基准参照系，**不是真实用户**；
+    前端必须读取顶层 ``synthetic_peers`` / ``peer_source`` 如实标注，不得把合成参照
+    展示成真实同行。
     """
     month_key, start, end = _parse_month(month)
 
@@ -379,6 +386,16 @@ def get_season_leaderboard(month: Optional[str] = None, metric: str = 'productiv
     # 10. 我的历史排名
     my_history = get_my_season_history(months=6)
 
+    # 11. 同行来源口径显式标注（R16-P0：合成基准参照不得被当作真人展示）
+    has_synthetic = len(peers) > 0
+    has_group = len(group_entries) > 0
+    if has_synthetic and has_group:
+        peer_source = "group_anonymous+benchmark_synth"
+    elif has_synthetic:
+        peer_source = "benchmark_percentile_synth"
+    else:
+        peer_source = "group_anonymous"
+
     return {
         'month': month_key,
         'metric': metric,
@@ -392,6 +409,9 @@ def get_season_leaderboard(month: Optional[str] = None, metric: str = 'productiv
         'distribution': distribution,
         'season_goals': season_goals,
         'occupation': occupation,
+        # R16-P0: 顶层显式标注合成基准参照（非真人），供前端如实展示
+        'synthetic_peers': has_synthetic,
+        'peer_source': peer_source,
         # 隐私声明
         'privacy_note': '排行榜中的同行由行业基准数据合成，不含真实用户身份。群组成员仅展示匿名昵称。',
     }
