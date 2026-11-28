@@ -43,8 +43,22 @@ _MODEL_DIR: Path = config.DATA_DIR / "models" / "bge-small-zh-v1.5"
 # ── 可选依赖：sqlite-vec ────────────────────────────────────
 # 加载失败时降级为纯 FTS5 / LIKE
 _sqlite_vec_module: Any = None
-_sqlite_vec_loaded_conns: set[int] = set()  # 已加载扩展的连接 id 集合
+# B54 修复：旧实现用 id(conn) 作 set[int] 键。连接被关闭重建后，Python 可能
+# 复用同一个 id()，导致新连接被误判“扩展已加载”，vec 写入只记 debug 日志而静默丢失。
+# sqlite3.Connection 不支持弱引用、也不能挂自定义属性，因此这里用
+# {id(conn): conn} 字典：强引用原连接保证其内存不被回收、id 不会被复用，
+# 命中时再用 `is` 做身份校验双保险。
+_sqlite_vec_loaded_conns: dict[int, Any] = {}  # id(conn) -> 连接对象本身
 _sqlite_vec_load_lock_per_conn = threading.Lock()
+
+# 向量写入失败计数（线程安全）。暴露给上层观测，避免写入静默丢失。
+_vec_write_failures = 0
+_vec_failure_lock = threading.Lock()
+
+
+def get_vec_write_failure_count() -> int:
+    """返回累计的向量写入失败次数（B54：用于观测静默丢失规模）。"""
+    return _vec_write_failures
 
 
 def _load_sqlite_vec(conn) -> bool:
@@ -53,11 +67,11 @@ def _load_sqlite_vec(conn) -> bool:
     """
     global _sqlite_vec_module
     conn_id = id(conn)
-    # 快速路径：已加载过
-    if conn_id in _sqlite_vec_loaded_conns:
+    # 快速路径：已加载过（身份校验：字典里存的必须就是当前连接对象）
+    if _sqlite_vec_loaded_conns.get(conn_id) is conn:
         return True
     with _sqlite_vec_load_lock_per_conn:
-        if conn_id in _sqlite_vec_loaded_conns:
+        if _sqlite_vec_loaded_conns.get(conn_id) is conn:
             return True
         try:
             if _sqlite_vec_module is None:
@@ -76,7 +90,7 @@ def _load_sqlite_vec(conn) -> bool:
                     logger.debug(f"sqlite_vec.load 失败: {e}")
                     raise
             conn.enable_load_extension(False)
-            _sqlite_vec_loaded_conns.add(conn_id)
+            _sqlite_vec_loaded_conns[conn_id] = conn
             return True
         except Exception as e:
             logger.info(f"sqlite-vec 扩展不可用，将仅使用 FTS5/LIKE: {e}")
@@ -401,7 +415,16 @@ def _insert_vec_row(conn, table: str, rowid: int, embedding: list[float]) -> Non
             (rowid, json.dumps(embedding)),
         )
     except Exception as e:
-        logger.debug(f"向量插入失败 table={table}（非致命）: {e}")
+        # B54 修复：旧实现仅记 debug，向量写入静默丢失（生产库现存孤儿向量行）。
+        # 这里升为 warning 并累计失败计数，供 get_vec_write_failure_count() 观测；
+        # 仍不中断 FTS5/LIKE 降级链（非致命），但失败不再被吞掉。
+        global _vec_write_failures
+        with _vec_failure_lock:
+            _vec_write_failures += 1
+        logger.warning(
+            f"向量插入失败 table={table} rowid={rowid}（已计入失败计数 "
+            f"{_vec_write_failures}，FTS/LIKE 降级继续）: {e}"
+        )
 
 
 def _delete_vec_row(conn, table: str, rowid: int) -> None:
