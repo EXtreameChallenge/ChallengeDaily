@@ -235,18 +235,12 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
     setCards(prev => prev.filter(c => c.id !== id))
   }, [])
 
-  const executeAction = useCallback((cardId: string, actionIndex: number) => {
-    const card = cards.find(c => c.id === cardId)
-    if (!card) return
-    const action = card.actions[actionIndex]
-    if (!action) return
-
-    // 执行行动（这里可以接入实际的API调用）
-    console.log('[RelayEngine] Executing action:', action.type, action.data)
-
-    // 执行后关闭卡片
-    dismissCard(cardId)
-  }, [cards, dismissCard])
+  // 各接力行动（开始番茄钟/完成待办/创建目标/屏蔽应用等 10 类）均未接入
+  // 后端执行器：仓库内无 relay 蓝图，前端也没有对应处理链路。
+  // 当前不执行任何动作：不调 API、不关卡片、不弹成功提示，按钮在 UI 层禁用。
+  const executeAction = useCallback((_cardId: string, _actionIndex: number) => {
+    // 待接入：行动处理器落地后再在此分发
+  }, [])
 
   const registerRule = useCallback((rule: RelayRule) => {
     setRules(prev => [...prev, rule])

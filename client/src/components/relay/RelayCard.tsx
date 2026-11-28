@@ -21,7 +21,7 @@ interface RelayCardViewProps {
 }
 
 export function RelayCardView({ card }: RelayCardViewProps) {
-  const { dismissCard, executeAction } = useRelayEngine()
+  const { dismissCard } = useRelayEngine()
 
   return (
     <div className="bg-cd-card border border-cd-green/30 rounded-2xl shadow-lg shadow-cd-green/5 overflow-hidden animate-slide-in-right">
@@ -51,12 +51,13 @@ export function RelayCardView({ card }: RelayCardViewProps) {
           {card.message}
         </p>
 
-        {/* 行动按钮 */}
+        {/* 行动按钮：后端尚未接入对应执行链路，全部禁用并标注不可用 */}
         <div className="flex flex-wrap gap-2">
           {card.actions.map((action, idx) => (
             <button
               key={idx}
-              onClick={() => executeAction(card.id, idx)}
+              disabled
+              title="该动作尚未接入"
               className={`flex items-center gap-1 px-3 py-1.5 rounded-2xl text-xs font-medium transition ${
                 action.primary
                   ? 'bg-cd-green text-white hover:opacity-90'
@@ -68,6 +69,7 @@ export function RelayCardView({ card }: RelayCardViewProps) {
             </button>
           ))}
         </div>
+        <p className="text-xs text-cd-text-tertiary mt-2">该动作尚未接入，暂不可执行</p>
       </div>
     </div>
   )
