@@ -281,3 +281,56 @@ export async function getPomodoroSummary(date?: string): Promise<PomodoroSummary
 export async function getDailyCredibility(): Promise<DailyCredibility> {
   return await request('/api/credibility/daily-report') as DailyCredibility
 }
+
+// ── 历史记录重分类（后端 routes/reclassify_routes.py）──
+
+/** 单条变更预览项 */
+export interface ReclassifyChange {
+  id: number
+  app_name: string
+  window_title: string | null
+  old_category: string
+  new_category: string
+}
+
+/** 预览结果（dry_run，不写库） */
+export interface ReclassifyPreview {
+  total: number
+  would_change: number
+  changes: ReclassifyChange[]
+  truncated: boolean
+  by_category: Record<string, number>
+}
+
+/** 执行结果（写库） */
+export interface ReclassifyResult {
+  total: number
+  changed: number
+  by_category: Record<string, number>
+  dry_run: boolean
+  error?: string
+}
+
+export interface ReclassifyParams {
+  date?: string
+  app_name?: string
+  days?: number
+}
+
+/** 预览重分类：POST /api/reclassify/preview，只读不写 */
+export async function previewReclassify(params: ReclassifyParams): Promise<ReclassifyPreview> {
+  const result = await request('/api/reclassify/preview', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  })
+  return result as ReclassifyPreview
+}
+
+/** 执行重分类：POST /api/reclassify/execute，写库 */
+export async function executeReclassify(params: ReclassifyParams): Promise<ReclassifyResult> {
+  const result = await request('/api/reclassify/execute', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  })
+  return result as ReclassifyResult
+}

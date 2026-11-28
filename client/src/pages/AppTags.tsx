@@ -9,7 +9,8 @@ import {
 import { useAsyncData, ApiErrorDisplay } from '../components/shared'
 import { useToast } from '../components/Toast'
 import AppTagEditModal from '../components/AppTagEditModal'
-import { Tags, Search } from 'lucide-react'
+import ReclassifyModal from '../components/ReclassifyModal'
+import { Tags, Search, RefreshCw } from 'lucide-react'
 
 interface KnownApp {
   app_name: string
@@ -20,6 +21,7 @@ export default function AppTags() {
   const toast = useToast()
   const [search, setSearch] = useState('')
   const [editingApp, setEditingApp] = useState<KnownApp | null>(null)
+  const [reclassifyOpen, setReclassifyOpen] = useState(false)
   const [iconUrls, setIconUrls] = useState<Record<string, string>>({})
 
   const { data, loading, error, refresh } = useAsyncData<{ apps: KnownApp[] }>(
@@ -76,15 +78,25 @@ export default function AppTags() {
             为每个应用预设候选标签，AI 会自动匹配最合适的分类
           </p>
         </div>
-        <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-cd-text-tertiary" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索应用..."
-            className="bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:border-cd-green transition-colors w-48"
-          />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setReclassifyOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-medium bg-cd-bg-secondary text-cd-text-secondary hover:bg-cd-hover transition-colors border border-cd-border"
+            title="按最新分类规则重新归类历史记录"
+          >
+            <RefreshCw size={13} />
+            重分类历史
+          </button>
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-cd-text-tertiary" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="搜索应用..."
+              className="bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:border-cd-green transition-colors w-48"
+            />
+          </div>
         </div>
       </div>
 
@@ -177,6 +189,12 @@ export default function AppTags() {
         onClose={() => setEditingApp(null)}
         app={editingApp}
         onSaved={refresh}
+      />
+
+      <ReclassifyModal
+        open={reclassifyOpen}
+        onClose={() => setReclassifyOpen(false)}
+        onReclassified={refresh}
       />
     </div>
   )

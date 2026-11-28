@@ -305,7 +305,7 @@ function PreviewResult({ preview }: { preview: ReclassifyPreview }) {
                 {preview.changes.map((c) => (
                   <tr key={c.id} className="border-t border-cd-border-light">
                     <td className="px-3 py-2 text-cd-text font-mono">{c.app_name}</td>
-                    <td className="px-3 py-2 text-cd-text-secondary max-w-xs truncate" title={c.window_title}>
+                    <td className="px-3 py-2 text-cd-text-secondary max-w-xs truncate" title={c.window_title || undefined}>
                       {c.window_title || '(空)'}
                     </td>
                     <td className="px-3 py-2">
