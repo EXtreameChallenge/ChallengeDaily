@@ -26,7 +26,9 @@ function TodoFloatingApp() {
       })
       if (res.ok) {
         const data = await res.json()
-        setTodos(Array.isArray(data) ? data.slice(0, 8) : [])
+        // 后端返回 {"todos": [...]}，列表取 data.todos，缺字段时回退空数组
+        const list: Todo[] = Array.isArray(data?.todos) ? data.todos : []
+        setTodos(list.slice(0, 8))
       }
     } catch {
       // 后端未启动时静默
