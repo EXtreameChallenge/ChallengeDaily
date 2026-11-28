@@ -306,26 +306,54 @@ _file_drop = FileDropHandler()
 
 
 # ─── P217: 系统通知 ──────────────────────────
+def _notification_row_to_dict(row: dict) -> dict:
+    """落库行 → 对外通知 dict（read_flag → read 布尔，保持既有接口形状）。"""
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "body": row["body"],
+        "priority": row["priority"],
+        "category": row["category"],
+        "timestamp": row["timestamp"],
+        "read": bool(row.get("read_flag", 0)),
+    }
+
+
 class SystemNotifier:
-    """系统通知管理"""
+    """系统通知管理。
+
+    R17: 旧实现仅进程内 deque(maxlen=500)，重启即丢。现在写穿 V41
+    notification_history 落库表，读取优先落库、内存 deque 作热缓存兜底。
+    """
     def __init__(self):
         self._notifications: deque = deque(maxlen=500)
         self._lock = threading.Lock()
 
     def notify(self, title: str, body: str = "",
                priority: str = "normal", category: str = "default") -> dict:
-        notif = {
-            "id": len(self._notifications) + 1,
+        ts = datetime.now().isoformat()
+        notif: dict = {
+            "id": None,
             "title": title, "body": body,
             "priority": priority, "category": category,
-            "timestamp": datetime.now().isoformat(),
+            "timestamp": ts,
             "read": False
         }
+        try:
+            from db_layers import persistence
+            notif["id"] = persistence.insert_notification(title, body, priority, category, ts)
+        except Exception as e:
+            logger.warning(f"通知历史落库失败（内存缓存保留）: {e}")
         with self._lock:
             self._notifications.append(notif)
         return notif
 
     def mark_read(self, notif_id: int) -> None:
+        try:
+            from db_layers import persistence
+            persistence.mark_notification_read(notif_id)
+        except Exception as e:
+            logger.warning(f"通知已读状态落库失败: {e}")
         with self._lock:
             for n in self._notifications:
                 if n["id"] == notif_id:
@@ -333,16 +361,33 @@ class SystemNotifier:
                     break
 
     def get_unread(self) -> list[dict]:
+        try:
+            from db_layers import persistence
+            rows = persistence.list_notifications_paged(limit=200, unread_only=True)
+            return [_notification_row_to_dict(r) for r in rows]
+        except Exception as e:
+            logger.warning(f"通知历史落库读取失败，回退内存缓存: {e}")
         with self._lock:
             return [n for n in self._notifications if not n["read"]]
 
     def get_all(self, limit: int = 50) -> list[dict]:
+        try:
+            from db_layers import persistence
+            rows = persistence.list_notifications_paged(limit=limit, offset=0)
+            return [_notification_row_to_dict(r) for r in rows]
+        except Exception as e:
+            logger.warning(f"通知历史落库读取失败，回退内存缓存: {e}")
         with self._lock:
             items = list(self._notifications)
         items.reverse()
         return items[:limit]
 
     def clear_all(self) -> None:
+        try:
+            from db_layers import persistence
+            persistence.clear_notifications()
+        except Exception as e:
+            logger.warning(f"清空落库通知历史失败: {e}")
         with self._lock:
             self._notifications.clear()
 

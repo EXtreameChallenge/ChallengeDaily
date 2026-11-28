@@ -142,25 +142,47 @@ class FuzzySearch:
 
 # ─── P235: 搜索建议 ──────────────────────────
 class SearchSuggester:
-    """搜索建议"""
+    """搜索建议。
+
+    R17: 旧实现只在内存 dict 计数，重启即丢。现在频次写穿 V41
+    search_suggestions 落库表，读取优先落库、内存 dict 作热缓存兜底。
+    """
     def __init__(self):
         self._suggestions: dict[str, int] = defaultdict(int)
         self._lock = threading.Lock()
 
     def record(self, query: str) -> None:
         query = query.strip().lower()
-        if query:
-            with self._lock:
-                self._suggestions[query] += 1
+        if not query:
+            return
+        with self._lock:
+            self._suggestions[query] += 1
+        try:
+            from db_layers import persistence
+            persistence.record_suggestion(query)
+        except Exception as e:
+            logger.warning(f"搜索建议落库失败（内存缓存保留）: {e}")
 
     def suggest(self, prefix: str, limit: int = 10) -> list[dict]:
         prefix = prefix.strip().lower()
+        try:
+            from db_layers import persistence
+            rows = persistence.list_suggestions(prefix=prefix, limit=limit)
+            return [{"suggestion": r["query"], "frequency": r["frequency"]} for r in rows]
+        except Exception as e:
+            logger.warning(f"搜索建议落库读取失败，回退内存缓存: {e}")
         with self._lock:
             matches = [(q, c) for q, c in self._suggestions.items() if q.startswith(prefix)]
         matches.sort(key=lambda x: x[1], reverse=True)
         return [{"suggestion": q, "frequency": c} for q, c in matches[:limit]]
 
     def get_popular(self, limit: int = 10) -> list[dict]:
+        try:
+            from db_layers import persistence
+            rows = persistence.popular_suggestions(limit=limit)
+            return [{"suggestion": r["query"], "frequency": r["frequency"]} for r in rows]
+        except Exception as e:
+            logger.warning(f"搜索建议落库读取失败，回退内存缓存: {e}")
         with self._lock:
             sorted_sugg = sorted(self._suggestions.items(), key=lambda x: x[1], reverse=True)
         return [{"suggestion": q, "frequency": c} for q, c in sorted_sugg[:limit]]

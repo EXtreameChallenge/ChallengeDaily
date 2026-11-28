@@ -10,7 +10,7 @@ from config import DB_PATH
 logger = logging.getLogger(__name__)
 
 # ── 数据库 Schema 版本 ──
-SCHEMA_VERSION = 40
+SCHEMA_VERSION = 41
 
 # P-01: 默认数据保留天数（90 天）
 DEFAULT_DATA_RETENTION_DAYS = 90
@@ -1018,6 +1018,39 @@ def _init_db_impl():
                 logger.info("V40: clipboard_history 表创建成功")
             except Exception as e:
                 logger.warning(f"V40 schema 升级失败: {e}")
+
+        # V41 (R17): 通知历史 + 搜索建议持久化表
+        # 背景：SystemNotifier 原先只在进程内 deque(maxlen=500)，
+        # SearchSuggester 只在内存 dict 计数，重启即丢。本表写穿落盘，
+        # 内存仅作热缓存。幂等：CREATE TABLE / INDEX IF NOT EXISTS；
+        # 不 DROP、不清任何业务表。
+        if current_version < 41:
+            try:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS notification_history (
+                        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                        title      TEXT NOT NULL,
+                        body       TEXT NOT NULL DEFAULT '',
+                        priority   TEXT NOT NULL DEFAULT 'normal',
+                        category   TEXT NOT NULL DEFAULT 'default',
+                        timestamp  TEXT NOT NULL,
+                        read       INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_notification_history_ts "
+                    "ON notification_history(timestamp)"
+                )
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS search_suggestions (
+                        query      TEXT PRIMARY KEY,
+                        frequency  INTEGER NOT NULL DEFAULT 1,
+                        updated_at TEXT DEFAULT (datetime('now','localtime'))
+                    )
+                """)
+                logger.info("V41: notification_history / search_suggestions 表创建成功")
+            except Exception as e:
+                logger.warning(f"V41 schema 升级失败: {e}")
 
         # 更新版本号
         conn.execute(
