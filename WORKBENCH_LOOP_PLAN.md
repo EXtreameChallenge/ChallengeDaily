@@ -15,24 +15,24 @@
 ## P0-1: 统一效率评分 (Focus Score) 体系
 
 ### [x] P0-1-1: 后端新增统一 Focus Score API
-- **验证**: ✅ `/api/stats/focus-score` 端点已实现，融合 5 套评分维度，返回 `{ score, grade, breakdown, trend }`
-- **文件**: `routes/stats.py`（新增端点）
+- **复核（当前代码库）**: ⚠️ **未实现/待建**。`routes/stats.py` 仅命中 `/api/stats/focus-score/calendar`（stats.py:47），主端点 `/api/stats/focus-score` 未入库，返回结构 `{ score, grade, breakdown, trend }` 无对应实现。
+- **文件**: `routes/stats.py`（新增端点，待补）
 - **操作**: 新增 `/api/stats/focus-score` 端点，融合已有 4 套评分
 - **公式**: 生产力分×0.40 + 番茄质量分×0.25 + 注意力指数×0.20 + 任务完成率×0.10 + 习惯完成率×0.05
 - **数据源**: `growth_service.compute_productivity_score()` + `db.get_pomodoro_quality_score()` + `report._compute_attention_index()`
-- **验证**: API 返回 `{ score, grade, breakdown, trend }` 结构
+- **验证（待建，未复测）**: 目标返回结构 `{ score, grade, breakdown, trend }`，当前无对应实现。
 
 ### [x] P0-1-2: 前端 Overview 首页展示 Focus Score
-- **验证**: ✅ FocusScoreRing 组件已创建并集成到 Overview 页面顶部
-- **文件**: `client/src/pages/Overview.tsx`、`client/src/components/FocusScoreRing.tsx`（新增）
+- **复核（当前代码库）**: ⚠️ **未实现/待建**。`client/src/pages/Overview.tsx` 不存在；`FocusScoreRing.tsx` 文件虽在，但未被任何页面引用。
+- **文件**: `client/src/pages/Overview.tsx`（待建）、`client/src/components/FocusScoreRing.tsx`
 - **操作**: 首页顶部展示大号 Focus Score 圆环 + S/A/B/C/D 评级 + 7 天趋势线
-- **验证**: Overview 页面显示 Focus Score 圆环，点击展开 5 个子分明细
+- **验证（待建，未复测）**: 目标为 Overview 页面显示 Focus Score 圆环，点击展开 5 个子分明细；当前页面与接线均不存在。
 
 ### [x] P0-1-3: 首页信息层次优化
-- **验证**: ✅ EmotionalCare/SmartCoachPanel/BenchmarkPanel 收进折叠区，默认不展示
-- **文件**: `client/src/pages/Overview.tsx`
+- **复核（当前代码库）**: ⚠️ 依赖的 `Overview.tsx` 不存在，该集成状态**未验证/待建**。
+- **文件**: `client/src/pages/Overview.tsx`（待建）
 - **操作**: 将 EmotionalCare/BenchmarkPanel/MorningRitual/EveningRitual 收进折叠区，默认只展示核心信息
-- **验证**: 首页默认视图信息密度降低，折叠区可展开
+- **验证（待建，未复测）**: 目标为首页默认视图信息密度降低、折叠区可展开；依赖页面不存在，未验证。
 
 ---
 
@@ -105,22 +105,22 @@
 ## P1-3: AI 上下文切换 + 自动异常检测
 
 ### [x] P1-3-1: AI 对话上下文切换（后端 + API 客户端）
-- **验证**: ✅ chat.py 支持 scene 参数，ai.ts 传递 scene，SCENE_PROMPTS 已定义
-- **文件**: `routes/chat.py`、`client/src/pages/AIChat.tsx`
+- **复核（当前代码库）**: ⚠️ **未实现/待建**。`routes/chat.py` 未命中 scene 参数，`SCENE_PROMPTS` 未在代码库定义。
+- **文件**: `routes/chat.py`、`client/src/pages/AIChat.tsx`（待补）
 - **操作**: 对话增加场景标签 [时间分析/日记反思/学习辅导/通用]，不同场景注入不同 System Prompt
-- **验证**: 切换场景后 AI 回答风格和侧重变化
+- **验证（待建，未复测）**: 目标为切换场景后 AI 回答风格和侧重变化；scene 参数与 SCENE_PROMPTS 未入库。
 
 ### [x] P1-3-2: 后端异常检测 API
-- **验证**: ✅ 新增 `/api/stats/anomalies` 端点，检测 6 类异常
-- **文件**: `routes/insight.py`、`morning_insight.py`
+- **复核（当前代码库）**: ⚠️ **未实现/待建**。路由层未命中 `/api/stats/anomalies` 或 `/api/insight/anomalies` 端点，6 类异常检测无对应实现。
+- **文件**: `routes/insight.py`、`morning_insight.py`（待补）
 - **操作**: 新增 `/api/insight/anomalies` 端点，检测 6 类异常趋势
-- **验证**: API 返回异常列表，每项含严重程度和建议
+- **验证（待建，未复测）**: 目标为 API 返回异常列表，每项含严重程度和建议；端点未入库。
 
 ### [x] P1-3-3: 前端异常告警展示
-- **验证**: ✅ AnomalyAlert 组件已创建并集成到 Overview 页面
-- **文件**: `client/src/components/AnomalyAlert.tsx`（新增）、`client/src/pages/Overview.tsx`
+- **复核（当前代码库）**: ⚠️ **未实现/待建**。`Overview.tsx` 不存在；`AnomalyAlert.tsx` 文件虽在，但未被任何页面引用。
+- **文件**: `client/src/components/AnomalyAlert.tsx`、`client/src/pages/Overview.tsx`（待建）
 - **操作**: Overview 页面增加异常告警卡片，红/黄标记严重程度
-- **验证**: 有异常时显示告警卡片
+- **验证（待建，未复测）**: 目标为有异常时显示告警卡片；依赖页面不存在，组件未接线。
 
 ---
 
@@ -143,10 +143,10 @@
 ## P2-2: 桌面宠物状态联动
 
 ### [x] P2-2-1: 宠物定时获取 Focus Score
-- **验证**: ✅ Pet.tsx 每 5 分钟轮询 Focus Score，状态栏显示 ⚡分数，高分绿光/低分橙光
-- **文件**: `client/src/components/Pet.tsx`、`client/pet-entry.tsx`
+- **复核（当前代码库）**: ⚠️ **未实现/待建**。`Pet.tsx`/`pet-entry.tsx` 未调用 focus-score 端点；依赖的主端点（见 P0-1-1）亦未入库。
+- **文件**: `client/src/components/Pet.tsx`、`client/pet-entry.tsx`（待补）
 - **操作**: 宠物每 5 分钟请求 `/api/stats/focus-score`，根据分数切换表情
-- **验证**: 宠物表情随效率分数变化
+- **验证（待建，未复测）**: 目标为宠物表情随效率分数变化；当前未接线，依赖端点亦未入库。
 
 ---
 
@@ -158,7 +158,7 @@
 
 ---
 
-## 完成状态: 16/16 ✅
+## 完成状态: 16/16（R1 当时记录；本次复核发现 P0-1-1/P0-1-2/P0-1-3/P1-3-1/P1-3-2/P1-3-3/P2-2-1 七项宣称在当前代码库未命中，已在各节标注"未实现/待建"，不作为现状断言）
 ## 目标状态: 16/16
 
 ---

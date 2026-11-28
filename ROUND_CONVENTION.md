@@ -11,7 +11,7 @@
 | 轮次 | 计划文件名 | 状态 |
 |------|-----------|------|
 | Round 1 | `WORKBENCH_LOOP_PLAN.md` | ✅ 已完成（归档，只读） |
-| Round 2 | `WORKBENCH_LOOP_PLAN_R2.md` | 待创建 |
+| Round 2 | `WORKBENCH_LOOP_PLAN_R2.md` | 已入库（0/12，未关账） |
 | Round 3 | `WORKBENCH_LOOP_PLAN_R3.md` | 待创建 |
 | ... | `WORKBENCH_LOOP_PLAN_R{N}.md` | ... |
 
@@ -53,7 +53,7 @@
 
 ## 当前轮次状态
 
-- **当前轮次**: Round 1
-- **计划文件**: `WORKBENCH_LOOP_PLAN.md`
-- **报告文件**: `WORKBENCH_FINAL_REPORT.md`（待生成）
-- **下一轮应创建**: `WORKBENCH_LOOP_PLAN_R2.md`
+- **当前轮次**: R1 已归档；R2 计划已入库，未关账
+- **计划文件**: `WORKBENCH_LOOP_PLAN.md`（R1 归档）、`WORKBENCH_LOOP_PLAN_R2.md`（0/12）
+- **报告文件**: `WORKBENCH_FINAL_REPORT.md` / `WORKBENCH_FINAL_REPORT_R2.md`（均未生成）
+- **下一轮应创建**: `WORKBENCH_LOOP_PLAN_R3.md`

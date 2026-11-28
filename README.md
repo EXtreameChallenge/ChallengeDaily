@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/github/forks/EXtreameChallenge/ChallengeDaily?style=for-the-badge&color=3296ff" />
   <img src="https://img.shields.io/badge/Electron-31-47848f?style=for-the-badge&logo=electron" />
   <img src="https://img.shields.io/badge/Python-3.11-3776ab?style=for-the-badge&logo=python" />
-  <img src="https://img.shields.io/badge/AI-多模型-8b5cf6?style=for-the-badge&logo=openai" />
+  <img src="https://img.shields.io/badge/AI-OpenAI兼容协议-8b5cf6?style=for-the-badge&logo=openai" />
   <img src="https://img.shields.io/badge/Windows-11-0078d6?style=for-the-badge&logo=windows11" />
   <img src="https://img.shields.io/badge/License-MIT-97ca00?style=for-the-badge" />
 </p>
@@ -145,8 +145,8 @@ ChallengeDaily 这边：
 | 截图不存储，分析完立即删除 | 默认全量采集与分析（自用模式）；支持应用排除、截图脱敏，默认关闭、可配置开启 |
 | 键盘热力图仅统计按键次数 | 不记录任何按键内容、不上传按键数据；默认关闭，需手动开启，关闭即卸载全局钩子 |
 | API Key 不写 .env 明文 | Windows DPAPI 加密存储 |
-| 数据不传云端 | 数据本地存储；仅 AI 分析时上传当次截图，分析完立即删除 |
-| 不接 Key 也能用的功能不锁 | 内置 60+ 应用分类规则 + 标题关键词规则（不配 AI 也能自动分类） |
+| 数据不传云端 | 数据本地存储；天气拉取、更新检查、视觉分类按需外联，截图分析完即删 |
+| 不接 Key 也能用的功能不锁 | 内置进程名与标题关键词分类规则（services/classifier.py，不配 AI 也能规则分类） |
 
 ---
 
@@ -163,7 +163,7 @@ ChallengeDaily 这边：
 | 💬 AI 对话 | — | — | — | — | ✅ |
 | 🐾 桌面宠物 | — | — | — | — | ✅ |
 | 🔔 Webhook | — | — | — | — | ✅ |
-| 🏠 100% 本地 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 🏠 本地存储 | ✅ | ✅ | ✅ | ✅ | 数据本地存储，天气/视觉分类/更新检查按需外联 |
 | 💰 免费开源 | — | — | — | — | ✅ |
 
 > 💡 其他工具解决"记录"。ChallengeDaily 解决 **记录 → 理解 → 优化 → 产出**一整条链。
@@ -193,9 +193,9 @@ python main.py
 
 打开 `http://127.0.0.1:59300`，数据已经在采了。
 
-> 📦 安装包自行构建：`cd client && npm run dist`（产物在 client/release）| 需 Python 3.10+
+> 📦 安装包自行构建：`cd client && npm run build`（electron-builder 产物目录 `client/dist-electron-tmp6`，见 package.json build.directories）| 需 Python 3.10+
 >
-> 🧠 不配 Key 也能用。接智谱 / DeepSeek / Qwen / Kimi 的 Key 开启 AI 视觉识别。
+> 🧠 不配 Key 也能用。AI 走单一 OpenAI 兼容 base_url（默认智谱端点），填兼容协议的 Key 即可开启视觉识别。
 >
 > 🧩 企业仿真端点默认不注册：43 个仿真域 / 811 个端点（含 17 个 P 系列僵尸域、CV 501 诚实实现）收在 `enterprise_plugin/`；需要联调时设置 `CHALLENGEDAILY_ENTERPRISE_PLUGIN=1`。
 > MCP 服务默认关闭，在「设置 → 集成」打开后按 [docs/mcp-integration.md](docs/mcp-integration.md) 接入外部客户端。
@@ -206,10 +206,10 @@ python main.py
 
 ```
 ⚡ Electron 31  ·  ⚛️ React 18 + TS  ·  🐍 Python 3.11  ·  🌶️ Flask 3
-🗄️ SQLite WAL (45 表)  ·  🖼️ GLM-4V-Flash  ·  🔐 Windows DPAPI
+🗄️ SQLite WAL（生产库 78 表 / 源码 62 条建表语句）  ·  🖼️ GLM-4V-Flash  ·  🔐 Windows DPAPI
 ```
 
-✅ 已通过 3 轮深度审计 + 30+ 项 Loop Engineering 修复，核心链路在本地环境连续验证通过。
+✅ 已完成多轮 Loop Engineering 审计修复（轮次与遗留项见 `docs/memory/03-轮次日志.md`）；soak 终验状态以轮次日志为准，未在本环境复测。
 
 ---
 

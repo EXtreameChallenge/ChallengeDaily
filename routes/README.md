@@ -52,7 +52,7 @@
 | coach_bp | /api/coach | AI教练 |
 | insight_bp | /api/insight | 洞察 |
 | deep_insight_bp | /api/deep-insight | 深度洞察 |
-| ai_intel_bp | /api/ai-intel | AI情报 |
+| ai_intel_bp | /api/ai-intel | AI情报（属插件仿真域，默认不注册，见下文） |
 | ai_today_summary_bp | /api/ai-today | AI今日总结 |
 
 ### 系统平台域
@@ -75,25 +75,17 @@
 | tools_bp | /api/tools | 工具中心(通知/录音/MD/PDF) |
 | enterprise_bp | /api/enterprise | 企业功能(账号/积分/模板/发布/微信/浏览器/MCP/小程序/学生/效率节/问卷/遥测/应用锁/朋友) |
 
-### 其他高级域（原有）
-- study_room_bp, rules_engine_bp, data_import_bp, imports_bp
-- report_channels_bp, auto_report_bp, app_rules_bp, profile_bp
-- git_integration_bp, benchmark_bp, local_model_bp, analytics_bp
-- devops_bp, platform_bp, delight_bp, resilience_bp
-- advanced_data_bp, security_bp2, smart_bp, uiux_bp, perf_bp
-- integration_bp, viz_bp, observability_bp, workflow_bp
-- cross_platform_bp, knowledge_graph_bp, smart_search_bp
-- collaboration_bp, version_control_bp, offline_bp, realtime_bp
-- migration_i18n_bp, accessibility_bp, ml_basic_bp, nlp_bp, cv_bp
-- rec_ab_bp, flags_adv_bp, chaos_cap_bp, cost_compliance_bp
-- privacy_dq_bp, mlops_bp, infra_edge_bp, network_dr_bp
-| flow_control_bp, db_advanced_bp, cache_advanced_bp, mq_stream_bp
-| security_advanced_bp, perf_apm_bp, deployment_bp, quality_docs_bp
-| daily_card_bp, growth_bp, ritual_bp, scheduler_bp, mubu_bp
-| memory_bp, obsidian_bp, reclassify_bp, web_tracker_bp
-| aw_compat_bp, wakatime_compat_bp, user_profile_bp
-| todo_extraction_bp, report_templates_bp, agent_routes_bp
+### 主进程注册的其余蓝图（`routes/`，随后端启动加载）
+- study_room, rules_engine, data_import, imports, report_channels, auto_report, app_rules, profile
+- git_integration, benchmark, local_model, platform_core_routes, daily_card, growth, ritual, scheduler
+- mubu, memory, obsidian, reclassify, todo_extraction, report_templates, agent_routes, settings_routes
+- xiaohei, aw_compat, wakatime_compat, web_tracker, user_profile
+
+### 插件仿真域（`enterprise_plugin/`，默认不注册）
+
+> 仅当环境变量 `CHALLENGEDAILY_ENTERPRISE_PLUGIN=1` 时加载；默认状态下以下蓝图与端点不进入 url_map。
+> 共 43 个蓝图 / 811 个端点，覆盖：accessibility, advanced_data, ai_intel, analytics, cache_advanced, chaos_cap, collaboration, cost_compliance, cross_platform, cv, db_advanced, delight, deployment, devops, flags_adv, flow_control, infra_edge, integration, knowledge_graph, migration_i18n, ml_basic, mlops, mq_stream, network_dr, nlp, observability, offline, perf_apm, perf_routes, platform_routes, privacy_dq, quality_docs, realtime, rec_ab, resilience, security_advanced, security_routes2, smart_routes, smart_search, uiux_routes, version_control, viz, workflow。
 
 ## 统计
-- 总蓝图数: 90+
-- 本次新增: keyboard_bp, tools_bp, enterprise_bp (3个)
+- 主进程（`routes/`）：60 个蓝图 / 434 个 method-path 端点（url_map 实测）
+- 插件包（`enterprise_plugin/`）：43 个蓝图 / 811 个端点，默认不注册

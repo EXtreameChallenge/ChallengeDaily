@@ -10,9 +10,11 @@
 
 ```json
 {
-  "version": "2.6.1"
+  "version": "x.y.z"
 }
 ```
+
+> 版本号示例仅作格式说明；当前真源以 `client/package.json` 为准，本文不固定具体版本号。
 
 规则采用**语义化版本（SemVer）**：
 
@@ -79,7 +81,7 @@ git push -u origin main
 
 ```bash
 cd client
-npm run bump    # 自动将 patch 版本 +1（如 2.6.1 → 2.6.2）
+npm run bump    # 自动将 patch 版本 +1（如 3.10.29 → 3.10.30）
 cd ..
 git add client/package.json
 git commit -m "release: bump version"
@@ -88,27 +90,27 @@ git commit -m "release: bump version"
 ### 第二步：打标签并推送
 
 ```bash
-git tag v2.6.2
+git tag vx.y.z
 git push origin main --tags
 ```
 
-### 第三步：GitHub Actions 自动打包
+### 第三步：出包（CI 工作流尚未入库）
 
-推送 tag 后，GitHub Actions 会自动：
+> 仓库内当前没有 `.github/workflows/`，自动化出包链路未入库；现状需在本机执行 `npm run build`，由 electron-builder 产出安装包（产物目录 `client/dist-electron-tmp6`，见 package.json `build.directories.output`）。
 
-1. 在 Windows 服务器上安装依赖
+待 CI 工作流入库后，推送 tag 可自动完成：
+
+1. 在 Windows 环境安装依赖
 2. 运行 `npx tsc --noEmit` 类型检查
 3. 运行 `npm run build` 打包（使用 package.json 中的版本号）
-4. 生成 `ChallengeDaily-2.6.2-Setup.exe`
-5. 自动创建 GitHub Release 并上传安装包
-
-你可以在仓库页面的 **Actions** 标签页查看打包进度。
+4. 生成 `ChallengeDaily-<版本号>-Setup.exe`
+5. 创建 GitHub Release 并上传安装包
 
 ---
 
 ## 5. 用户自动更新
 
-用户安装过一次后，软件启动时会自动检测 GitHub Releases 上的最新版本。
+软件启动时通过 electron-updater 检测 GitHub Releases 上的最新版本（feed 指向 EXtreameChallenge/ChallengeDaily，见 `client/electron/main.cjs`）；该机制生效的前提是 Release 已上传安装包。
 
 如果检测到新版本，会弹出提示让用户确认更新。
 
@@ -168,7 +170,7 @@ git push origin main
 cd client && npm run bump && cd ..
 git add client/package.json
 git commit -m "release: bump version"
-git tag v2.6.2
+git tag vx.y.z
 git push origin main --tags
 
 # 查看历史

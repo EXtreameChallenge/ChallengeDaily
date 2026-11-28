@@ -12,7 +12,7 @@
 
 ChallangeDaily 是一款面向 Windows 用户的 AI 智能工作日报助手。它的核心流程是：自动截屏 → AI 视觉识别屏幕内容 → 分类到 12 种工作类型 → 最终自动生成 Markdown 日报，全程无需手动操作。
 
-项目采用 Electron + React 18 + Flask 3 全栈架构，数据库用 SQLite WAL 模式，AI 层支持 OpenAI 兼容协议，默认接智谱 GLM-4V。目前已完成 22 个 API 模块、100+ 接口、23 张数据库表的设计，并通过 3 轮深度审计修复了 30+ 项问题。
+项目采用 Electron + React 18 + Flask 3 全栈架构，数据库用 SQLite WAL 模式，AI 层走单一 OpenAI 兼容协议，默认接智谱 GLM-4V。后端实测 60 个 Flask 蓝图、434 个接口端点；生产库 78 张表（源码 62 条建表语句）。多轮 Loop Engineering 审计修复记录见 docs/memory/03-轮次日志.md。
 
 ---
 
@@ -25,7 +25,7 @@ ChallangeDaily 是一款面向 Windows 用户的 AI 智能工作日报助手。�
 2. **数据盲区**：不知道自己时间花在哪里，没有量化数据支撑效率优化
 3. **隐私焦虑**：市面上同类软件隐私问题严重，用户不敢用
 
-我们的方案：截图分析完立即删除 + Windows DPAPI 加密 API Key + 本地 SQLite 存储，数据完全不离开用户电脑。
+我们的方案：截图分析完立即删除 + Windows DPAPI 加密 API Key + 本地 SQLite 存储；天气拉取、更新检查、AI 视觉分类按需外联，原始截图不落云端。
 
 ---
 
@@ -35,13 +35,13 @@ ChallangeDaily 是一款面向 Windows 用户的 AI 智能工作日报助手。�
 
 ```
 Electron 桌面壳
-  ├── React 18 + TypeScript 前端（SPA，23 个页面）
+  ├── React 18 + TypeScript 前端（SPA，65 个页面 .tsx）
   │   ├── 全局快捷键 / 系统托盘 / 桌面宠物
-  │   └── 通过本地 HTTP API（127.0.0.1:58888）通信
+  │   └── 通过本地 HTTP API（127.0.0.1:59300）通信
   └── Python 后端（Flask 3 + Waitress WSGI）
       ├── 采集层：mss 截图 + Win32 API 窗口追踪
-      ├── AI 层：OpenAI Vision SDK（兼容协议）
-      ├── 业务层：22 个 Flask 蓝图模块
+      ├── AI 层：OpenAI 兼容协议（单一 base_url）
+      ├── 业务层：60 个 Flask 蓝图
       └── 存储层：SQLite WAL 模式 + DPAPI 加密
 ```
 
@@ -53,9 +53,9 @@ Electron 桌面壳
 
 我们的 AI 架构设计了**双模降级**策略：
 - 有 API Key 时：截图 → AI Vision 模型识别工作内容 → 精准分类 + 摘要
-- 无 API Key 时：Win32 获取前台窗口标题 → 内置 30+ 应用规则匹配 → 规则分类
+- 无 API Key 时：Win32 获取前台窗口标题 → 内置进程名与标题关键词规则匹配 → 规则分类
 
-这个设计保证了零配置可用，同时接入 Key 后体验飞跃。AI 兼容 OpenAI 协议，可接入智谱 GLM-4V / DeepSeek / Qwen / Kimi 等。
+这个设计保证了零配置可用，接入 Key 后体验提升。AI 走单一 OpenAI 兼容 base_url（默认智谱端点），可填兼容协议的 Key。
 
 ---
 
@@ -71,7 +71,7 @@ Electron 桌面壳
 
 **推荐回答**：
 
-23 张表，核心设计要点：
+表结构口径：生产库 78 张（逻辑表 64，含 FTS/向量影子表），源码 62 条建表语句。核心设计要点：
 1. **WAL 模式**：读写并发不阻塞，适合高频插入场景（每 60 秒一次记录）
 2. **Schema 版本管理**：自研迁移逻辑，兼容未来升级
 3. **隐私优先**：API Key 存储用 Windows DPAPI 加密，不以明文落盘
@@ -84,12 +84,12 @@ Electron 桌面壳
 **推荐回答**（根据实际情况调整）：
 
 我负责了全栈开发，包括：
-- Flutter/React 前端 23 个页面的设计与开发
-- Flask 后端 22 个 API 模块的设计与实现
+- React 前端 65 个页面（pages 下 .tsx）的设计与开发
+- Flask 后端 60 个蓝图 / 434 个端点的设计与实现
 - AI Vision 集成、双模降级策略设计
 - Win32 API 应用追踪和多窗口面积分摊算法
-- 3 轮深度审计 + Loop Engineering 全量修复（30+ 项问题）
-- Electron 打包配置和 GitHub Actions CI/CD
+- 多轮 Loop Engineering 审计修复（记录见轮次日志）
+- Electron 打包配置（CI 出包工作流尚未入库，本地 npm run build 出包）
 
 ---
 
@@ -108,9 +108,9 @@ Electron 桌面壳
 | 创新点 | 说明 |
 |--------|------|
 | 双模 AI 降级 | 有 Key 用 Vision，无 Key 用规则，零配置可用 |
-| 深度洞察引擎 | 基于 10 大学术框架（心流理论、注意力残留、峰终定律等）量化分析工作效率 |
+| 深度洞察引擎 | 基于 14 个心理学/教育学框架（心流、刻意练习、布鲁姆认知分类、自我决定理论等，清单见 deep_insight_frameworks.yaml）量化分析 |
 | 多窗口面积分摊 | 不同于常规"只识别前台窗口"，我们枚举所有可见窗口按面积比例分摊时间 |
-| Loop Engineering | 3 轮自驱动审计修复流程，类似生产级 CI/CD 质检 |
+| Loop Engineering | 多轮自驱动审计修复流程，记录见 docs/memory/03-轮次日志.md |
 
 ---
 
