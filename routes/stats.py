@@ -106,6 +106,24 @@ def focus_score_calendar():
     return jsonify({"days": days, "month_stats": month_stats})
 
 
+@bp.route("/api/stats/focus-score")
+def focus_score():
+    """统一专注分：五维加权聚合（维度/权重/口径见 services/focus_score.py）。
+
+    query: date=YYYY-MM-DD（默认今天）
+    返回: { date, score, grade, breakdown, weights, coverage, trend }
+    """
+    from services.focus_score import compute_focus_score
+    target_date = request.args.get("date") or date.today().isoformat()
+    if not validate_date(target_date):
+        return jsonify({"error": "日期格式无效，需 YYYY-MM-DD"}), 400
+    try:
+        return jsonify(compute_focus_score(target_date))
+    except Exception as e:
+        logger.error(f"专注分聚合失败: {e}", exc_info=True)
+        return jsonify({"error": "查询失败"}), 500
+
+
 _WORD_STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
     "have", "has", "had", "not", "you", "your", "our", "but", "all", "can",
