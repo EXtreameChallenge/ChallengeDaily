@@ -442,35 +442,64 @@ def get_group_leaderboard(code: str) -> Optional[dict]:
 
 
 def export_my_metrics() -> dict:
-    """导出自己的匿名指标包（可分享给他人手动导入到群组）"""
+    """导出自己的匿名指标包（可分享给他人手动导入到群组）。
+
+    R16-P1: 旧导出包不带 ``last_metrics``，对端导入后成员指标恒为 0。
+    这里带上本地群组记录里留存的最新指标（若有），保证导出包自包含。
+    """
     profile = get_profile()
+    last_metrics: Optional[dict] = None
+    code = profile.get("group_code", "")
+    anon_id = profile.get("anonymous_id", "")
+    if code and anon_id:
+        group = _load_group(code)
+        if group:
+            me = next(
+                (m for m in group.get("members", [])
+                 if m.get("anonymous_id") == anon_id),
+                None,
+            )
+            if me:
+                last_metrics = me.get("last_metrics")
     return {
         "anonymous_id": profile.get("anonymous_id", ""),
         "name": "我",
         "exported_at": datetime.now().isoformat(),
         "format": "challengedaily-benchmark-v1",
+        "last_metrics": last_metrics,
     }
 
 
 def import_member_metrics(group_code: str, metrics_pack: dict) -> bool:
-    """导入他人分享的指标包到群组"""
+    """导入他人分享的指标包到群组。
+
+    R16-P1 校验：
+      - anonymous_id 缺失直接拒绝；
+      - ``last_metrics`` 若非字典则拒绝（防止脏数据覆盖）；
+      - ``last_metrics`` 缺失/None 时不覆盖既有成员指标，避免导入后指标归零。
+    """
     group = _load_group(group_code)
     if not group:
         return False
-    anon_id = metrics_pack.get("anonymous_id", "")
+    anon_id = (metrics_pack.get("anonymous_id") or "").strip()
     if not anon_id:
+        return False
+    incoming_metrics = metrics_pack.get("last_metrics")
+    if incoming_metrics is not None and not isinstance(incoming_metrics, dict):
+        logger.warning("导入指标包 last_metrics 类型非法，拒绝覆盖")
         return False
     members = group.get("members", [])
     existing = next((m for m in members if m.get("anonymous_id") == anon_id), None)
     if existing:
         existing["name"] = metrics_pack.get("name", existing.get("name", "匿名"))
-        existing["last_metrics"] = metrics_pack.get("last_metrics", existing.get("last_metrics"))
+        if incoming_metrics:
+            existing["last_metrics"] = incoming_metrics
     else:
         members.append({
             "anonymous_id": anon_id,
             "name": metrics_pack.get("name", "匿名成员"),
             "joined_at": datetime.now().isoformat(),
-            "last_metrics": metrics_pack.get("last_metrics"),
+            "last_metrics": incoming_metrics,
         })
     group["members"] = members
     _save_group(group)
