@@ -1,0 +1,39 @@
+{
+  "query": "Flask SSE 教程",
+  "probed_at": "2026-11-29 02:24:34",
+  "levels": {
+    "bing": {
+      "status": "ok",
+      "http": 200,
+      "count": 10,
+      "sample_urls": [
+        "https://jingyan.baidu.com/article/d8072ac43a414fec95cefda8.html",
+        "https://jingyan.baidu.com/article/8275fc86f2ecbb06a13cf65a.html",
+        "https://jingyan.baidu.com/article/f79b7cb359d54c9145023e6e.html",
+        "https://jingyan.baidu.com/article/4dc40848b896d4c8d946f107.html",
+        "https://jingyan.baidu.com/article/0964eca2251ac5c385f536da.html",
+        "https://jingyan.baidu.com/article/915fc41424d53411384b200e.html"
+      ]
+    },
+    "baidu": {
+      "status": "zero_results",
+      "http": 200,
+      "count": 0,
+      "sample_urls": [],
+      "body_bytes": 2649
+    },
+    "sogou": {
+      "status": "ok",
+      "http": 200,
+      "count": 8,
+      "sample_urls": [
+        "",
+        "https://blog.csdn.net/gitblog_01207/article/details/143046077",
+        "/link?url=7_n58zRJuWDr_CodpKkYaqnHnh9_wslSXIfR3Jrn8PC6RXux8BGC0A..",
+        "https://www.duoke360.com/post/44321",
+        "https://bbccb.com/html/0531/5897.html",
+        "https://www.kunjuke.com/python/1386197.html"
+      ]
+    }
+  }
+}

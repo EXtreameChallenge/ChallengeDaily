@@ -1,13 +1,11 @@
-"""R18/be3b: 联网搜索服务（ddgs 多后端 → cn.bing.com 直连回退 → 编号来源上下文）。
+"""R18/be3d: 联网搜索服务（ddgs → Bing(cookie 预热) → 百度 → 搜狗 多级回退）。
 
 选型与许可证（详见交付说明）：
-- 首选 ``ddgs``（duckduckgo-search 后继包，MIT，免密钥）多后端轮换；懒加载，
-  未安装/网络不可达时不阻断对话。
-- 中国大陆可达回退：ddgs 全部失败后，直连 ``https://cn.bing.com/search``
-  （桌面 UA、超时 8s），BS4 解析 ``li.b_algo`` 结果项，取前 6 条。
+- 首选 ``ddgs``（duckduckgo-search 后继包，MIT，免密钥）多后端轮换；懒加载。
+- 中国大陆回退链：``cn.bing.com``（先预热取 cookie + 完整浏览器头）→
+  ``www.baidu.com``（跳转链保留原样）→ ``www.sogou.com``。
 - 正文抽取：BeautifulSoup4（MIT）+ lxml（BSD-3-Clause），轻量主路径；
-  不引入 GPL 系抽取库。trafilatura ≥1.8.0 为 Apache-2.0 属可选升级路径，
-  旧版（<1.8.0）GPLv3+ 不得进入依赖。
+  不引入 GPL 系抽取库。
 
 对外契约：
 - :func:`search_web` 返回 :class:`SearchResult`；``status == "ok"`` 时
@@ -28,22 +26,25 @@ logger = logging.getLogger(__name__)
 
 #: 最多返回来源条数（ddgs 路径）
 MAX_RESULTS = 3
-#: Bing 回退路径最多返回条数
-BING_MAX_RESULTS = 6
+#: 中文回退引擎最多返回条数
+FALLBACK_MAX_RESULTS = 6
 #: 实际抓取正文补充摘要的条数（≤ MAX_RESULTS）
 FETCH_TOP = 3
 #: 单页正文抓取超时（秒）
 HTTP_TIMEOUT = 6.0
-#: Bing 搜索请求超时（秒）
-BING_TIMEOUT = 8.0
+#: 搜索请求超时（秒）
+SEARCH_TIMEOUT = 8.0
 #: 摘要截断长度（字符）
 SNIPPET_LEN = 240
 _USER_AGENT = "ChallengeDaily/1.0 (+local client)"
-_BING_UA = (
+_BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 )
 _BING_SEARCH_URL = "https://cn.bing.com/search"
+_BING_HOME_URL = "https://cn.bing.com/"
+_BAIDU_SEARCH_URL = "https://www.baidu.com/s"
+_SOUGOU_SEARCH_URL = "https://www.sogou.com/web"
 #: ddgs 轮换后端（bing 引擎在 ddgs 9.x 已 disabled，不列入）
 _DDGS_BACKENDS = "duckduckgo,brave,google,yahoo,mojeek"
 
@@ -92,28 +93,41 @@ def _fetch_excerpt(url: str) -> str:
         return _clean_html_text(resp.text)[:SNIPPET_LEN]
 
 
-def _parse_bing_html(html: str, max_results: int = BING_MAX_RESULTS) -> list[dict[str, str]]:
-    """解析 Bing 结果页 ``li.b_algo`` 结构。
+def _extract_boxes(
+    html: str,
+    box_select: str,
+    anchor_select: str,
+    snippet_selects: list[str],
+    base_url: str,
+    max_results: int,
+) -> list[dict[str, str]]:
+    """通用结果页解析：按条目选择器取标题/URL/摘要，相对链接补全域名。
 
-    - 标题/URL：``h2 > a`` 的文本与 href；
-    - 摘要：``.b_caption p``，缺省取条目内首个 ``p``。
-    仅保留 http/https 链接，按 URL 去重；解析不出结果返回空列表（不伪造）。
+    解析不出结果返回空列表（不伪造）；跳转链（如 ``/link?url=``）保留原样。
     """
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(html, "lxml")
     records: list[dict[str, str]] = []
     seen: set[str] = set()
-    for li in soup.select("li.b_algo"):
-        anchor = li.select_one("h2 a")
+    for box in soup.select(box_select):
+        anchor = box.select_one(anchor_select)
         if anchor is None:
             continue
         url = (anchor.get("href") or "").strip()
         title = anchor.get_text(" ", strip=True)
-        if not url or not url.startswith(("http://", "https://")) or url in seen:
+        if not title:
             continue
-        caption = li.select_one(".b_caption p") or li.select_one("p")
-        snippet = caption.get_text(" ", strip=True) if caption else ""
+        if url.startswith("/"):
+            url = base_url.rstrip("/") + url
+        if not url.startswith(("http://", "https://")) or url in seen:
+            continue
+        snippet = ""
+        for snippet_sel in snippet_selects:
+            el = box.select_one(snippet_sel)
+            if el:
+                snippet = el.get_text(" ", strip=True)
+                break
         seen.add(url)
         records.append(
             {"title": title, "url": url, "snippet": snippet[:SNIPPET_LEN]}
@@ -123,19 +137,104 @@ def _parse_bing_html(html: str, max_results: int = BING_MAX_RESULTS) -> list[dic
     return records
 
 
-def _bing_search(query: str, max_results: int = BING_MAX_RESULTS) -> list[dict[str, str]]:
-    """直连 cn.bing.com 检索并解析结果；失败向上抛由 :func:`search_web` 收敛。"""
+def _parse_bing_html(html: str, max_results: int = FALLBACK_MAX_RESULTS) -> list[dict[str, str]]:
+    """解析 Bing 结果页 ``li.b_algo``：``h2>a`` 标题/URL，``.b_caption p`` 摘要。"""
+    return _extract_boxes(
+        html, "li.b_algo", "h2 a", [".b_caption p", "p"],
+        "https://cn.bing.com", max_results,
+    )
+
+
+def _parse_baidu_html(html: str, max_results: int = FALLBACK_MAX_RESULTS) -> list[dict[str, str]]:
+    """解析百度结果页 ``div.result / div.c-container``：``h3>a``，跳转链保留原样。"""
+    return _extract_boxes(
+        html, "div.result, div.c-container", "h3 a",
+        [".c-abstract", ".content-right_8Zs40", "div"],
+        "https://www.baidu.com", max_results,
+    )
+
+
+def _parse_sogou_html(html: str, max_results: int = FALLBACK_MAX_RESULTS) -> list[dict[str, str]]:
+    """解析搜狗结果页 ``div.vrwrap``：``h3>a``，相对跳转链补全 sogou 域名。"""
+    return _extract_boxes(
+        html, "div.vrwrap", "h3 a", [".str_info", ".vrDesc", "p"],
+        "https://www.sogou.com", max_results,
+    )
+
+
+def _ddgs_search(query: str, max_results: int) -> list[dict[str, str]]:
+    """ddgs 多后端轮换；失败向上抛由 :func:`search_web` 收敛。"""
+    from ddgs import DDGS
+
+    records: list[dict[str, str]] = []
+    with DDGS(timeout=8.0) as ddgs:
+        raw = list(ddgs.text(query, max_results=max_results, backend=_DDGS_BACKENDS))
+    for item in raw:
+        url = (item.get("href") or item.get("url") or "").strip()
+        title = (item.get("title") or "").strip()
+        if not url or not url.startswith(("http://", "https://")):
+            continue
+        records.append(
+            {"title": title, "url": url, "snippet": (item.get("body") or "").strip()}
+        )
+    return records
+
+
+def _bing_search(query: str, max_results: int = FALLBACK_MAX_RESULTS) -> list[dict[str, str]]:
+    """Bing 直连：先预热首页取 cookie，再带完整浏览器头检索。"""
     import httpx
 
-    url = f"{_BING_SEARCH_URL}?{urlencode({'q': query, 'setlang': 'zh-CN'})}"
+    headers = {
+        "User-Agent": _BROWSER_UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Referer": _BING_HOME_URL,
+    }
+    with httpx.Client(
+        timeout=SEARCH_TIMEOUT, follow_redirects=True, headers=headers
+    ) as client:
+        client.get(_BING_HOME_URL)  # 预热取 cookie
+        resp = client.get(
+            f"{_BING_SEARCH_URL}?{urlencode({'q': query, 'setlang': 'zh-CN'})}"
+        )
+        resp.raise_for_status()
+        return _parse_bing_html(resp.text, max_results)
+
+
+def _baidu_search(query: str, max_results: int = FALLBACK_MAX_RESULTS) -> list[dict[str, str]]:
+    """百度直连检索并解析；反爬挑战页 0 条目时返回空列表进入下一级。"""
+    import httpx
+
+    headers = {
+        "User-Agent": _BROWSER_UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Referer": "https://www.baidu.com/",
+    }
     resp = httpx.get(
-        url,
-        timeout=BING_TIMEOUT,
-        follow_redirects=True,
-        headers={"User-Agent": _BING_UA, "Accept-Language": "zh-CN,zh;q=0.9"},
+        f"{_BAIDU_SEARCH_URL}?{urlencode({'wd': query})}",
+        timeout=SEARCH_TIMEOUT, follow_redirects=True, headers=headers,
     )
     resp.raise_for_status()
-    return _parse_bing_html(resp.text, max_results=max_results)
+    return _parse_baidu_html(resp.text, max_results)
+
+
+def _sogou_search(query: str, max_results: int = FALLBACK_MAX_RESULTS) -> list[dict[str, str]]:
+    """搜狗直连检索并解析。"""
+    import httpx
+
+    headers = {
+        "User-Agent": _BROWSER_UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "Referer": "https://www.sogou.com/",
+    }
+    resp = httpx.get(
+        f"{_SOUGOU_SEARCH_URL}?{urlencode({'query': query})}",
+        timeout=SEARCH_TIMEOUT, follow_redirects=True, headers=headers,
+    )
+    resp.raise_for_status()
+    return _parse_sogou_html(resp.text, max_results)
 
 
 def _dedupe(records: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -177,12 +276,12 @@ def search_web(
 ) -> SearchResult:
     """执行一次联网检索。
 
-    引擎链：ddgs 多后端轮换 → 失败/无结果时直连 cn.bing.com 回退 → 仍失败才 error。
+    引擎链：ddgs 多后端轮换 → Bing(带 cookie 预热) → 百度 → 搜狗；全败才 error。
 
     Args:
         query: 检索词（用户问题）。
-        max_results: ddgs 路径最多返回条数；Bing 回退固定取前
-            :data:`BING_MAX_RESULTS` 条。
+        max_results: ddgs 路径最多返回条数；中文回退引擎取前
+            :data:`FALLBACK_MAX_RESULTS` 条。
         report_phase: 阶段回调，用于路由层补发 ``search_status`` 事件
             （searching / reading / done）。
 
@@ -201,46 +300,44 @@ def search_web(
                 logger.debug("search_status 阶段回调失败: %s", phase)
 
     records: list[dict[str, str]] = []
-    ddgs_exc: Exception | None = None
+    failures: list[str] = []
 
     _phase("searching")
-    # ── 首选：ddgs 多后端轮换 ──
+
+    # ① ddgs 多后端
     try:
-        from ddgs import DDGS
-
-        with DDGS(timeout=8.0) as ddgs:
-            raw = list(
-                ddgs.text(query, max_results=max_results, backend=_DDGS_BACKENDS)
-            )
-        for item in raw:
-            url = (item.get("href") or item.get("url") or "").strip()
-            title = (item.get("title") or "").strip()
-            if not url or not url.startswith(("http://", "https://")):
-                continue
-            records.append(
-                {"title": title, "url": url,
-                 "snippet": (item.get("body") or "").strip()}
-            )
+        records = _ddgs_search(query, max_results)
     except Exception as exc:
-        ddgs_exc = exc
-        logger.info("ddgs 检索失败，准备回退 Bing：%s", exc)
+        failures.append(f"ddgs: {type(exc).__name__}")
+        logger.info("ddgs 检索失败：%s", exc)
 
-    # ── 回退：中国大陆可达的 cn.bing.com 直连 ──
+    # ② Bing（cookie 预热 + 完整浏览器头）
     if not records:
-        bing_exc: Exception | None = None
         try:
             records = _bing_search(query)
         except Exception as exc:
-            bing_exc = exc
+            failures.append(f"bing: {type(exc).__name__}")
             logger.info("Bing 回退失败：%s", exc)
-        if not records:
-            reason_parts = []
-            if ddgs_exc is not None:
-                reason_parts.append(f"ddgs: {type(ddgs_exc).__name__}")
-            if bing_exc is not None:
-                reason_parts.append(f"bing: {type(bing_exc).__name__}")
-            reason = "；".join(reason_parts) or "搜索未返回可用结果"
-            return SearchResult(status="error", error=f"搜索引擎均不可用：{reason}")
+
+    # ③ 百度
+    if not records:
+        try:
+            records = _baidu_search(query)
+        except Exception as exc:
+            failures.append(f"baidu: {type(exc).__name__}")
+            logger.info("百度回退失败：%s", exc)
+
+    # ④ 搜狗
+    if not records:
+        try:
+            records = _sogou_search(query)
+        except Exception as exc:
+            failures.append(f"sogou: {type(exc).__name__}")
+            logger.info("搜狗回退失败：%s", exc)
+
+    if not records:
+        reason = "；".join(failures) or "搜索未返回可用结果"
+        return SearchResult(status="error", error=f"搜索引擎均不可用：{reason}")
 
     _phase("reading")
     sources = _enrich(_dedupe(records))

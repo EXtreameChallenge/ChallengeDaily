@@ -25,6 +25,7 @@ from ai_client import (
     _cb_check, _cb_record_success, _cb_record_failure,
     _get_client, _rate_limit_check, inject_user_profile,
 )
+import db
 import agent_db
 import agent_guard
 from agent_guard import ToolRiskLevel

@@ -58,6 +58,30 @@ def insert_chat(role, content, meta=None):
     return message_id
 
 
+def save_chat_meta(message_id, meta):
+    """为已落库的消息补写元数据。
+
+    用于引擎（agno）路径：引擎内部自行 ``insert_chat`` 保存助手回复且不回传
+    消息 id，路由层在流结束后取最新助手消息补写 meta。``meta`` 键同
+    :func:`insert_chat` 的 ``sources`` / ``thinking`` / ``flags``。
+    """
+    if not message_id or not meta:
+        return
+    _flush_pending_commits()
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO chat_message_meta "
+            "(message_id, sources_json, thinking_json, flags) VALUES (?,?,?,?)",
+            (
+                message_id,
+                _json.dumps(meta.get("sources") or [], ensure_ascii=False),
+                _json.dumps(meta.get("thinking") or {}, ensure_ascii=False),
+                _json.dumps(meta.get("flags") or {}, ensure_ascii=False),
+            ),
+        )
+        conn.commit()
+
+
 def get_chat_meta(message_id):
     """按消息 id 读取元数据；无记录返回 None（旧消息向后兼容）。
 

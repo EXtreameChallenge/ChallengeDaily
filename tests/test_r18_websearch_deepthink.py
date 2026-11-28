@@ -119,7 +119,7 @@ def test_search_ok_sources_structure(monkeypatch):
 
 
 def test_search_error_on_engine_failure(monkeypatch):
-    """ddgs 与 Bing 均失败：status=error，sources 必为空（禁止空列表假成功）。"""
+    """四级回退全部失败：status=error，sources 必为空（禁止空列表假成功）。"""
 
     class _Timeout(Exception):
         pass
@@ -130,6 +130,8 @@ def test_search_error_on_engine_failure(monkeypatch):
         raise _Timeout("cn.bing.com timed out")
 
     monkeypatch.setattr(web_search, "_bing_search", _bing_raise)
+    monkeypatch.setattr(web_search, "_baidu_search", lambda query, max_results=6: [])
+    monkeypatch.setattr(web_search, "_sogou_search", lambda query, max_results=6: [])
     result = web_search.search_web("任意问题")
     assert result.status == "error"
     assert result.sources == []
@@ -162,6 +164,8 @@ def test_search_error_when_no_valid_url(monkeypatch):
     ]
     _install_ddgs(monkeypatch, raw=raw)
     monkeypatch.setattr(web_search, "_bing_search", lambda query, max_results=6: [])
+    monkeypatch.setattr(web_search, "_baidu_search", lambda query, max_results=6: [])
+    monkeypatch.setattr(web_search, "_sogou_search", lambda query, max_results=6: [])
     result = web_search.search_web("问题")
     assert result.status == "error"
     assert result.sources == []
@@ -584,3 +588,204 @@ def test_stream_search_error_continues_answer(temp_db, monkeypatch):
     history = db.get_chat_history(limit=20)
     assistant = [h for h in history if h["role"] == "assistant"][-1]
     assert assistant["meta"]["sources_json"] is None
+
+
+# ═══════════════════════════════════════════════════════════════
+# be3d: 百度 / 搜狗回退解析 + agno 默认路径开关接入
+# ═══════════════════════════════════════════════════════════════
+
+
+_BAIDU_HTML = """
+<html><body>
+<div class="result c-container">
+  <h3><a href="/link?url=abc123">百度结果甲</a></h3>
+  <div class="c-abstract">摘要甲：Flask 轻量框架。</div>
+</div>
+<div class="result">
+  <h3><a href="https://example.com/bd2">百度结果乙</a></h3>
+</div>
+</body></html>
+"""
+
+_SOGOU_HTML = """
+<html><body>
+<div class="vrwrap">
+  <h3><a href="/link?url=xyz789">搜狗结果甲</a></h3>
+  <p class="str_info">摘要甲：SSE 服务端推送。</p>
+</div>
+<div class="vrwrap">
+  <h3><a href="https://example.com/sg2">搜狗结果乙</a></h3>
+</div>
+</body></html>
+"""
+
+
+def test_parse_baidu_html_relative_link_prefixed():
+    """百度：跳转链 /link?url= 补全 baidu 域名，标题/摘要正确。"""
+    records = web_search._parse_baidu_html(_BAIDU_HTML)
+    assert len(records) == 2
+    assert records[0]["url"] == "https://www.baidu.com/link?url=abc123"
+    assert records[0]["title"] == "百度结果甲"
+    assert "轻量框架" in records[0]["snippet"]
+    assert records[1]["url"] == "https://example.com/bd2"
+
+
+def test_parse_sogou_html_relative_link_prefixed():
+    """搜狗：/link?url= 补全 sogou 域名，标题/摘要正确。"""
+    records = web_search._parse_sogou_html(_SOGOU_HTML)
+    assert len(records) == 2
+    assert records[0]["url"] == "https://www.sogou.com/link?url=xyz789"
+    assert records[0]["title"] == "搜狗结果甲"
+    assert "服务端推送" in records[0]["snippet"]
+    assert records[1]["url"] == "https://example.com/sg2"
+
+
+def test_fallback_chain_ddgs_bing_baidu_fail_then_sogou(monkeypatch):
+    """引擎链：ddgs/Bing/百度均失败后，搜狗结果进入 sources。"""
+
+    class _Boom(Exception):
+        pass
+
+    monkeypatch.setattr(web_search, "_ddgs_search", lambda q, n: (_ for _ in ()).throw(_Boom("ddgs down")))
+    monkeypatch.setattr(web_search, "_bing_search", lambda q, max_results=6: (_ for _ in ()).throw(_Boom("bing down")))
+    monkeypatch.setattr(web_search, "_baidu_search", lambda q, max_results=6: [])
+    sogou_records = [{"title": "搜狗甲", "url": "https://example.com/sg1", "snippet": "s"}]
+    monkeypatch.setattr(web_search, "_sogou_search", lambda q, max_results=6: sogou_records)
+    monkeypatch.setattr(web_search, "_fetch_excerpt", lambda url: "")
+
+    result = web_search.search_web("测试问题")
+    assert result.status == "ok"
+    assert result.sources[0]["url"] == "https://example.com/sg1"
+
+
+class _FakeAgnoEngine:
+    """模拟 agno 引擎：自行落库助手回复，记录上下文提示词。"""
+
+    def __init__(self, capture: dict):
+        self._capture = capture
+
+    def stream_chat(self, user_message, history, context_hints=None):
+        self._capture["called"] = True
+        self._capture["context_hints"] = context_hints or {}
+        db.insert_chat("assistant", "agno 回答")
+        yield {"type": "content", "content": "agno 回答"}
+        yield {"type": "done"}
+
+
+class _FakeAgno:
+    def __init__(self, capture: dict):
+        self._capture = capture
+
+    def get_engine(self, engine_type):
+        return _FakeAgnoEngine(self._capture)
+
+
+def _patch_agno(monkeypatch, capture: dict):
+    monkeypatch.setattr(config, "AI_API_KEY", "test-key")
+    monkeypatch.setattr(config, "AGENT_ENGINE", "agno")
+    monkeypatch.setattr(chat_mod, "agent_engine", _FakeAgno(capture))
+
+
+def test_agno_web_search_events_and_sources_injected(temp_db, monkeypatch):
+    """agno 默认模式下 web_search 仍发出 sources 事件，来源注入 system_content。"""
+    fake_sources = [
+        {"title": "甲", "url": "https://example.com/a", "snippet": "摘要甲"},
+        {"title": "乙", "url": "https://example.com/b", "snippet": "摘要乙"},
+    ]
+
+    class _OkResult:
+        status = "ok"
+        sources = fake_sources
+        error = None
+
+    monkeypatch.setattr(web_search, "search_web", lambda q, **k: _OkResult())
+    capture: dict = {}
+    _patch_agno(monkeypatch, capture)
+    monkeypatch.setattr(chat_mod, "_get_client", lambda: _make_stream_client([]))
+    monkeypatch.setattr(chat_mod, "_cb_check", lambda: True)
+    monkeypatch.setattr(chat_mod, "_rate_limit_check", lambda *a, **k: True)
+    monkeypatch.setattr(chat_mod, "_chat_rate_check", lambda: True)
+
+    from flask import Flask
+
+    app = Flask(__name__)
+    with app.test_request_context(
+        "/api/ai/chat/stream", method="POST",
+        json={"message": "今天有什么新闻", "web_search": True},
+    ):
+        resp = chat_mod.ai_chat_stream()
+        events = _consume_sse(resp)
+
+    assert capture["called"] is True
+    sources_event = next(e for e in events if e["type"] == "sources")
+    assert sources_event["sources"] == fake_sources
+    # 编号来源注入引擎 system_content
+    system_prompt = capture["context_hints"].get("system_content", "")
+    assert "https://example.com/a" in system_prompt
+
+    history = db.get_chat_history(limit=20)
+    assistant = [h for h in history if h["role"] == "assistant"][-1]
+    assert json.loads(assistant["meta"]["sources_json"]) == fake_sources
+    assert assistant["meta"]["flags"]["web_search"] is True
+
+
+def test_agno_deep_think_runs_orchestration_not_engine(temp_db, monkeypatch):
+    """agno 模式下 deep_think 走编排管线，不调用 agno 引擎。"""
+    plan_json = json.dumps({"steps": [{"title": "梳理", "prompt": "拆解"}]})
+    script = [plan_json, "梳理产物", "复盘要点", "最终回答"]
+    capture: dict = {"called": False}
+    _patch_agno(monkeypatch, capture)
+    monkeypatch.setattr(chat_mod, "_get_client", lambda: _make_script_client(script))
+    monkeypatch.setattr(chat_mod, "_cb_check", lambda: True)
+    monkeypatch.setattr(chat_mod, "_rate_limit_check", lambda *a, **k: True)
+    monkeypatch.setattr(chat_mod, "_chat_rate_check", lambda: True)
+
+    from flask import Flask
+
+    app = Flask(__name__)
+    with app.test_request_context(
+        "/api/ai/chat/stream", method="POST",
+        json={"message": "考研怎么规划", "deep_think": True},
+    ):
+        resp = chat_mod.ai_chat_stream()
+        events = _consume_sse(resp)
+
+    assert capture["called"] is False  # 编排引擎无关，未走 agno
+    assert "thinking_step" in [e["type"] for e in events]
+    done_event = next(e for e in events if e["type"] == "thinking_done")
+    assert done_event["mode"] == "orchestration"
+
+    history = db.get_chat_history(limit=20)
+    assistant = [h for h in history if h["role"] == "assistant"][-1]
+    assert assistant["meta"]["flags"]["deep_think"] is True
+    thinking = json.loads(assistant["meta"]["thinking_json"])
+    assert thinking["mode"] == "orchestration"
+
+
+def test_agno_both_off_unchanged(temp_db, monkeypatch):
+    """两开关都关：agno 引擎原样执行，不产生 sources/thinking 事件与 meta。"""
+    capture: dict = {"called": False}
+    _patch_agno(monkeypatch, capture)
+    monkeypatch.setattr(chat_mod, "_get_client", lambda: _make_stream_client([]))
+    monkeypatch.setattr(chat_mod, "_cb_check", lambda: True)
+    monkeypatch.setattr(chat_mod, "_rate_limit_check", lambda *a, **k: True)
+    monkeypatch.setattr(chat_mod, "_chat_rate_check", lambda: True)
+
+    from flask import Flask
+
+    app = Flask(__name__)
+    with app.test_request_context(
+        "/api/ai/chat/stream", method="POST", json={"message": "你好"}
+    ):
+        resp = chat_mod.ai_chat_stream()
+        events = _consume_sse(resp)
+
+    assert capture["called"] is True
+    types_seq = [e["type"] for e in events]
+    assert "sources" not in types_seq
+    assert "thinking_step" not in types_seq
+    assert "thinking_done" not in types_seq
+
+    history = db.get_chat_history(limit=20)
+    assistant = [h for h in history if h["role"] == "assistant"][-1]
+    assert assistant["meta"] is None
