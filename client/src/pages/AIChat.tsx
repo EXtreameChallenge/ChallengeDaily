@@ -29,12 +29,12 @@ const TOOL_LABELS: Record<string, { label: string; emoji: string }> = {
 }
 
 // 对话场景（请求体 scene 字段；依赖后端 be2 补丁 SCENE_PROMPTS 匹配场景提示词）
+// 场景键与后端 services/chat_scenes.SCENE_KEYS 白名单逐字对齐（非法 scene 后端 400）
 const SCENES: Array<{ key: string; label: string }> = [
   { key: 'general', label: '通用' },
-  { key: 'plan', label: '计划待办' },
-  { key: 'review', label: '复盘总结' },
-  { key: 'coach', label: '教练建议' },
-  { key: 'diary', label: '日记记录' },
+  { key: 'time_analysis', label: '时间分析' },
+  { key: 'journal_reflection', label: '日记复盘' },
+  { key: 'study_tutor', label: '学习教练' },
 ]
 
 // 欢迎页快捷建议卡片
