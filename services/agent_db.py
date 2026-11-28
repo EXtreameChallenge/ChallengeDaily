@@ -153,8 +153,9 @@ def list_skills(status: str | None = None) -> list[dict]:
                 result.append(d)
             return result
     except Exception as e:
+        # R16-P0: 不再吞错返回空列表；上抛到路由层由其返回 502 + degraded 标记。
         logger.warning(f"list_skills 失败: {e}")
-        return []
+        raise
 
 
 def get_skill(skill_id: str) -> dict | None:
@@ -176,7 +177,7 @@ def get_skill(skill_id: str) -> dict | None:
             return d
     except Exception as e:
         logger.warning(f"get_skill 失败: {e}")
-        return None
+        raise
 
 
 def update_skill_status(skill_id: str, status: str) -> bool:
@@ -195,7 +196,7 @@ def update_skill_status(skill_id: str, status: str) -> bool:
         return True
     except Exception as e:
         logger.warning(f"update_skill_status 失败: {e}")
-        return False
+        raise
 
 
 def delete_skill(skill_id: str) -> bool:
@@ -208,7 +209,7 @@ def delete_skill(skill_id: str) -> bool:
         return True
     except Exception as e:
         logger.warning(f"delete_skill 失败: {e}")
-        return False
+        raise
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -293,7 +294,7 @@ def update_task_state(task_id: str, current_node: str | None = None,
         return True
     except Exception as e:
         logger.warning(f"update_task_state 失败: {e}")
-        return False
+        raise
 
 
 def list_task_states(status: str | None = None) -> list[dict]:
@@ -321,7 +322,7 @@ def list_task_states(status: str | None = None) -> list[dict]:
             return result
     except Exception as e:
         logger.warning(f"list_task_states 失败: {e}")
-        return []
+        raise
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -380,7 +381,7 @@ def get_audit_logs(limit: int = 100, tool_name: str | None = None) -> list[dict]
             return result
     except Exception as e:
         logger.warning(f"get_audit_logs 失败: {e}")
-        return []
+        raise
 
 
 def get_agent_metrics() -> dict:
@@ -443,5 +444,7 @@ def get_agent_metrics() -> dict:
             if row:
                 metrics["active_tasks"] = row["cnt"] or 0
     except Exception as e:
+        # R16-P0: 不再静默返回零值指标掩盖故障；上抛由路由层返回 502 + degraded。
         logger.warning(f"get_agent_metrics 失败: {e}")
+        raise
     return metrics
