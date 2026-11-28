@@ -17,6 +17,7 @@ import time
 from datetime import date, datetime, timedelta
 import config
 from ai_client import _cb_check, _cb_record_success, _cb_record_failure, _get_client, _rate_limit_check
+from services.chat_scenes import is_valid_scene, scene_prompt
 
 # Agent 引擎（agno/classic 可切换）。导入失败不影响现有 classic 逻辑。
 try:
@@ -528,6 +529,11 @@ def ai_chat_stream():
     if _detect_prompt_injection(user_message):
         return jsonify({"error": "消息包含不允许的内容"}), 400
 
+    # R17: 场景白名单校验（time_analysis/journal_reflection/study_tutor/general）
+    scene = data.get("scene") or "general"
+    if not is_valid_scene(scene):
+        return jsonify({"error": "scene 不在支持的场景白名单内"}), 400
+
     if not config.AI_API_KEY:
         def no_key():
             yield f"data: {json.dumps({'type': 'error', 'content': 'AI 尚未配置，请先在「设置 → AI 分析」中配置 API Key。'}, ensure_ascii=False)}\n\n"
@@ -678,7 +684,7 @@ def ai_chat_stream():
 
     system_content = (
         f"【当前时间】今天是 {_today}（{_weekday}）。所有与日期相关的查询，如未指定日期，默认使用今天 {_today}。\n\n"
-        + SYSTEM_PROMPT_BASE + SYSTEM_PROMPT_SAFETY
+        + SYSTEM_PROMPT_BASE + "\n" + scene_prompt(scene) + SYSTEM_PROMPT_SAFETY
         + context_hint + today_hint + extra_hint + memory_hint
     )
 
@@ -1037,6 +1043,11 @@ def ai_chat():
     if _detect_prompt_injection(user_message):
         return jsonify({"error": "消息包含不允许的内容"}), 400
 
+    # R17: 场景白名单校验
+    scene = data.get("scene") or "general"
+    if not is_valid_scene(scene):
+        return jsonify({"error": "scene 不在支持的场景白名单内"}), 400
+
     db.insert_chat('user', user_message)
 
     # 构建上下文
@@ -1074,7 +1085,7 @@ def ai_chat():
                 pass
             messages = [
                 {"role": "system", "content": (
-                    SYSTEM_PROMPT_BASE + SYSTEM_PROMPT_SAFETY +
+                    SYSTEM_PROMPT_BASE + "\n" + scene_prompt(scene) + SYSTEM_PROMPT_SAFETY +
                     f"\n\n{context}\n{profile_text}\n\n近期对话：\n{history_text}"
                 )},
                 {"role": "user", "content": user_message}

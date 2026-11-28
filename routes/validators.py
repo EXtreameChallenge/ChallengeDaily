@@ -8,6 +8,8 @@ class AIChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=10000)
     context_id: Optional[str] = Field(None, max_length=100)
     image_base64: Optional[str] = None
+    # 对话场景白名单，与 services/chat_scenes.SCENE_KEYS 对齐；缺省 general
+    scene: Optional[Literal["time_analysis", "journal_reflection", "study_tutor", "general"]] = "general"
 
 
 class SettingsUpdate(BaseModel):
