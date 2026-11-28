@@ -24,6 +24,7 @@ import logging
 import re
 import threading
 import uuid
+import weakref
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -43,12 +44,14 @@ _MODEL_DIR: Path = config.DATA_DIR / "models" / "bge-small-zh-v1.5"
 # ── 可选依赖：sqlite-vec ────────────────────────────────────
 # 加载失败时降级为纯 FTS5 / LIKE
 _sqlite_vec_module: Any = None
-# B54 修复：旧实现用 id(conn) 作 set[int] 键。连接被关闭重建后，Python 可能
-# 复用同一个 id()，导致新连接被误判“扩展已加载”，vec 写入只记 debug 日志而静默丢失。
-# sqlite3.Connection 不支持弱引用、也不能挂自定义属性，因此这里用
-# {id(conn): conn} 字典：强引用原连接保证其内存不被回收、id 不会被复用，
-# 命中时再用 `is` 做身份校验双保险。
-_sqlite_vec_loaded_conns: dict[int, Any] = {}  # id(conn) -> 连接对象本身
+# B54 修复（weakref 方案）：原生 sqlite3.Connection 不可弱引用，连接池产出的是
+# db._WeakRefableConnection 子类。这里用 WeakKeyDictionary 按连接对象身份做键：
+#   - 字典只持有连接的弱引用，连接被 GC 后条目自动消失，不再强引用连接造成泄漏；
+#   - 键是对象身份而非 id() 整数，旧连接回收、新连接复用同一 id() 时不会误判
+#     “扩展已加载”；
+#   - 极少数非池化、不可弱引用的连接走 legacy id 映射兜底（命中仍用 `is` 校验身份）。
+_sqlite_vec_loaded_conns: "weakref.WeakKeyDictionary[Any, dict]" = weakref.WeakKeyDictionary()
+_legacy_loaded_conns: dict[int, Any] = {}  # 不可弱引用连接兜底：id(conn) -> conn
 _sqlite_vec_load_lock_per_conn = threading.Lock()
 
 # 向量写入失败计数（线程安全）。暴露给上层观测，避免写入静默丢失。
@@ -66,12 +69,16 @@ def _load_sqlite_vec(conn) -> bool:
     返回 True 表示加载成功（或已加载），False 表示不可用。
     """
     global _sqlite_vec_module
-    conn_id = id(conn)
-    # 快速路径：已加载过（身份校验：字典里存的必须就是当前连接对象）
-    if _sqlite_vec_loaded_conns.get(conn_id) is conn:
+    # 快速路径：弱引用缓存按对象身份命中（不是按 id() 整数）
+    if conn in _sqlite_vec_loaded_conns:
+        return True
+    # legacy 兜底：不可弱引用连接用 id 映射，命中仍做 `is` 身份校验
+    if _legacy_loaded_conns.get(id(conn)) is conn:
         return True
     with _sqlite_vec_load_lock_per_conn:
-        if _sqlite_vec_loaded_conns.get(conn_id) is conn:
+        if conn in _sqlite_vec_loaded_conns:
+            return True
+        if _legacy_loaded_conns.get(id(conn)) is conn:
             return True
         try:
             if _sqlite_vec_module is None:
@@ -84,13 +91,17 @@ def _load_sqlite_vec(conn) -> bool:
                 # 某些版本 API 是 sqlite_vec.load(conn) 或 conn.load_extension(path)
                 # 兜底：尝试通过模块路径加载
                 try:
-                    ext_path = Path(sqlite_vec.__file__).resolve()
+                    ext_path = Path(_sqlite_vec_module.__file__).resolve()
                     conn.load_extension(str(ext_path))
                 except Exception as e:
                     logger.debug(f"sqlite_vec.load 失败: {e}")
                     raise
             conn.enable_load_extension(False)
-            _sqlite_vec_loaded_conns[conn_id] = conn
+            try:
+                _sqlite_vec_loaded_conns[conn] = {"conn_id": id(conn)}
+            except TypeError:
+                # 连接不可弱引用：退化为强引用 id 映射（保留身份校验）
+                _legacy_loaded_conns[id(conn)] = conn
             return True
         except Exception as e:
             logger.info(f"sqlite-vec 扩展不可用，将仅使用 FTS5/LIKE: {e}")

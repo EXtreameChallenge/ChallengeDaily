@@ -16,6 +16,17 @@ from db_migrations import init_db, SCHEMA_VERSION, DEFAULT_DATA_RETENTION_DAYS, 
 
 logger = logging.getLogger(__name__)
 
+
+class _WeakRefableConnection(sqlite3.Connection):
+    """可被 weakref 追踪的连接子类。
+
+    原生 sqlite3.Connection 不支持弱引用（weakref.ref / WeakKeyDictionary 均
+    会抛 TypeError）。连接池统一走该子类，供 services/memory_engine 用
+    WeakKeyDictionary 按连接身份去重：连接被 GC 后缓存条目自动清除，
+    且不会因 id() 复用把新连接误判为“扩展已加载”。
+    """
+
+
 # ── 线程局部连接（每线程独立 Connection，避免多线程共享导致 InterfaceError）──
 _local = threading.local()
 _conn_lock = threading.Lock()  # 仅保护 _init 等需要串行化的场景
@@ -31,7 +42,7 @@ def _get_thread_conn() -> sqlite3.Connection:
     if conn is not None:
         return conn
     # 为当前线程创建新连接（busy_timeout/超时放宽：桌面端并发 AI 分析时减少 locked 误报）
-    conn = sqlite3.connect(str(DB_PATH), timeout=30)
+    conn = sqlite3.connect(str(DB_PATH), timeout=30, factory=_WeakRefableConnection)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout=15000")
     conn.execute("PRAGMA foreign_keys=ON")
