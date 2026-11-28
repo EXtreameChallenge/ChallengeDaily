@@ -226,8 +226,18 @@ def get_month_plan_stats(month_key: str) -> dict:
         }
 
 
+# 计划层级白名单：月 / 周 / 年。plan_meta 表对 plan_type 无 CHECK 约束，
+# 层级合法性由本集合在 db 层与路由层共同把关。
+PLAN_TYPES = ("month", "week", "year")
+
+
+def is_valid_plan_type(plan_type: str) -> bool:
+    """判断 plan_type 是否在合法层级白名单内。"""
+    return plan_type in PLAN_TYPES
+
+
 def update_plan_meta(plan_type: str, plan_key: str, title: str = '', goal: str = '') -> bool:
-    """更新周/月元数据"""
+    """更新周/月/年元数据"""
     _flush_pending_commits()
     with get_conn() as conn:
         conn.execute(

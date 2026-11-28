@@ -2,6 +2,7 @@
 from flask import Blueprint, request, jsonify
 from datetime import date, datetime, timedelta
 import logging
+import re
 import db
 from routes.deps import safe_error, validate_date
 
@@ -143,14 +144,31 @@ def split():
         return jsonify({'error': safe_error(e, "操作失败")}), 500
 
 
+@bp.route('/year/<year_key>', methods=['GET'])
+def get_year(year_key: str):
+    """获取年度目标元数据（标题、目标）。
+
+    year_key 格式 YYYY；落库复用 plan_meta 表（plan_type='year'），
+    与 month/week 同一套存储与读写链路。
+    """
+    if not re.fullmatch(r'\d{4}', year_key or ''):
+        return jsonify({'error': 'year_key 格式无效，需 YYYY'}), 400
+    meta = db.get_plan_meta('year', year_key) or {}
+    return jsonify({
+        'year_key': year_key,
+        'title': meta.get('title', ''),
+        'goal': meta.get('goal', ''),
+    })
+
+
 @bp.route('/meta', methods=['PUT'])
 def update_meta():
-    """更新周/月元数据（标题、目标）"""
+    """更新周/月/年元数据（标题、目标）"""
     data = request.get_json(force=True, silent=True) or {}
     plan_type = data.get('plan_type')
     plan_key = data.get('plan_key')
-    if plan_type not in ('month', 'week') or not plan_key:
-        return jsonify({'error': 'plan_type(month|week) 和 plan_key 必填'}), 400
+    if not db.is_valid_plan_type(plan_type) or not plan_key:
+        return jsonify({'error': 'plan_type(month|week|year) 和 plan_key 必填'}), 400
     try:
         db.update_plan_meta(
             plan_type=plan_type,
