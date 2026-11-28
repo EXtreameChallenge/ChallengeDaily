@@ -15,11 +15,38 @@ import threading
 import time
 import urllib.request
 import urllib.parse
+import urllib.error
 from typing import Optional
 
 import config
 
 logger = logging.getLogger(__name__)
+
+
+class LocalModelUnavailableError(Exception):
+    """本地模型 / Ollama 服务不可用的可识别异常（R16-P0）。
+
+    与"模型列表为空（已装 0 个模型）"区分开：这里表示服务链路本身不可用，
+    路由层据此返回 502 + ``unavailable: true``，前端可区分
+    "没装模型"（200 + 空列表）与"服务没起来"（502 + unavailable）。
+
+    :param reason: service_down=连不上服务/端口未监听；http_error=服务返回 HTTP 错误；
+                   unknown=其他未知异常
+    """
+
+    def __init__(self, message: str, reason: str = "unknown"):
+        super().__init__(message)
+        self.reason = reason
+
+
+def _classify_unavailable(exc: Exception) -> str:
+    """把 urlopen 阶段的异常归类为可识别 reason。"""
+    if isinstance(exc, urllib.error.HTTPError):
+        return "http_error"
+    if isinstance(exc, (urllib.error.URLError, ConnectionRefusedError,
+                        OSError, TimeoutError)):
+        return "service_down"
+    return "unknown"
 
 # ── Ollama 配置 ──
 _OLLAMA_BASE_URL = "http://127.0.0.1:11434"
@@ -160,8 +187,12 @@ def list_ollama_models() -> list[dict]:
                 for m in data.get("models", [])
             ]
     except Exception as e:
+        # R16-P0: 旧实现静默返回 []，路由无法区分"没装模型"与"服务没起来"。
+        # 这里上抛可识别异常，由路由层转 502 + unavailable 标记。
         logger.warning(f"列出 Ollama 模型失败: {e}")
-        return []
+        raise LocalModelUnavailableError(
+            f"Ollama 服务不可用: {e}", reason=_classify_unavailable(e)
+        ) from e
 
 
 def _detect_model_capabilities(model_name: str) -> dict:

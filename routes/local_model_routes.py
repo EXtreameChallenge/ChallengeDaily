@@ -56,11 +56,21 @@ def update_config():
 
 @bp.route("/api/local-model/models")
 def list_models():
-    """列出 Ollama 已安装的模型"""
+    """列出 Ollama 已安装的模型。
+
+    R16-P0: 服务链路不可用时返回 502 + ``unavailable: true`` + reason；
+    已装 0 个模型属于正常空列表，仍走 200。
+    """
     if not check_token(request):
         return jsonify({"error": "Unauthorized"}), 401
     try:
         return jsonify({"models": local_model.list_ollama_models()})
+    except local_model.LocalModelUnavailableError as e:
+        return jsonify({
+            "unavailable": True,
+            "reason": e.reason,
+            "detail": str(e),
+        }), 502
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
