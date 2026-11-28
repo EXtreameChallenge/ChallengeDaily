@@ -39,7 +39,10 @@ def update_work_record(rid):
 
 @bp.route("/work-records/<int:rid>", methods=["DELETE"])
 def delete_work_record(rid):
-    return jsonify(xc.delete_work_record(rid))
+    result = xc.delete_work_record(rid)
+    if result.get("not_found"):
+        return jsonify(result), 404
+    return jsonify(result)
 
 
 @bp.route("/work-records/daily-summary", methods=["GET"])
@@ -140,7 +143,10 @@ def templates_apply(tid):
 
 @bp.route("/templates/<int:tid>", methods=["DELETE"])
 def templates_delete(tid):
-    return jsonify(xc.delete_template(tid))
+    result = xc.delete_template(tid)
+    if result.get("not_found"):
+        return jsonify(result), 404
+    return jsonify(result)
 
 
 # ── Token 使用统计 ─────────────────────────────────────────

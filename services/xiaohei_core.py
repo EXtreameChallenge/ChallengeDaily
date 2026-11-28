@@ -230,7 +230,10 @@ def update_work_record(rid: int, data: dict) -> dict:
 def delete_work_record(rid: int) -> dict:
     init_xiaohei_tables()
     with _conn() as conn:
-        conn.execute("DELETE FROM work_records WHERE id=?", (rid,))
+        cur = conn.execute("DELETE FROM work_records WHERE id=?", (rid,))
+    # R16-P1: 校验行数，删除不存在的记录不再静默返回 ok
+    if cur.rowcount == 0:
+        return {"ok": False, "error": "记录不存在", "not_found": True}
     return {"ok": True}
 
 
@@ -531,7 +534,10 @@ def use_template(tid: int) -> dict:
 def delete_template(tid: int) -> dict:
     init_xiaohei_tables()
     with _conn() as conn:
-        conn.execute("DELETE FROM template_market WHERE id=?", (tid,))
+        cur = conn.execute("DELETE FROM template_market WHERE id=?", (tid,))
+    # R16-P1: 校验行数，删除不存在的模板不再静默返回 ok
+    if cur.rowcount == 0:
+        return {"ok": False, "error": "模板不存在", "not_found": True}
     return {"ok": True}
 
 
