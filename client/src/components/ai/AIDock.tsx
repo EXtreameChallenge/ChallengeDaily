@@ -99,7 +99,6 @@ export default function AIDock() {
   const [expanded, setExpanded] = useState(false)
   const [mode, setMode] = useState<DockMode>('chat')
   const [deepThink, setDeepThink] = useState(false)
-  const [webSearch, setWebSearch] = useState(false)
   const [messages, setMessages] = useState<DockMessage[]>([])
   const [streaming, setStreaming] = useState(false)
 
@@ -152,10 +151,9 @@ export default function AIDock() {
     (text: string): string => {
       let composed = `【当前页面：${pageLabel}】\n${text}`
       if (deepThink) composed += '\n\n[请先进行深度思考，再给出回答]'
-      if (webSearch) composed += '\n\n[请联网检索最新信息后回答]'
       return composed
     },
-    [pageLabel, deepThink, webSearch],
+    [pageLabel, deepThink],
   )
 
   const handleSend = useCallback(
@@ -335,12 +333,14 @@ export default function AIDock() {
                 icon={Brain}
                 label="深度思考"
               />
-              <ToggleButton
-                active={webSearch}
-                onClick={() => setWebSearch(v => !v)}
-                icon={Globe}
-                label="联网搜索"
-              />
+              <button
+                disabled
+                title="后端暂未提供联网检索能力，该开关暂不可用"
+                className="flex items-center gap-1 h-7 px-2.5 rounded-full text-xs border border-white/15 text-white/40 cursor-not-allowed"
+              >
+                <Globe size={12} />
+                联网搜索（未支持）
+              </button>
               {mode === 'agent' &&
                 AGENT_TOOLS.map(t => (
                   <button
