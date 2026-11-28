@@ -1,12 +1,35 @@
 """P331-P340: 计算机视觉路由"""
+import base64
+import re
+
 from flask import Blueprint, request, jsonify
 from cv_engine import (
     _image_meta, ColorHistogram, EdgeDetector, ColorClusterer,
     ImageResizer, OCRExtractor, ImageClassifier, FaceDetector,
-    BarcodeScanner, ImageHasher,
+    BarcodeScanner, ImageHasher, register_image,
 )
 
 bp = Blueprint("cv", __name__, url_prefix="/api/cv")
+
+_DATA_URL_RE = re.compile(r"^data:image/[^;]+;base64,", re.IGNORECASE)
+
+
+def _decode_b64_image(value):
+    """解码 data URL 或裸 base64 图片字节；非法输入返回 None。"""
+    if not value or not isinstance(value, str):
+        return None
+    value = _DATA_URL_RE.sub("", value.strip())
+    try:
+        return base64.b64decode(value, validate=True)
+    except (ValueError, TypeError):
+        return None
+
+
+def _http_status(result: dict) -> int:
+    """未实现/降级错误返回 501；真实识别结果（ok/no_result）返回 200。"""
+    if result.get("status") in ("not_implemented", "error"):
+        return 501
+    return 200
 
 
 @bp.route("/metadata", methods=["POST"])
@@ -65,7 +88,12 @@ def cv_resize():
 @bp.route("/ocr", methods=["POST"])
 def cv_ocr():
     data = request.get_json(silent=True) or {}
-    return jsonify(OCRExtractor.extract(data.get("image_id", ""), data.get("doc_type", "document"))), 501
+    image_id = data.get("image_id", "")
+    raw = _decode_b64_image(data.get("image"))
+    if raw is not None and image_id:
+        register_image(image_id, raw)
+    result = OCRExtractor.extract(image_id, data.get("doc_type", "document"), image=raw)
+    return jsonify(result), _http_status(result)
 
 
 @bp.route("/ocr/types", methods=["GET"])
@@ -83,13 +111,26 @@ def cv_classify():
 @bp.route("/face-detect", methods=["POST"])
 def cv_face():
     data = request.get_json(silent=True) or {}
-    return jsonify(FaceDetector.detect(int(data.get("width", 640)), int(data.get("height", 480))), 501)
+    raw = _decode_b64_image(data.get("image"))
+    image_id = data.get("image_id") or None
+    if raw is not None and image_id:
+        register_image(image_id, raw)
+    result = FaceDetector.detect(
+        int(data.get("width", 640)), int(data.get("height", 480)),
+        image=raw, image_id=image_id,
+    )
+    return jsonify(result), _http_status(result)
 
 
 @bp.route("/barcode", methods=["POST"])
 def cv_barcode():
     data = request.get_json(silent=True) or {}
-    return jsonify(BarcodeScanner.scan(data.get("image_id", ""))), 501
+    image_id = data.get("image_id", "")
+    raw = _decode_b64_image(data.get("image"))
+    if raw is not None and image_id:
+        register_image(image_id, raw)
+    result = BarcodeScanner.scan(image_id, image=raw)
+    return jsonify(result), _http_status(result)
 
 
 @bp.route("/hash", methods=["POST"])

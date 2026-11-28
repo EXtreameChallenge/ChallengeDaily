@@ -129,6 +129,85 @@ def kv_set_json(key: str, value: Any) -> None:
     kv_set(key, json.dumps(value, ensure_ascii=False))
 
 
+# ── 外部凭证配置（V43 enterprise_config）─────────────────────────────────
+# 需外部凭证才能接通的模块；字段名即前端配置表单需要收集的 key。
+CONFIG_MODULES = ("wechat", "miniprogram", "publisher")
+CONFIG_REQUIRED_FIELDS: dict[str, list[str]] = {
+    "wechat": ["appid", "secret"],
+    "miniprogram": ["appid", "secret"],
+    "publisher": ["platform_token"],
+}
+
+
+def _ensure_config_table(conn) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS enterprise_config (
+            module      TEXT NOT NULL,
+            key         TEXT NOT NULL,
+            value       TEXT NOT NULL DEFAULT '',
+            updated_at  TEXT DEFAULT (datetime('now','localtime')),
+            PRIMARY KEY (module, key)
+        )
+        """
+    )
+
+
+def config_get(module: str) -> dict[str, str]:
+    """读取某模块已存凭证（明文，仅供服务层内部使用；对外响应必须先掩码）。"""
+    init_enterprise_tables()
+    with _conn() as conn:
+        _ensure_config_table(conn)
+        rows = conn.execute(
+            "SELECT key, value FROM enterprise_config WHERE module=?", (module,)
+        ).fetchall()
+    return {row["key"]: row["value"] for row in rows}
+
+
+def config_set(module: str, credentials: dict[str, str]) -> None:
+    """写入/更新某模块凭证；空字符串不覆盖已有值（避免表单未填项清空密钥）。"""
+    init_enterprise_tables()
+    with _conn() as conn:
+        _ensure_config_table(conn)
+        for key, value in (credentials or {}).items():
+            value = str(value if value is not None else "")
+            if not value:
+                continue
+            conn.execute(
+                """INSERT INTO enterprise_config (module, key, value, updated_at)
+                   VALUES (?,?,?,datetime('now','localtime'))
+                   ON CONFLICT(module, key) DO UPDATE SET
+                       value=excluded.value, updated_at=datetime('now','localtime')""",
+                (module, str(key), value),
+            )
+        conn.commit()
+
+
+def config_clear(module: str) -> None:
+    init_enterprise_tables()
+    with _conn() as conn:
+        _ensure_config_table(conn)
+        conn.execute("DELETE FROM enterprise_config WHERE module=?", (module,))
+        conn.commit()
+
+
+def config_missing(module: str) -> list[str]:
+    """返回该模块仍缺失的必填凭证字段名（已填且非空则不列出）。"""
+    required = CONFIG_REQUIRED_FIELDS.get(module, [])
+    stored = config_get(module)
+    return [f for f in required if not str(stored.get(f, "") or "").strip()]
+
+
+def mask_secret(value: str) -> str:
+    """对外响应掩码：仅保留末 4 位，其余用 • 代替；空值返回空串。"""
+    v = str(value or "")
+    if not v:
+        return ""
+    if len(v) <= 4:
+        return "••••"
+    return "••••" + v[-4:]
+
+
 def telemetry_add(event: str, data: dict | None = None, ts: float | None = None) -> None:
     init_enterprise_tables()
     event = str(event or "").strip()

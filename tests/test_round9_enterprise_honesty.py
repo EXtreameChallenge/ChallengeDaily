@@ -15,8 +15,8 @@ def test_b22_core_endpoints_do_not_include_scaffold(authed_client):
     assert len(routes.ALL_BLUEPRINTS) == 61
     # 轮10：原 937 - 510 个 P 系列端点 + 2 个真实模板端点 = 429
     # R16: +1 真实端点 POST /api/mubu/import-opml（原 429 快照已过期）
-    # R17: +5 真实路由（stats/focus-score、stats/anomalies、relay/actions、chat scene、week-plan/meta year），端点 430→435；实测 435
-    assert sum(len(bp.deferred_functions) for bp in routes.ALL_BLUEPRINTS) == 435
+    # R17: +5 真实路由，端点 430→435；R18-B: +3 真实路由（survey/results、config GET、config PUT），435→438；实测 438
+    assert sum(len(bp.deferred_functions) for bp in routes.ALL_BLUEPRINTS) == 438
     assert len(enterprise_plugin.load_blueprints()) == 43
 
     status = authed_client.get("/api/enterprise/plugin/status").get_json()
@@ -47,54 +47,126 @@ def test_b22_plugin_registers_only_when_enabled(monkeypatch):
     assert len(app.url_map._rules) == 812  # 811 个 API 规则 + Flask 自带 static
 
 
-def test_b11_enterprise_demo_modules_do_not_fake_success(authed_client):
-    for path, payload in [
-        ("/api/enterprise/publisher/bind", {"platform": "douyin", "account": "x"}),
-        ("/api/enterprise/publisher/task", {"videoPath": "x.mp4", "platforms": ["douyin"]}),
-        ("/api/enterprise/wechat/begin", {}),
-        ("/api/enterprise/browser/deepseek", {"prompt": "x"}),
-        ("/api/enterprise/mcp/add", {"name": "x", "command": "x"}),
-        ("/api/enterprise/miniprogram/sync", {}),
-        ("/api/enterprise/student/submit", {"email": "student@example.com"}),
-        ("/api/enterprise/survey/submit", {"id": "x", "answers": {}}),
-    ]:
+def test_b11_enterprise_demo_modules_do_not_fake_success(authed_client, monkeypatch):
+    import enterprise_features
+    # 浏览器打开走系统 webbrowser；桩掉真实调用，避免测试拉起本机默认浏览器
+    monkeypatch.setattr(enterprise_features.webbrowser, "open", lambda url: True)
+
+    # 凭证门控模块：未配置必填凭证 → 412 + 具体缺失字段，不写假账号/任务/绑定
+    gated = {
+        "/api/enterprise/publisher/bind": ({"platform": "douyin", "account": "x"}, {"platform_token"}),
+        "/api/enterprise/publisher/task": ({"videoPath": "x.mp4", "platforms": ["douyin"]}, {"platform_token"}),
+        "/api/enterprise/wechat/begin": ({}, {"appid", "secret"}),
+        "/api/enterprise/miniprogram/sync": ({}, {"appid", "secret"}),
+    }
+    for path, (payload, fields) in gated.items():
         resp = authed_client.post(path, json=payload)
         data = resp.get_json()
-        assert resp.status_code == 501, path
-        assert data["status"] == "not_implemented", path
-        assert data["implemented"] is False, path
-        assert data.get("message"), path
+        assert resp.status_code == 412, path
+        assert data["ok"] is False, path
+        assert set(data["missing_credentials"]) == fields, path
 
-    # 只读状态也明确标注，不把空数据伪装成真实状态
-    for path in [
-        "/api/enterprise/publisher/accounts",
-        "/api/enterprise/wechat/state",
-        "/api/enterprise/mcp/list",
-        "/api/enterprise/miniprogram/status",
-        "/api/enterprise/student/status",
-        "/api/enterprise/festival/info",
-        "/api/enterprise/survey/active",
-    ]:
+    # 本地真实实现：浏览器打开（无外部凭证）
+    deep = authed_client.post("/api/enterprise/browser/deepseek", json={"prompt": "x"})
+    assert deep.status_code == 200
+    deep_body = deep.get_json()
+    assert deep_body["ok"] is True
+    assert "deepseek.com" in deep_body["url"]
+
+    # 学生提交：本地落库、待人工复核，绝不自动通过
+    student = authed_client.post("/api/enterprise/student/submit", json={"email": "student@example.com"})
+    assert student.status_code == 200
+    student_body = student.get_json()
+    assert student_body["ok"] is True
+    assert student_body["verified"] is False
+    assert student_body["status"] == "pending_manual_review"
+
+    # 问卷本地往返：种子问卷提交 → 成功落库
+    active = authed_client.get("/api/enterprise/survey/active").get_json()
+    assert active["ok"] is True and active["surveys"]
+    sid = active["surveys"][0]["id"]
+    submitted = authed_client.post(
+        "/api/enterprise/survey/submit",
+        json={"survey_id": sid, "answers": {"focus": 4}},
+    )
+    assert submitted.status_code == 200
+    assert submitted.get_json()["ok"] is True
+
+    # 仍为占位的模块：MCP 新增保持 501 not_implemented，不回假成功
+    mcp = authed_client.post("/api/enterprise/mcp/add", json={"name": "x", "command": "x"})
+    assert mcp.status_code == 501
+    mcp_data = mcp.get_json()
+    assert mcp_data["status"] == "not_implemented"
+    assert mcp_data["implemented"] is False
+
+    # 只读状态：本地真实状态回传（凭证未配置如实标注），不把空数据伪装成真实空态
+    state_real = {
+        "/api/enterprise/publisher/accounts": {"configured": False},
+        "/api/enterprise/wechat/state": {"configured": False, "bound": False},
+        "/api/enterprise/miniprogram/status": {"configured": False, "synced": False},
+        "/api/enterprise/student/status": {"verified": False},
+        "/api/enterprise/survey/active": {"ok": True},
+    }
+    for path, expect in state_real.items():
+        data = authed_client.get(path).get_json()
+        for key, value in expect.items():
+            assert data[key] == value, path
+
+    # 仍为演示占位的只读模块：明确标注 not_implemented/demo
+    for path in ["/api/enterprise/mcp/list", "/api/enterprise/festival/info"]:
         data = authed_client.get(path).get_json()
         assert data["status"] == "not_implemented", path
         assert data["demo"] is True, path
         assert data["implemented"] is False, path
 
 
-def test_b11_internal_demo_classes_do_not_fake_success():
+def test_b11_internal_demo_classes_do_not_fake_success(monkeypatch):
+    import enterprise_features
     from enterprise_features import (
         publisher, wechat, browser_auto, mcp_manager, mini_sync,
         student_verification, efficiency_festival, survey_system,
     )
 
-    assert publisher.create_task("x.mp4", ["douyin"])["ok"] is False
-    assert wechat.begin_bind()["ok"] is False
-    assert browser_auto.open_chatgpt("x")["ok"] is False
-    assert mcp_manager.add("x", "x")["ok"] is False
-    assert mini_sync.sync_now()["ok"] is False
-    assert student_verification.submit("x@example.com")["verified"] is False
-    assert efficiency_festival.get_info()["active"] is False
-    assert survey_system.get_active()["surveys"] == []
+    # 桩掉系统浏览器调用，避免测试拉起本机默认浏览器
+    monkeypatch.setattr(enterprise_features.webbrowser, "open", lambda url: True)
+
+    # 凭证门控：缺凭证返回 ok=False + 具体缺失字段清单
+    pub_task = publisher.create_task("x.mp4", ["douyin"])
+    assert pub_task["ok"] is False
+    assert set(pub_task["missing_credentials"]) == {"platform_token"}
+
+    wx = wechat.begin_bind()
+    assert wx["ok"] is False
+    assert set(wx["missing_credentials"]) == {"appid", "secret"}
+
+    mp = mini_sync.sync_now()
+    assert mp["ok"] is False
+    assert set(mp["missing_credentials"]) == {"appid", "secret"}
+
+    # 浏览器：真实走 webbrowser（桩系统调用），回传打开 URL
+    chat = browser_auto.open_chatgpt("x")
+    assert chat["engine"] == "webbrowser"
+    assert "chatgpt.com" in chat["url"]
+    assert chat["opened"] is True
+
+    # MCP / 效率节：保持占位，不回假成功
+    mcp = mcp_manager.add("x", "x")
+    assert mcp["ok"] is False
+    assert mcp["status"] == "not_implemented"
+    fest = efficiency_festival.get_info()
+    assert fest["active"] is False
+    assert fest["status"] == "not_implemented"
+
+    # 学生提交：本地落库、待人工复核，绝不自动通过
+    sub = student_verification.submit("x@example.com")
+    assert sub["ok"] is True
+    assert sub["verified"] is False
+    assert sub["status"] == "pending_manual_review"
+
+    # 问卷：种子问卷可读；非法 id 如实报错，不臆造结果
+    active = survey_system.get_active()
+    assert active["ok"] is True
+    assert active["surveys"]
     assert survey_system.submit("x", {})["ok"] is False
 
 

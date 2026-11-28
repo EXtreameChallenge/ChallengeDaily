@@ -7,6 +7,7 @@ from enterprise_features import (
     auth_manager, points_manager, template_market, publisher,
     wechat, browser_auto, mcp_manager, mini_sync,
     student_verification, efficiency_festival, survey_system, telemetry,
+    list_config_masked, save_config,
 )
 
 enterprise_bp = Blueprint('enterprise', __name__, url_prefix='/api/enterprise')
@@ -34,6 +35,13 @@ def _demo_state(module: str, **extra):
     }
     payload.update(extra)
     return jsonify(payload)
+
+
+def _credentials_response(result: dict):
+    """凭证门控：未配置必填凭证时返回 412 + 具体缺失字段名。"""
+    if not result.get("ok") and result.get("missing_credentials"):
+        return jsonify(result), 412
+    return jsonify(result)
 
 
 # ── 可选企业仿真插件状态 ──
@@ -108,42 +116,57 @@ def use_template(template_id):
     return jsonify(result)
 
 
-# ── 视频发布器（演示/规划中） ──
+# ── 视频发布器（凭证就绪：缺 platform_token 时 412） ──
 @enterprise_bp.route('/publisher/accounts', methods=['GET'])
 def list_publisher_accounts():
-    return _demo_state('publisher', accounts=[])
+    return jsonify(publisher.list_accounts())
 
 @enterprise_bp.route('/publisher/bind', methods=['POST'])
 def bind_publisher_account():
-    return _not_implemented('publisher', 'bind_account', '视频平台账号绑定尚未接入，当前不会写入任何账号')
+    data = request.get_json(silent=True) or {}
+    result = publisher.bind_account(
+        data.get('platform', ''), data.get('account', ''),
+        data.get('credentials') or {},
+    )
+    return _credentials_response(result)
 
 @enterprise_bp.route('/publisher/task', methods=['POST'])
 def create_publish_task():
-    return _not_implemented('publisher', 'create_task', '视频发布任务尚未接入，当前不会创建任务')
+    data = request.get_json(silent=True) or {}
+    result = publisher.create_task(
+        data.get('videoPath') or data.get('video_path', ''),
+        data.get('platforms') or [],
+        data.get('credentials') or {},
+    )
+    return _credentials_response(result)
 
 
-# ── 微信集成（演示/规划中） ──
+# ── 微信集成（凭证就绪：缺 appid/secret 时 412） ──
 @enterprise_bp.route('/wechat/state', methods=['GET'])
 def wechat_state():
-    return _demo_state('wechat', connected=False, qrcode=None)
+    return jsonify(wechat.get_state())
 
 @enterprise_bp.route('/wechat/begin', methods=['POST'])
 def wechat_begin():
-    return _not_implemented('wechat', 'begin_bind', '微信绑定尚未接入，当前不会拉起登录或写绑定状态')
+    data = request.get_json(silent=True) or {}
+    result = wechat.begin_bind(data.get('credentials') or {})
+    return _credentials_response(result)
 
 @enterprise_bp.route('/wechat/unbind', methods=['POST'])
 def wechat_unbind():
-    return _not_implemented('wechat', 'unbind', '微信解绑尚未接入')
+    return jsonify(wechat.unbind())
 
 
-# ── 浏览器自动化（演示/规划中） ──
+# ── 浏览器自动化（本地 webbrowser 真打开，无需凭证） ──
 @enterprise_bp.route('/browser/deepseek', methods=['POST'])
 def open_deepseek():
-    return _not_implemented('browser', 'open_deepseek', '浏览器自动化尚未接入，当前不会启动浏览器')
+    data = request.get_json(silent=True) or {}
+    return jsonify(browser_auto.open_deepseek(data.get('prompt', '')))
 
 @enterprise_bp.route('/browser/chatgpt', methods=['POST'])
 def open_chatgpt():
-    return _not_implemented('browser', 'open_chatgpt', '浏览器自动化尚未接入，当前不会启动浏览器')
+    data = request.get_json(silent=True) or {}
+    return jsonify(browser_auto.open_chatgpt(data.get('prompt', '')))
 
 
 # ── MCP 服务器管理（本页为演示；真开关在设置 → 集成） ──
@@ -156,24 +179,32 @@ def add_mcp():
     return _not_implemented('mcp', 'add', '企业页 MCP 管理为演示模块；请使用设置 → 集成中的 MCP 开关')
 
 
-# ── 小程序同步（演示/规划中） ──
+# ── 小程序同步（凭证就绪：缺 appid/secret 时 412） ──
 @enterprise_bp.route('/miniprogram/status', methods=['GET'])
 def miniprogram_status():
-    return _demo_state('miniprogram', connected=False, last_sync=None)
+    return jsonify(mini_sync.get_status())
 
 @enterprise_bp.route('/miniprogram/sync', methods=['POST'])
 def miniprogram_sync():
-    return _not_implemented('miniprogram', 'sync_now', '小程序同步尚未接入，当前不会上传或下载数据')
+    data = request.get_json(silent=True) or {}
+    result = mini_sync.sync_now(data.get('credentials') or {})
+    return _credentials_response(result)
 
 
-# ── 学生认证（演示/规划中） ──
+# ── 学生认证（本地真实提交，人工复核，不自动通过） ──
 @enterprise_bp.route('/student/status', methods=['GET'])
 def student_status():
-    return _demo_state('student', verified=False)
+    return jsonify(student_verification.get_status())
 
 @enterprise_bp.route('/student/submit', methods=['POST'])
 def student_submit():
-    return _not_implemented('student', 'submit', '学生认证尚未接入，当前不会提交或自动通过')
+    data = request.get_json(silent=True) or {}
+    result = student_verification.submit(
+        data.get('email', ''), data.get('note', ''),
+    )
+    if not result.get('ok'):
+        return jsonify(result), 400
+    return jsonify(result)
 
 
 # ── 效率节活动（演示/规划中） ──
@@ -182,14 +213,41 @@ def festival_info():
     return _demo_state('festival', active=False, events=[])
 
 
-# ── 问卷调查（演示/规划中） ──
+# ── 问卷调查（本地真实问卷系统） ──
 @enterprise_bp.route('/survey/active', methods=['GET'])
 def active_surveys():
-    return _demo_state('survey', surveys=[])
+    return jsonify(survey_system.get_active())
 
 @enterprise_bp.route('/survey/submit', methods=['POST'])
 def submit_survey():
-    return _not_implemented('survey', 'submit', '问卷系统尚未接入，当前不会记录答案')
+    data = request.get_json(silent=True) or {}
+    survey_id = data.get('survey_id') or data.get('id')
+    result = survey_system.submit(
+        survey_id, data.get('answers') or {}, data.get('respondent', ''),
+    )
+    if not result.get('ok'):
+        return jsonify(result), 400
+    return jsonify(result)
+
+@enterprise_bp.route('/survey/results', methods=['GET'])
+def survey_results():
+    survey_id = request.args.get('survey_id') or request.args.get('id')
+    return jsonify(survey_system.results(survey_id))
+
+
+# ── 外部凭证配置（密钥掩码；填入即用） ──
+@enterprise_bp.route('/config', methods=['GET'])
+def get_enterprise_config():
+    return jsonify({"ok": True, "modules": list_config_masked()})
+
+@enterprise_bp.route('/config', methods=['PUT'])
+def put_enterprise_config():
+    data = request.get_json(silent=True) or {}
+    module = str(data.get('module') or '').strip()
+    result = save_config(module, data.get('credentials') or {})
+    if not result.get('ok'):
+        return jsonify(result), 400
+    return jsonify(result)
 
 
 # ── 遥测系统（本地诊断，默认关闭，不上传） ──

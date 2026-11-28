@@ -97,13 +97,16 @@ def test_start_pomodoro_persists(temp_db):
     assert row["source"] == "relay"
 
 
-@pytest.mark.parametrize("action_type", ["navigate", "show_insight", "take_break", "block_app"])
-def test_unsupported_actions_marked_honestly(temp_db, action_type):
-    res = execute_action(action_type, {"app": "X"})
-    assert res["supported"] is False
-    assert res["status"] == "skipped"
-    assert res["reason"]
-    assert res["result"] is None
+def test_r18b_four_actions_wired_to_handlers(temp_db):
+    # R18-B：navigate/show_insight/take_break/block_app 已接入执行器，
+    # 不再走 unsupported 分支（block_app 仍为预览/确认两阶段）。
+    from services.relay_engine import _HANDLERS
+    for action in ["navigate", "show_insight", "take_break", "block_app"]:
+        assert action in _HANDLERS
+
+    preview = execute_action("block_app", {"app": "no-such-proc-xyz"})
+    assert preview["supported"] is True
+    assert preview["result"]["confirm"] is False
 
 
 def test_unknown_action_type_skipped(temp_db):

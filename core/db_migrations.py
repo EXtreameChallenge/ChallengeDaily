@@ -10,7 +10,7 @@ from config import DB_PATH
 logger = logging.getLogger(__name__)
 
 # ── 数据库 Schema 版本 ──
-SCHEMA_VERSION = 42
+SCHEMA_VERSION = 43
 
 # P-01: 默认数据保留天数（90 天）
 DEFAULT_DATA_RETENTION_DAYS = 90
@@ -1070,6 +1070,69 @@ def _init_db_impl():
                 logger.info("V42: chat_message_meta 表创建成功")
             except Exception as e:
                 logger.warning(f"V42 schema 升级失败: {e}")
+
+        # V43 (R18-B): 本地问卷系统 + 学生认证提交 + 企业模块凭证配置 + 休息会话落库
+        # 背景：企业域原 501 占位中，可在本地无外部凭证完成的能力补真实落库；
+        # 需外部凭证的模块（wechat/miniprogram/publisher）凭证存入 enterprise_config，
+        # 未配置时由服务层返回 412 + 缺失字段清单。
+        # 幂等：CREATE TABLE / INDEX IF NOT EXISTS；不 DROP、不清任何业务数据。
+        if current_version < 43:
+            try:
+                conn.executescript("""
+                    CREATE TABLE IF NOT EXISTS surveys (
+                        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                        title           TEXT NOT NULL,
+                        description     TEXT DEFAULT '',
+                        questions_json  TEXT NOT NULL DEFAULT '[]',
+                        status          TEXT NOT NULL DEFAULT 'active',
+                        created_at      TEXT DEFAULT (datetime('now','localtime')),
+                        updated_at      TEXT DEFAULT (datetime('now','localtime'))
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_surveys_status ON surveys(status);
+
+                    CREATE TABLE IF NOT EXISTS survey_responses (
+                        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                        survey_id   INTEGER NOT NULL,
+                        respondent  TEXT DEFAULT '',
+                        answers_json TEXT NOT NULL DEFAULT '{}',
+                        status      TEXT NOT NULL DEFAULT 'recorded',
+                        created_at  TEXT DEFAULT (datetime('now','localtime')),
+                        FOREIGN KEY (survey_id) REFERENCES surveys(id)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_survey_resp_survey ON survey_responses(survey_id);
+
+                    CREATE TABLE IF NOT EXISTS enterprise_config (
+                        module      TEXT NOT NULL,
+                        key         TEXT NOT NULL,
+                        value       TEXT NOT NULL DEFAULT '',
+                        updated_at  TEXT DEFAULT (datetime('now','localtime')),
+                        PRIMARY KEY (module, key)
+                    );
+
+                    CREATE TABLE IF NOT EXISTS student_submissions (
+                        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                        email       TEXT NOT NULL,
+                        note        TEXT DEFAULT '',
+                        status      TEXT NOT NULL DEFAULT 'pending_manual_review',
+                        created_at  TEXT DEFAULT (datetime('now','localtime')),
+                        reviewed_at TEXT
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_student_sub_status ON student_submissions(status);
+
+                    CREATE TABLE IF NOT EXISTS break_sessions (
+                        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                        start_time  TEXT NOT NULL,
+                        end_time    TEXT,
+                        duration_min INTEGER NOT NULL DEFAULT 5,
+                        source      TEXT DEFAULT 'relay',
+                        status      TEXT DEFAULT 'completed',
+                        created_at  TEXT DEFAULT (datetime('now','localtime'))
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_break_sessions_start ON break_sessions(start_time);
+                """)
+                logger.info("V43: surveys / survey_responses / enterprise_config / student_submissions / break_sessions 表创建成功")
+            except Exception as e:
+                logger.warning(f"V43 schema 升级失败: {e}")
 
         # 更新版本号
         conn.execute(

@@ -144,13 +144,65 @@ def _pdf_output_path(raw: str) -> str:
 
 @tools_bp.route('/pdf/compress', methods=['POST'])
 def compress_pdf():
-    """PDF 压缩 — 未集成真实压缩引擎，明确 unsupported，不做原样复制冒充压缩。"""
-    return jsonify({
-        "ok": False,
-        "unsupported": True,
-        "error": "真实 PDF 压缩需要 Ghostscript/qpdf，本应用暂未集成",
-        "hint": "可用 /api/tools/pdf/merge 合并、/api/tools/pdf/split 拆分",
-    }), 501
+    """PDF 真实压缩（pikepdf + Pillow 重采样内嵌图像）。
+
+    请求::
+
+        { "input": "<源.pdf>", "output": "<可选.pdf>", "level": "low|medium|high" }
+
+    成功::
+
+        { "ok": true, "compressed": true, "input_bytes": n, "output_bytes": n,
+          "saved_pct": n, "output": "<路径>", "engine": "pikepdf+pillow" }
+
+    压后体积未减小时返回 ``compressed:false`` + reason，不覆盖原文件；
+    失败返回 ``{ok:false,error}`` + 恰当状态码。不使用 AGPL 的 Ghostscript/MuPDF。
+    """
+    import config
+    from datetime import datetime as _dt
+    from services.pdf_compressor import compress_pdf, DEFAULT_LEVEL, LEVEL_PROFILES
+
+    data = request.get_json(silent=True) or {}
+    input_path = str(data.get('input') or data.get('inputPath') or '').strip()
+    output_path = str(data.get('output') or data.get('outputPath') or '').strip()
+    level = str(data.get('level') or DEFAULT_LEVEL).strip().lower()
+
+    if not input_path:
+        return jsonify({"ok": False, "error": "缺少 input 源 PDF 路径"}), 400
+    if not os.path.exists(input_path):
+        return jsonify({"ok": False, "error": f"输入文件不存在: {input_path}"}), 404
+    if level not in LEVEL_PROFILES:
+        return jsonify({"ok": False, "error": f"level 必须是 low/medium/high，收到: {level}"}), 400
+
+    if not output_path:
+        output_path = os.path.join(
+            str(config.DATA_DIR), "pdf",
+            f"compressed_{_dt.now().strftime('%Y%m%d_%H%M%S')}.pdf",
+        )
+    try:
+        out_path = _pdf_output_path(output_path)
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+    result = compress_pdf(input_path, out_path, level=level)
+    if not result.ok:
+        return jsonify({"ok": False, "error": result.reason or "压缩失败",
+                        "engine": result.engine}), 500
+
+    payload = {
+        "ok": True,
+        "compressed": result.compressed,
+        "input_bytes": result.input_bytes,
+        "output_bytes": result.output_bytes,
+        "saved_pct": result.saved_pct,
+        "output": result.output,
+        "engine": result.engine,
+        "images_processed": result.images_processed,
+        "images_replaced": result.images_replaced,
+    }
+    if not result.compressed:
+        payload["reason"] = result.reason
+    return jsonify(payload), 200
 
 
 @tools_bp.route('/pdf/merge', methods=['POST'])

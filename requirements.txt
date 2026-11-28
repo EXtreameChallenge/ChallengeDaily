@@ -3,7 +3,7 @@ Pillow>=10.0.0,<12.0.0
 openai>=1.30.0,<2.0.0
 httpx>=0.27.0,<1.0.0
 flask>=3.0.0,<4.0.0
-psutil>=5.9.0,<7.0.0
+psutil>=5.9.0,<8.0.0        # 进程枚举/阻断（BSD-3-Clause）；relay block_app 两阶段预览+确认终止
 pyyaml>=6.0,<7.0
 pywin32>=306,<310
 pydantic>=2.5.0,<3.0.0
@@ -26,3 +26,18 @@ PyPDF2>=3.0.0,<4.0         # PDF 工具
 ddgs>=9.0,<10.0
 beautifulsoup4>=4.12,<5.0
 lxml>=5.0,<7.0
+
+# R18-B: PDF 真实压缩（配合 Pillow 重采样内嵌图像；不使用 AGPL 的 Ghostscript/MuPDF）
+# 许可证：pikepdf MPL-2.0（基于 qpdf）；卸载：pip uninstall pikepdf
+pikepdf>=8.0.0,<12.0.0     # PDF 真实压缩（MPL-2.0）
+
+# R18: CV 离线识别（OCR / 人脸 / 二维码-条码），均为懒加载，缺失时对应功能如实降级为 error/not_implemented
+# 安装：pip install "opencv-python-headless>=4.8,<5.0" "rapidocr-onnxruntime==1.4.4" "onnxruntime>=1.16,<2.0" "numpy>=1.24,<2.2"
+# 卸载：pip uninstall opencv-python-headless rapidocr-onnxruntime onnxruntime numpy
+opencv-python-headless>=4.8,<5.0   # Apache-2.0；Haar 级联模型 / QRCodeDetector / BarcodeDetector 随包内置；必须 <5.0（OpenCV 5 移除旧版 CascadeClassifier）
+rapidocr-onnxruntime==1.4.4        # Apache-2.0；ONNX 检测+识别+分类三个模型随 wheel 内置（约 15MB），纯 CPU 离线推理，不联网下载模型
+onnxruntime>=1.16,<2.0             # MIT；RapidOCR 推理运行时，CPU 版 wheel 约 25-28MB（平台相关）
+numpy>=1.24,<2.2                    # BSD-3-Clause；图像数组载体（opencv/rapidocr 传递依赖）
+# 测试专用（不参与运行时）：qrcode[pil]==8.2，BSD-3-Clause，仅用于生成真实二维码样本做往返识别断言
+
+

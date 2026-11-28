@@ -46,7 +46,7 @@ def test_v41_tables_created_and_migration_idempotent(temp_db):
     with db.get_conn() as conn:
         row = conn.execute(
             "SELECT value FROM schema_version WHERE key='version'").fetchone()
-    assert int(row["value"]) == db.SCHEMA_VERSION == 41
+    assert int(row["value"]) == db.SCHEMA_VERSION == 43
 
 
 def test_notification_write_readback_and_unread(temp_db):

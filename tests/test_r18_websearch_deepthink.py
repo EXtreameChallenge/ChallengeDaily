@@ -22,6 +22,9 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("CHALLENGE_DAILY_DATA_DIR", tempfile.mkdtemp(prefix="cd_r18_"))
 
 # ── 预置 routes 包桩，避免触发 routes/__init__.py 的 Windows 依赖链 ──
+# 收集阶段即还原：空桩若留在 sys.modules，后续测试模块的 `import screenshot`
+# 会绑定到空桩（单跑通过、全量跑才暴露的顺序污染）。
+_orig_stubbed = {n: sys.modules.get(n) for n in ("routes", "openai", "screenshot", "prompt")}
 _routes_pkg = types.ModuleType("routes")
 _routes_pkg.__path__ = [str(ROOT / "routes")]
 sys.modules["routes"] = _routes_pkg
@@ -47,6 +50,13 @@ import core.config as config  # noqa: E402
 import services.web_search as web_search  # noqa: E402
 import services.deep_thinking as deep_thinking  # noqa: E402
 import routes.chat as chat_mod  # noqa: E402
+
+# 模块体尾部还原被桩占用的顶层模块，避免污染全量收集。
+for _n, _o in _orig_stubbed.items():
+    if _o is not None:
+        sys.modules[_n] = _o
+    else:
+        sys.modules.pop(_n, None)
 
 
 @pytest.fixture
@@ -380,7 +390,7 @@ def test_extract_json_strips_fence():
 
 
 def test_meta_roundtrip_history(temp_db):
-    """助手消息带 meta 落库后，历史回读附带 meta（sources/thinking/flags 一致）。"""
+    """助手消息带 meta 落库后，历史回读附带 meta（序列化字符串口径）。"""
     meta = {
         "sources": [{"title": "甲", "url": "https://example.com/a", "snippet": "s"}],
         "thinking": {"mode": "orchestration", "steps": ["s1"], "reflection": "r"},
@@ -391,9 +401,24 @@ def test_meta_roundtrip_history(temp_db):
     item = next(h for h in history if h["id"] == msg_id)
     assert item["meta"] is not None
     assert item["meta"]["flags"] == {"web_search": True, "deep_think": True}
-    assert item["meta"]["sources"][0]["url"] == "https://example.com/a"
-    assert item["meta"]["thinking"]["mode"] == "orchestration"
+    # sources_json / thinking_json 为序列化字符串，前端 parseJsonArray 解析
+    sources = json.loads(item["meta"]["sources_json"])
+    thinking = json.loads(item["meta"]["thinking_json"])
+    assert sources[0]["url"] == "https://example.com/a"
+    assert thinking["mode"] == "orchestration"
     assert db.get_chat_meta(msg_id) == item["meta"]
+
+
+def test_meta_empty_sources_thinking_null(temp_db):
+    """空 sources/thinking 回读对应键为 null，与前端 parseJsonArray 容错对齐。"""
+    msg_id = db.insert_chat(
+        "assistant", "纯文本回答",
+        meta={"sources": [], "thinking": {}, "flags": {"web_search": False, "deep_think": False}},
+    )
+    meta = db.get_chat_meta(msg_id)
+    assert meta["sources_json"] is None
+    assert meta["thinking_json"] is None
+    assert meta["flags"] == {"web_search": False, "deep_think": False}
 
 
 def test_legacy_message_meta_none(temp_db):
@@ -406,9 +431,9 @@ def test_legacy_message_meta_none(temp_db):
 
 
 def test_v42_table_and_schema_version(temp_db):
-    """V42：chat_message_meta 表存在且字段齐全；SCHEMA_VERSION=42。"""
+    """V42：chat_message_meta 表存在且字段齐全；SCHEMA_VERSION=43（V42→V43 连续注册）。"""
     from core.db_migrations import SCHEMA_VERSION
-    assert SCHEMA_VERSION == 42
+    assert SCHEMA_VERSION == 43
 
     with db.get_conn() as conn:
         row = conn.execute(
@@ -525,7 +550,7 @@ def test_stream_web_search_sources_event(temp_db, monkeypatch):
 
     history = db.get_chat_history(limit=20)
     assistant = [h for h in history if h["role"] == "assistant"][-1]
-    assert assistant["meta"]["sources"] == fake_sources
+    assert json.loads(assistant["meta"]["sources_json"]) == fake_sources
     assert assistant["meta"]["flags"]["web_search"] is True
 
 
@@ -558,4 +583,4 @@ def test_stream_search_error_continues_answer(temp_db, monkeypatch):
     assert "done" in [e["type"] for e in events]
     history = db.get_chat_history(limit=20)
     assistant = [h for h in history if h["role"] == "assistant"][-1]
-    assert assistant["meta"]["sources"] == []
+    assert assistant["meta"]["sources_json"] is None

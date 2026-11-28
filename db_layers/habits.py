@@ -59,7 +59,12 @@ def insert_chat(role, content, meta=None):
 
 
 def get_chat_meta(message_id):
-    """按消息 id 读取元数据；无记录返回 None（旧消息向后兼容）。"""
+    """按消息 id 读取元数据；无记录返回 None（旧消息向后兼容）。
+
+    返回口径与前端 ``AIChat.tsx`` 的 ``parseJsonArray(m.meta?.sources_json)``
+    对齐：``sources_json`` / ``thinking_json`` 为序列化字符串（空内容为 null），
+    ``flags`` 为已解析 dict。
+    """
     _flush_pending_commits()
     with get_conn() as conn:
         row = conn.execute(
@@ -70,10 +75,13 @@ def get_chat_meta(message_id):
     if not row:
         return None
     try:
+        sources = _json.loads(row["sources_json"] or "[]")
+        thinking = _json.loads(row["thinking_json"] or "{}")
+        flags = _json.loads(row["flags"] or "{}")
         return {
-            "sources": _json.loads(row["sources_json"]),
-            "thinking": _json.loads(row["thinking_json"]),
-            "flags": _json.loads(row["flags"]),
+            "sources_json": row["sources_json"] if sources else None,
+            "thinking_json": row["thinking_json"] if thinking else None,
+            "flags": flags,
         }
     except Exception:
         return None
