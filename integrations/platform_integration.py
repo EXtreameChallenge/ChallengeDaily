@@ -181,13 +181,21 @@ _CLIPBOARD_ID_COUNTER = 0
 
 
 def add_clipboard_item(content: str, content_type: str = "text") -> dict:
-    """添加剪贴板历史项（供 ClipboardMonitor 回调和 API 调用）"""
+    """添加剪贴板历史项（供 ClipboardMonitor 回调和 API 调用）。
+
+    R16-P0: 写入同时落库（V40 clipboard_history 表），进程重启后历史不丢失；
+    内存 deque 仅作热缓存。落库失败不阻断内存缓存与主流程，仅记 warning。
+    """
     global _CLIPBOARD_ID_COUNTER
     raw_content = str(content)
     # B36: 统一在入口脱敏，覆盖所有调用方；length 保留原始长度用于排查
     from security_utils import redact_pii
     safe_content = redact_pii(raw_content[:2000])
     with _CLIPBOARD_LOCK:
+        # 去重：相同内容不重复添加（内存热缓存先判一次）
+        for existing in _CLIPBOARD_HISTORY:
+            if existing["content"] == safe_content:
+                return existing
         _CLIPBOARD_ID_COUNTER += 1
         item = {
             "id": _CLIPBOARD_ID_COUNTER,
@@ -197,26 +205,61 @@ def add_clipboard_item(content: str, content_type: str = "text") -> dict:
             "length": len(raw_content),
             "timestamp": datetime.now().isoformat()
         }
-        # 去重：相同内容不重复添加
-        for existing in _CLIPBOARD_HISTORY:
-            if existing["content"] == item["content"]:
-                return existing
         _CLIPBOARD_HISTORY.append(item)
+    # 落库（写穿）；失败不影响内存缓存
+    try:
+        from db_layers import clipboard as clipboard_db
+        db_id = clipboard_db.insert_clipboard_item(
+            safe_content, content_type, len(raw_content), item["timestamp"]
+        )
+        if db_id:
+            item["id"] = db_id
+    except Exception as e:
+        logger.warning(f"剪贴板历史落库失败（内存缓存保留）: {e}")
     return item
 
 
-def get_clipboard_history(limit: int = 20) -> list:
+def get_clipboard_history(limit: int = 20, offset: int = 0) -> list:
+    """读取剪贴板历史（默认倒序，最新在前）。
+
+    R16-P0: 优先从 V40 落库表分页读取；库内无数据（如迁移前仅内存缓存的场景）
+    再回退到进程内 deque 兜底。
+    """
+    try:
+        from db_layers import clipboard as clipboard_db
+        rows = clipboard_db.get_clipboard_history_paged(limit=limit, offset=offset)
+        if rows:
+            return [
+                {
+                    "id": r["id"],
+                    "content": r["content"],
+                    "kind": r["kind"],
+                    "type": r["kind"],  # 兼容旧字段
+                    "length": r["length"],
+                    "timestamp": r["timestamp"],
+                }
+                for r in rows
+            ]
+    except Exception as e:
+        logger.warning(f"剪贴板历史读取落库表失败，回退内存缓存: {e}")
     with _CLIPBOARD_LOCK:
         items = list(_CLIPBOARD_HISTORY)
         items.reverse()
-        return items[:limit]
+        return items[offset: offset + limit]
 
 
 def clear_clipboard_history() -> int:
+    """清空剪贴板历史，返回清空条数。同时清落库表与内存热缓存。"""
+    n = 0
+    try:
+        from db_layers import clipboard as clipboard_db
+        n = clipboard_db.clear_clipboard_history()
+    except Exception as e:
+        logger.warning(f"清空剪贴板落库历史失败: {e}")
     with _CLIPBOARD_LOCK:
-        n = len(_CLIPBOARD_HISTORY)
+        n += len(_CLIPBOARD_HISTORY)
         _CLIPBOARD_HISTORY.clear()
-        return n
+    return n
 
 
 # ─── P96: 窗口管理器 ──────────────────────────

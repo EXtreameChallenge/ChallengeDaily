@@ -10,7 +10,7 @@ from config import DB_PATH
 logger = logging.getLogger(__name__)
 
 # ── 数据库 Schema 版本 ──
-SCHEMA_VERSION = 39
+SCHEMA_VERSION = 40
 
 # P-01: 默认数据保留天数（90 天）
 DEFAULT_DATA_RETENTION_DAYS = 90
@@ -996,6 +996,28 @@ def _init_db_impl():
                 logger.info("V39: keyboard_stats_daily 表创建成功")
             except Exception as e:
                 logger.warning(f"V39 schema 升级失败: {e}")
+
+        # V40 (R16-P0): 剪贴板历史持久化表 — clipboard_monitor / platform_integration
+        # 原先只在进程内 deque(maxlen=100) 缓存，重启即丢。本表落盘历史，内存仅作热缓存。
+        # 幂等：CREATE TABLE / INDEX IF NOT EXISTS，可重复启动；不 DROP / 不清用户数据。
+        if current_version < 40:
+            try:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS clipboard_history (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        content TEXT NOT NULL,
+                        kind TEXT NOT NULL DEFAULT 'text',
+                        length INTEGER NOT NULL DEFAULT 0,
+                        timestamp TEXT NOT NULL
+                    )
+                """)
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_clipboard_history_ts "
+                    "ON clipboard_history(timestamp)"
+                )
+                logger.info("V40: clipboard_history 表创建成功")
+            except Exception as e:
+                logger.warning(f"V40 schema 升级失败: {e}")
 
         # 更新版本号
         conn.execute(

@@ -12,11 +12,13 @@ bp = Blueprint('platform_core_routes', __name__)
 
 @bp.route("/api/platform/clipboard")
 def platform_clipboard():
-    """P95: 剪贴板历史"""
+    """P95: 剪贴板历史（R16-P0：落库分页读取，limit/offset 查询参数）"""
     if not check_token(request):
         return jsonify({"error": "Unauthorized"}), 401
     limit = int(request.args.get("limit", "20"))
-    return jsonify({"items": platform_integration.get_clipboard_history(limit)})
+    offset = int(request.args.get("offset", "0"))
+    items = platform_integration.get_clipboard_history(limit, offset)
+    return jsonify({"items": items, "limit": limit, "offset": offset})
 
 
 @bp.route("/api/platform/clipboard", methods=["POST"])

@@ -197,34 +197,71 @@ _keyboard = KeyboardShortcut()
 
 # ─── P215: 剪贴板同步 ──────────────────────────
 class ClipboardSync:
-    """剪贴板历史与同步"""
+    """剪贴板历史与同步。
+
+    R16-P0: 旧实现仅进程内 deque(maxlen=100)，重启即丢。现在写穿 V40
+    clipboard_history 落库表，读取优先落库、内存 deque 作热缓存兜底。
+    """
     def __init__(self):
         self._history: deque = deque(maxlen=100)
         self._lock = threading.Lock()
 
     def push(self, content: str, content_type: str = "text") -> None:
+        safe = str(content)[:1000]
         with self._lock:
             self._history.append({
-                "content": content[:1000],  # 限制大小
+                "content": safe,
                 "type": content_type,
                 "timestamp": datetime.now().isoformat(),
                 "size": len(content)
             })
+        # 落库（写穿）；失败不影响内存缓存
+        try:
+            from db_layers import clipboard as clipboard_db
+            clipboard_db.insert_clipboard_item(safe, content_type, len(content))
+        except Exception as e:
+            logger.warning(f"跨平台剪贴板历史落库失败（内存缓存保留）: {e}")
 
     def get_recent(self, limit: int = 10) -> list[dict]:
+        try:
+            from db_layers import clipboard as clipboard_db
+            rows = clipboard_db.get_clipboard_history_paged(limit=limit, offset=0)
+            if rows:
+                return [
+                    {"content": r["content"], "type": r["kind"],
+                     "timestamp": r["timestamp"], "size": r["length"]}
+                    for r in rows
+                ]
+        except Exception as e:
+            logger.warning(f"跨平台剪贴板读取落库表失败，回退内存缓存: {e}")
         with self._lock:
             items = list(self._history)
         items.reverse()
         return items[:limit]
 
     def clear(self) -> None:
+        try:
+            from db_layers import clipboard as clipboard_db
+            clipboard_db.clear_clipboard_history()
+        except Exception as e:
+            logger.warning(f"清空跨平台剪贴板落库历史失败: {e}")
         with self._lock:
             self._history.clear()
 
     def search(self, query: str) -> list[dict]:
-        with self._lock:
-            return [item for item in self._history
-                    if query.lower() in item["content"].lower()]
+        q = query.lower()
+        # 优先在落库历史中过滤；落库不可用时回退内存
+        try:
+            from db_layers import clipboard as clipboard_db
+            rows = clipboard_db.get_clipboard_history_paged(limit=200, offset=0)
+            return [
+                {"content": r["content"], "type": r["kind"],
+                 "timestamp": r["timestamp"], "size": r["length"]}
+                for r in rows if q in r["content"].lower()
+            ]
+        except Exception:
+            with self._lock:
+                return [item for item in self._history if q in item["content"].lower()]
 
 
 _clipboard = ClipboardSync()
