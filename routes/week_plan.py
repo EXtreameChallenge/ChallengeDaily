@@ -161,6 +161,38 @@ def get_year(year_key: str):
     })
 
 
+def _meta_view(plan_type, plan_key):
+    """GET /meta 纯逻辑：白名单校验 → 查 plan_meta，返回 (payload, http_status)。
+
+    无记录时 title/goal 回填空串，不抛异常、不 500。
+    """
+    if not db.is_valid_plan_type(plan_type) or not plan_key:
+        return {'error': 'plan_type(month|week|year) 和 plan_key 必填'}, 400
+    meta = db.get_plan_meta(plan_type, plan_key) or {}
+    return {
+        'plan_type': plan_type,
+        'plan_key': plan_key,
+        'title': meta.get('title', '') or '',
+        'goal': meta.get('goal', '') or '',
+    }, 200
+
+
+@bp.route('/meta', methods=['GET'])
+def get_meta():
+    """读取周/月/年元数据（标题、目标）。
+
+    query: plan_type=month|week|year, plan_key=<key>
+    无记录返回空字段，不抛 500。
+    """
+    plan_type = request.args.get('plan_type')
+    plan_key = request.args.get('plan_key')
+    try:
+        payload, status = _meta_view(plan_type, plan_key)
+        return jsonify(payload), status
+    except Exception as e:
+        return jsonify({'error': safe_error(e, "查询失败")}), 500
+
+
 @bp.route('/meta', methods=['PUT'])
 def update_meta():
     """更新周/月/年元数据（标题、目标）"""

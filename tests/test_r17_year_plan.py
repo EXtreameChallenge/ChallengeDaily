@@ -1,18 +1,24 @@
 """R17: 年度目标（plan_type=year）持久化回归。
 
-独立可跑说明：本文件不导入 routes / server。Linux 环境下 routes 包
-初始化链路会拉起 services/app_tracker（依赖 ctypes.windll），属已知
-环境阻断；年度目标的真实存储在 db_layers.planning 层，直接对该层做
-保存→重连→读回一致性校验。
+独立可跑说明：本文件不导入 routes 包 __init__ / server。Linux 环境下
+routes 包初始化链路会拉起 services/app_tracker（依赖 ctypes.windll），
+属已知环境阻断；routes.week_plan 通过预置空 routes 包桩直接加载，
+绕过包 __init__。年度目标的真实存储在 db_layers.planning 层。
 """
 import os
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("CHALLENGE_DAILY_DATA_DIR", tempfile.mkdtemp(prefix="cd_r17_"))
+
+# 预置 routes 包桩，避免触发 routes/__init__.py 的 Windows 依赖链
+_routes_pkg = types.ModuleType("routes")
+_routes_pkg.__path__ = [str(ROOT / "routes")]
+sys.modules["routes"] = _routes_pkg
 
 from legacy_aliases import install  # noqa: E402
 
@@ -20,6 +26,7 @@ install()
 
 import db  # noqa: E402
 import pytest  # noqa: E402
+from routes import week_plan  # noqa: E402
 
 
 @pytest.fixture
@@ -75,3 +82,29 @@ def test_plan_type_whitelist():
     assert is_valid_plan_type("week")
     assert not is_valid_plan_type("decade")
     assert not is_valid_plan_type("")
+
+
+def test_get_meta_readback_year(temp_db):
+    """GET /meta：year 保存后经 _meta_view 读回标题与目标一致。"""
+    db.update_plan_meta("year", "2026", "年度主线", "考研上岸")
+    payload, status = week_plan._meta_view("year", "2026")
+    assert status == 200
+    assert payload["plan_type"] == "year"
+    assert payload["plan_key"] == "2026"
+    assert payload["title"] == "年度主线"
+    assert payload["goal"] == "考研上岸"
+
+
+def test_get_meta_missing_record_empty_fields(temp_db):
+    """无记录时返回空字段，不抛 500。"""
+    payload, status = week_plan._meta_view("year", "2099")
+    assert status == 200
+    assert payload["title"] == ""
+    assert payload["goal"] == ""
+
+
+def test_get_meta_invalid_type_400(temp_db):
+    """plan_type 不在白名单返回 400（与 PUT /meta 校验一致）。"""
+    payload, status = week_plan._meta_view("decade", "2026")
+    assert status == 400
+    assert "plan_type" in payload["error"]
