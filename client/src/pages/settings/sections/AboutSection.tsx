@@ -3,7 +3,7 @@ import { Info, CheckCircle, Loader2, RefreshCw } from 'lucide-react'
 interface AboutSectionProps {
   highlighted: boolean
   appVersion: string
-  updateStatus: 'idle' | 'available' | 'downloading' | 'downloaded' | 'up-to-date'
+  updateStatus: 'idle' | 'available' | 'downloading' | 'downloaded' | 'up-to-date' | 'dev'
   updateChecking: boolean
   handleCheckUpdate: () => void
 }
@@ -41,6 +41,8 @@ export function AboutSection({ highlighted, appVersion, updateStatus, updateChec
                 <CheckCircle size={12} />
                 已是最新版本
               </span>
+            ) : updateStatus === 'dev' ? (
+              <span className="text-xs text-cd-text-tertiary">开发模式，不检查更新</span>
             ) : (
               <button
                 onClick={handleCheckUpdate}

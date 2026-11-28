@@ -110,7 +110,7 @@ export default function Settings() {
   // 关于与更新
   const [appVersion, setAppVersion] = useState('')
   const [updateChecking, setUpdateChecking] = useState(false)
-  const [updateStatus, setUpdateStatus] = useState<'idle' | 'available' | 'downloading' | 'downloaded' | 'up-to-date'>('idle')
+  const [updateStatus, setUpdateStatus] = useState<'idle' | 'available' | 'downloading' | 'downloaded' | 'up-to-date' | 'dev'>('idle')
   // 桌面宠物可见性
   const [petVisible, setPetVisible] = useState<boolean>(() => localStorage.getItem('cd_pet_visible') !== '0')
   // 开机自启动
@@ -399,6 +399,11 @@ export default function Settings() {
   }, [])
 
   const handleCheckUpdate = async () => {
+    // 开发模式 / 浏览器环境没有自动更新通道：直接标注，不空转 2 秒后误报“已是最新版本”
+    if (import.meta.env.DEV || !window.electronAPI) {
+      setUpdateStatus('dev')
+      return
+    }
     setUpdateChecking(true)
     try {
       await window.electronAPI?.checkForUpdates()
