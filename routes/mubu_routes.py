@@ -6,6 +6,7 @@
   GET  /api/mubu/docs/<doc_id>    单篇文档（含正文）
   GET  /api/mubu/search?q=xxx     关键词搜索
   POST /api/mubu/ingest          Electron 推送文档入库
+  POST /api/mubu/import-opml      上传 OPML 文件导入（multipart，复用 ingest 入库链路）
   POST /api/mubu/sync/trigger     触发同步（Electron 收到后开始拉取）
   GET  /api/mubu/context          获取最近文档作为 AI 上下文（供日报使用）
 
@@ -101,6 +102,42 @@ def ingest():
     except Exception as e:
         mubu_sync.set_sync_state("last_error", str(e))
         return jsonify({"error": safe_error(e, "入库失败")}), 500
+
+
+@bp.route('/import-opml', methods=['POST'])
+def import_opml():
+    """上传 OPML 文件并导入（multipart/form-data）。
+
+    R16-P1 断链补齐：前端 ``POST /api/mubu/import-opml`` 原先后端无对应路由
+    （最近似为 /api/mubu/ingest）。这里接收 multipart 文件（字段名 ``file``，
+    兼容 JSON ``content`` 字段），复用 integrations/opml_parser 的解析逻辑，
+    并走现有 mubu_sync.batch_upsert 入库链路（与 ingest 同源）。
+    """
+    if not check_token(request):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    content = ""
+    upload = request.files.get("file")
+    if upload is not None:
+        raw = upload.read()
+        if not raw:
+            return jsonify({"error": "上传文件为空"}), 400
+        content = raw.decode("utf-8", errors="replace")
+    else:
+        data = request.get_json(silent=True) or {}
+        content = data.get("content") or ""
+
+    if not content.strip():
+        return jsonify({"error": "OPML 内容为空"}), 400
+
+    try:
+        from opml_parser import batch_import_opml
+        result = batch_import_opml(content=content, source_label="opml-upload")
+        return jsonify({"status": "ok", **result})
+    except ValueError as e:
+        return jsonify({"error": safe_error(e, "OPML 导入失败")}), 400
+    except Exception as e:
+        return jsonify({"error": safe_error(e, "OPML 导入失败")}), 500
 
 
 @bp.route('/sync/trigger', methods=['POST'])
