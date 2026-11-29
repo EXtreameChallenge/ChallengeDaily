@@ -1,0 +1,87 @@
+# ChallengeDaily 持续集成（R19-T2 修订）
+#
+# 作业划分与本地命令对齐：
+#   - backend-pytest：后端全套 pytest。依赖 Windows 专用链路
+#     （services/app_tracker.py / win_event_hook.py 的 ctypes.windll、pywin32），
+#     与本地 Windows 开发一致，故跑 windows-latest；Linux  runner 无法导入该链路。
+#   - frontend-checks：前端 ESLint + TypeScript 类型检查，跨平台跑 ubuntu-latest。
+#   - contract-check：前后端接口契约静态比对（纯标准库，无第三方依赖），
+#     发现未登记漂移即失败。
+#
+# 修订自历史版本 774e924：
+#   - 修正错误的 working-directory（旧版误写 xiaohei-daily；实际仓库根 + client/）；
+#   - 移除 lint 的 continue-on-error（弱门禁不再放行）；
+#   - 新增契约比对作业；
+#   - 前端安装改用 package-lock.json 锁定的 npm ci。
+
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  backend-pytest:
+    name: Backend pytest
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run backend tests
+        env:
+          PYTHONPATH: .
+        run: pytest tests/ -q
+
+  frontend-checks:
+    name: Frontend ESLint + tsc
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+  contract-check:
+    name: API contract sync
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compare frontend calls against backend route registry
+        run: python scripts/contract_check.py

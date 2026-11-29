@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "kind": "coverage-baseline",
+  "note": "仅记录覆盖率基线，不设硬阈值（无 fail_under / 不按覆盖率阻断门禁）。",
+  "generated_at": "2026-11-29T12:10:03+08:00",
+  "baseline_commit": "f0cc7e532365e83a40962267db2b44f3046527c0",
+  "runner": {
+    "os": "linux",
+    "python": "3.12.11",
+    "note": "Linux 无法启动全套 pytest（services/app_tracker.py 等顶层 ctypes.windll / pywin32 链路阻断收集）；本基线由可在 Linux 独立运行的契约测试子集生成。全套覆盖率基线须在 Windows 本地或 CI windows-latest 复跑后更新本文件。"
+  },
+  "run_scope": {
+    "tests": [
+      "tests/test_contract_sync.py"
+    ],
+    "measured_sources": [
+      "scripts/contract_check.py"
+    ]
+  },
+  "totals_overall_measured": {
+    "covered_lines": 280,
+    "num_statements": 804,
+    "percent_covered": 34.82587064676617,
+    "percent_covered_display": "35",
+    "missing_lines": 524,
+    "excluded_lines": 0,
+    "percent_statements_covered": 34.82587064676617,
+    "percent_statements_covered_display": "35"
+  },
+  "per_source": {
+    "scripts/contract_check.py": {
+      "covered_lines": 280,
+      "num_statements": 344,
+      "percent_covered": 81.3953488372093,
+      "percent_covered_display": "81",
+      "missing_lines": 64,
+      "excluded_lines": 0,
+      "percent_statements_covered": 81.3953488372093,
+      "percent_statements_covered_display": "81"
+    }
+  },
+  "regenerate": {
+    "windows_local": "pytest tests/ -q --cov=. --cov-report=term-missing --cov-report=json:coverage-baseline.json",
+    "contract_subset_linux": "pytest tests/test_contract_sync.py --noconftest -o addopts='' -q --cov=scripts --cov-report=json:/tmp/cov.json"
+  }
+}

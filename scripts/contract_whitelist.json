@@ -1,0 +1,9 @@
+{
+  "_comment": "契约比对豁免清单。entries：已批准豁免，不判漂移；pending_review：待裁决疑似漂移，告警展示但不阻断门禁，必须附证据与待裁决方向，禁止长期滞留。新增条目必须写明原因，禁止空原因。",
+  "entries": {
+    "POST /api/enterprise/browser/:param": [
+      "target 为固定枚举 deepseek/chatgpt；后端已分别登记 POST /api/enterprise/browser/deepseek 与 POST /api/enterprise/browser/chatgpt（routes/enterprise_routes.py）。静态分析无法把枚举参数展开为具体路径，故按路径族豁免；若后端新增浏览器目标，须同步在此复核。"
+    ]
+  },
+  "pending_review": {}
+}
