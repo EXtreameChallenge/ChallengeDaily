@@ -13,7 +13,7 @@
 | T5 文档 | README/AGENTS/CLAUDE/CHANGELOG、docs/archive/** | `cc85cbd` | 3.11.1 | 21 文件归档；话术留 docs/ |
 | S2 修正 + 收尾 | .gitignore 去 .github 忽略；package.json/lock 3.11.2；whitelist 闭环；manifest 修正；话术 mv；docs/evidence-r19/*；账本 R19 行 | `574c1e9` | 3.11.2 | 见门禁总表 `gateway-summary.md` |
 | r19stab2 补丁 | scripts/perf_baseline.py、scripts/backup_restore_drill.py、tests/test_stability_migrations.py 连接补 sqlite_vec 加载（复用 `memory_engine._load_sqlite_vec`）；vec0 快照兼容例（缺扩展则 skip） | `5bbc665` | 3.11.2（补丁批未 bump） | vec0 `no such module` 修复；全量 pytest 350 例在列 |
-| S2 返工收尾 | 版本 bump 3.11.3；perf N=3 / 演练 / 冷启动 / 内存复测证据；gateway、批次表、02/03 账本回填 | 〈待收尾 commit〉 | 3.11.3 | 见门禁总表 `gateway-summary.md` 第五节 |
+| S2 返工收尾 | 版本 bump 3.11.3；perf N=3 / 演练 / 冷启动 / 内存复测证据；gateway、批次表、02/03 账本回填 | `9b706b0` | 3.11.3 | 见门禁总表 `gateway-summary.md` 第五节 |
 
 ## 已闭环 / 留 S4 项
 
