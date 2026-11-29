@@ -1,9 +1,85 @@
 {
-  "_comment": "契约比对豁免清单。entries：已批准豁免，不判漂移；pending_review：待裁决疑似漂移，告警展示但不阻断门禁，必须附证据与待裁决方向，禁止长期滞留。新增条目必须写明原因，禁止空原因。",
+  "_comment": "契约比对豁免清单（v2）。entries：已批准豁免，不判漂移；pending_review：待裁决疑似漂移，告警展示但不阻断门禁，必须附 reason/due/status，到期未闭环转硬漂移；dynamic_urls：动态 URL 分流登记，kind=internal（内部封装定义/转发）、external（非后端 API）、registered（变量 URL 展开为已登记端点，纳入注册表比对）。新增条目必须写明原因，禁止空原因。",
   "entries": {
     "POST /api/enterprise/browser/:param": [
       "target 为固定枚举 deepseek/chatgpt；后端已分别登记 POST /api/enterprise/browser/deepseek 与 POST /api/enterprise/browser/chatgpt（routes/enterprise_routes.py）。静态分析无法把枚举参数展开为具体路径，故按路径族豁免；若后端新增浏览器目标，须同步在此复核。"
     ]
   },
-  "pending_review": {}
+  "pending_review": {},
+  "dynamic_urls": [
+    {
+      "file": "core.ts",
+      "call": "request",
+      "kind": "internal",
+      "reason": "request 封装定义与内部重试转发，非业务调用点；真实端点字面量在调用方组件/模块提取。"
+    },
+    {
+      "file": "core.ts",
+      "call": "get",
+      "kind": "internal",
+      "reason": "GET 封装助手定义，转发至 request；端点在调用方提取。"
+    },
+    {
+      "file": "core.ts",
+      "call": "post",
+      "kind": "internal",
+      "reason": "POST 封装助手定义，转发至 request；端点在调用方提取。"
+    },
+    {
+      "file": "enterprise.ts",
+      "call": "rawFetch",
+      "kind": "internal",
+      "reason": "企业模块原始 fetch 封装定义；端点在调用方提取。"
+    },
+    {
+      "file": "ExportCenter.tsx",
+      "call": "fetch",
+      "kind": "internal",
+      "reason": "downloadExport 封装内 fetch(url.toString())，端点字面量在 JSX 调用点已静态提取。"
+    },
+    {
+      "file": "ai.ts",
+      "call": "fetch",
+      "kind": "registered",
+      "method": "POST",
+      "path": "/api/ai/chat/stream",
+      "reason": "SSE 对话流，URL 由 getBaseUrl() + 模板变量拼接；后端 routes/chat.py:528 蓝图前缀 /api/ai + /chat/stream，POST。"
+    },
+    {
+      "file": "AgentPanel.tsx",
+      "call": "EventSource",
+      "kind": "registered",
+      "method": "GET",
+      "path": "/api/events/stream",
+      "reason": "SSE 事件流，token 走 query 参数；后端 server.py:444 应用级路由 @app.route('/api/events/stream')，GET。"
+    },
+    {
+      "file": "useEventStream.ts",
+      "call": "EventSource",
+      "kind": "registered",
+      "method": "GET",
+      "path": "/api/events/stream",
+      "reason": "通用 SSE 订阅钩子，token 走 query 参数；后端 server.py:444，GET。"
+    },
+    {
+      "file": "HeroInfo.tsx",
+      "call": "request",
+      "kind": "registered",
+      "method": "GET",
+      "path": "/api/ai/overview-summary",
+      "reason": "URL 含 ?refresh=1 条件模板；后端 routes/agent.py:151 GET /api/ai/overview-summary。"
+    },
+    {
+      "file": "HeroInfo.tsx",
+      "call": "fetch",
+      "kind": "external",
+      "reason": "遍历外部 IP/位置地理编码服务（svc.url），非本仓库后端 API，不纳入契约比对。"
+    },
+    {
+      "file": "Achievements.tsx",
+      "call": "fetch",
+      "kind": "external",
+      "reason": "fetch(shareImg) 为本地生成的图片 blob/object URL，用于 Web Share 取 blob，非后端 API。"
+    }
+  ]
 }

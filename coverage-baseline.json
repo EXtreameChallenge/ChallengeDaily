@@ -1,8 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "coverage-baseline",
-  "note": "仅记录覆盖率基线，不设硬阈值（无 fail_under / 不按覆盖率阻断门禁）。",
-  "generated_at": "2026-11-29T12:10:03+08:00",
+  "gateway_status": "degraded",
+  "gate": "仅基线记录，不下降门禁：CI 未做覆盖率不下降比对，未设 fail_under。覆盖率门禁（基线 diff 不下降 / fail_under）下轮落实；本文件与 CI 均不得宣称覆盖率门禁已生效。",
+  "note": "降级登记：当前覆盖率仅作基线留痕，不作为合入阻断条件。",
+  "generated_at": "2026-11-29T13:05:00+08:00",
   "baseline_commit": "f0cc7e532365e83a40962267db2b44f3046527c0",
   "runner": {
     "os": "linux",
@@ -18,25 +20,25 @@
     ]
   },
   "totals_overall_measured": {
-    "covered_lines": 280,
-    "num_statements": 804,
-    "percent_covered": 34.82587064676617,
-    "percent_covered_display": "35",
-    "missing_lines": 524,
+    "covered_lines": 365,
+    "num_statements": 890,
+    "percent_covered": 41.011235955056176,
+    "percent_covered_display": "41",
+    "missing_lines": 525,
     "excluded_lines": 0,
-    "percent_statements_covered": 34.82587064676617,
-    "percent_statements_covered_display": "35"
+    "percent_statements_covered": 41.011235955056176,
+    "percent_statements_covered_display": "41"
   },
   "per_source": {
     "scripts/contract_check.py": {
-      "covered_lines": 280,
-      "num_statements": 344,
-      "percent_covered": 81.3953488372093,
-      "percent_covered_display": "81",
-      "missing_lines": 64,
+      "covered_lines": 365,
+      "num_statements": 430,
+      "percent_covered": 84.88372093023256,
+      "percent_covered_display": "85",
+      "missing_lines": 65,
       "excluded_lines": 0,
-      "percent_statements_covered": 81.3953488372093,
-      "percent_statements_covered_display": "81"
+      "percent_statements_covered": 84.88372093023256,
+      "percent_statements_covered_display": "85"
     }
   },
   "regenerate": {

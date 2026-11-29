@@ -1,18 +1,30 @@
-# ChallengeDaily 持续集成（R19-T2 修订）
+# ChallengeDaily 持续集成（R19-T2 / S3 返工 r19ci2）
 #
 # 作业划分与本地命令对齐：
 #   - backend-pytest：后端全套 pytest。依赖 Windows 专用链路
 #     （services/app_tracker.py / win_event_hook.py 的 ctypes.windll、pywin32），
-#     与本地 Windows 开发一致，故跑 windows-latest；Linux  runner 无法导入该链路。
-#   - frontend-checks：前端 ESLint + TypeScript 类型检查，跨平台跑 ubuntu-latest。
+#     与本地 Windows 开发一致，故跑 windows-latest；Linux runner 无法导入该链路。
+#   - frontend-checks：前端 ESLint + TypeScript 类型检查 + 生产构建校验，ubuntu-latest。
 #   - contract-check：前后端接口契约静态比对（纯标准库，无第三方依赖），
 #     发现未登记漂移即失败。
+#   - secret-scan：服务端密钥扫描防线（本地 pre-commit 钩子可被 --no-verify 绕过，
+#     故 push/PR 在服务端强制全量审计扫描）。
 #
-# 修订自历史版本 774e924：
-#   - 修正错误的 working-directory（旧版误写 xiaohei-daily；实际仓库根 + client/）；
-#   - 移除 lint 的 continue-on-error（弱门禁不再放行）；
-#   - 新增契约比对作业；
-#   - 前端安装改用 package-lock.json 锁定的 npm ci。
+# 退出码口径：
+#   - lint：`npm run lint`（package.json 脚本内含 `--max-warnings 0`；阈值 137 由
+#     T4 在 package.json 侧维护，本 workflow 不改脚本参数）。退出码 0 通过，
+#     非零（含 ESLint 告警计数超阈值）即失败。
+#   - contract_check.py：0 无硬漂移；1 未登记硬漂移；2 白名单解析/形态或运行错误。
+#   - secret_scan.sh：0 干净；1 命中疑似密钥。
+#
+# 覆盖率门禁（降级登记，未落实）：
+#   - coverage-baseline.json 当前仅作基线记录，CI 未做覆盖率不下降比对，
+#     亦未设 fail_under。不下降门禁下轮落实，本 workflow 不宣称覆盖率门禁已生效。
+#
+# 已知测试例外（门禁不跑 jest 断言，下轮前端专项修复）：
+#   - client/src/pages/AIChat.test.tsx：存量 ESM/jest 转换失败；
+#   - client/src/api/client.test.ts：存量待复核。
+#   修复前 CI 不纳入 `npm test` 门禁，避免用已知红测试阻断合入。
 
 name: CI
 
@@ -43,10 +55,12 @@ jobs:
       - name: Run backend tests
         env:
           PYTHONPATH: .
-        run: pytest tests/ -q
+        # 与本地口径一致：显式置空 addopts，不继承 pytest.ini 的 --cov 参数，
+        # 避免干净环境缺 pytest-cov 或覆盖率口径与本地不一致。
+        run: python -m pytest -o addopts="" -q tests/
 
   frontend-checks:
-    name: Frontend ESLint + tsc
+    name: Frontend lint + tsc + build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -66,10 +80,17 @@ jobs:
         run: npm ci
 
       - name: ESLint
+        # 脚本内含 --max-warnings 0；退出码 0 通过，非零失败。
         run: npm run lint
 
       - name: Type check
         run: npx tsc --noEmit
+
+      - name: Production build
+        # vite 编译 + electron-builder 打包；electron-builder 仅配置 win 目标，
+        # ubuntu runner 若无法产出 win 安装包，打包验证以 release.yml
+        # （windows-latest）为准；本步至少完成前端生产编译校验。
+        run: npm run build
 
   contract-check:
     name: API contract sync
@@ -85,3 +106,17 @@ jobs:
 
       - name: Compare frontend calls against backend route registry
         run: python scripts/contract_check.py
+
+  secret-scan:
+    name: Secret scan (server-side)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run secret scan (audit mode)
+        # 审计模式（不带 --staged）：扫描 git 跟踪的工作区全量文件；
+        # 退出码 0 干净，1 命中疑似密钥。
+        # 跨任务依赖：脚本由 R19-T4(sec) 交付，路径 scripts/security/secret_scan.sh；
+        # sec 补丁落地前本作业会因缺脚本失败，属已知跨任务边界。
+        run: bash scripts/security/secret_scan.sh

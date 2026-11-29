@@ -1,14 +1,13 @@
-# ChallengeDaily 发布工作流（R19-T2 核查修订）
+# ChallengeDaily 发布工作流（R19-T2 / S3 返工 r19ci2）
 #
 # 触发：推送 v* 标签。在 windows-latest 打包 NSIS 安装包与 Portable 包，
 # 并上传到 GitHub Release。
 #
-# 核查修订自历史版本 5c6c2e4：
-#   - 依赖安装改用 package-lock.json 锁定的 npm ci（旧版为 npm install）；
-#   - 显式声明 working-directory: client；
-#   - 产物 glob 对齐 electron-builder 实际输出目录 dist-electron-tmp6
-#     （旧版 glob 指向不存在的 dist-electron）；
-#   - 补 Node 依赖缓存。
+# m8 返工：打包前复用 CI 校验（契约比对 + 前端 lint + 服务端密钥扫描），
+# 任一失败即阻断打包；不再跳过校验直接构建。
+#
+# 退出码口径：contract_check.py 0 通过 / 1 硬漂移 / 2 配置错误；
+# secret_scan.sh 0 干净 / 1 命中；lint 0 通过 / 非零失败。
 
 name: Release ChallengeDaily
 
@@ -40,6 +39,22 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+
+      - name: Lint gate (reuse CI check)
+        run: npm run lint
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Contract check (reuse CI check)
+        working-directory: .
+        run: python scripts/contract_check.py
+
+      - name: Secret scan (reuse CI check)
+        working-directory: .
+        run: bash scripts/security/secret_scan.sh
 
       - name: Build and package
         env:
