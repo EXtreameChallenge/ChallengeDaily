@@ -30,6 +30,8 @@ def _run(settings: dict | None, stdin_text: str) -> subprocess.CompletedProcess:
             [sys.executable, str(SERVER)],
             input=stdin_text,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
             cwd=str(REPO),
             env=env,

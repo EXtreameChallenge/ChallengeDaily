@@ -34,8 +34,8 @@ env/
 *.swo
 *~
 
-# Runtime data
-data/
+# Runtime data（仅仓库根运行时数据目录；前端源码目录 client/src/data/ 不忽略）
+/data/
 *.db
 *.log
 logs/
