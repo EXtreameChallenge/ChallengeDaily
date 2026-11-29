@@ -51,6 +51,27 @@ _SKIP_CONTENT_HASH_SUFFIX = ("_fts_config", "_fts_data", "_fts_docsize", "_fts_i
 _INTERNAL_TABLES = {"sqlite_sequence"}
 
 
+def _connect(db_path: Path, read_only: bool = False) -> sqlite3.Connection:
+    """打开连接并按需加载 sqlite_vec 扩展（复用 memory_engine 现成加载逻辑）。
+
+    真实库含 vec0 虚表；未加载扩展时对虚表 SELECT 报
+    ``no such module: vec0``。扩展不可用时返回普通连接（非向量库不受影响），
+    不阻断演练。扩展只影响当前连接的 SQL 解析，Online Backup API 拷贝的是
+    原始数据库页，加载扩展不破坏备份一致性。
+    """
+    if read_only:
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
+    else:
+        conn = sqlite3.connect(str(db_path), timeout=30)
+    try:
+        from services.memory_engine import _load_sqlite_vec
+
+        _load_sqlite_vec(conn)
+    except Exception:
+        pass
+    return conn
+
+
 def _list_tables(conn: sqlite3.Connection) -> list[str]:
     return [
         r[0]
@@ -77,7 +98,7 @@ def _table_content_hash(conn: sqlite3.Connection, table: str) -> str:
 
 def _snapshot(db_path: Path) -> dict:
     """打开库文件，采集表集合 / 行数 / 内容哈希 / schema 版本。"""
-    conn = sqlite3.connect(str(db_path), timeout=30)
+    conn = _connect(db_path)
     try:
         tables = _list_tables(conn)
         counts: dict[str, int] = {}
@@ -153,7 +174,7 @@ def run_drill(db_path: Path, out_path: Path) -> dict:
 
         # ② Online Backup API 一致性备份
         backup_path = drill_dir / "backup.db"
-        src_conn = sqlite3.connect(str(source_path), timeout=30)
+        src_conn = _connect(source_path)
         try:
             dst_conn = sqlite3.connect(str(backup_path), timeout=30)
             try:

@@ -30,9 +30,24 @@ install()
 import db  # noqa: E402
 
 
+def _ensure_vec(conn) -> bool:
+    """在当前连接加载 sqlite_vec 扩展（复用 memory_engine 现成加载逻辑）。
+
+    真实库含 vec0 虚表；未加载扩展时 COUNT/SELECT 报 ``no such module: vec0``。
+    扩展不可用返回 False，测试按非向量库口径继续，不硬失败。
+    """
+    try:
+        from services.memory_engine import _load_sqlite_vec
+
+        return bool(_load_sqlite_vec(conn))
+    except Exception:
+        return False
+
+
 def _snapshot() -> tuple[list[str], dict[str, int]]:
     """取库快照：排序后的表名 + 每张表的行数。"""
     with db.get_conn() as conn:
+        _ensure_vec(conn)
         tables = [
             r["name"]
             for r in conn.execute(
@@ -53,6 +68,8 @@ def temp_db(tmp_path, monkeypatch):
     db.close_thread_conn()
     db._wal_initialized = False
     db.init_db()
+    with db.get_conn() as conn:
+        _ensure_vec(conn)
     yield db_path
     db.close_thread_conn()
     db._wal_initialized = False
@@ -101,3 +118,25 @@ def test_replay_idempotent_no_count_growth(temp_db):
         db.init_db()
     _, counts_after = _snapshot()
     assert counts_before == counts_after
+
+
+def test_vec0_virtual_table_snapshot_compatible(temp_db):
+    """含 vec0 虚表的库：加载扩展后快照计数不报错（扩展缺失则跳过）。"""
+    with db.get_conn() as conn:
+        if not _ensure_vec(conn):
+            pytest.skip("sqlite_vec 扩展不可用，跳过 vec0 兼容用例")
+        conn.execute(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS memories_vec USING vec0("
+            "embedding float[4])"
+        )
+        conn.execute(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS doc_chunks_vec USING vec0("
+            "embedding float[4])"
+        )
+        conn.commit()
+
+    tables, counts = _snapshot()
+    assert "memories_vec" in tables
+    assert "doc_chunks_vec" in tables
+    assert counts["memories_vec"] == 0
+    assert counts["doc_chunks_vec"] == 0

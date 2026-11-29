@@ -38,6 +38,23 @@ install()
 
 import config  # noqa: E402
 
+
+def _connect_read_only(db_path: Path) -> sqlite3.Connection:
+    """只读打开连接并按需加载 sqlite_vec 扩展（复用 memory_engine 现成加载逻辑）。
+
+    表行数遍历会命中 vec0 虚表；未加载扩展时报 ``no such module: vec0``。
+    扩展不可用时返回普通只读连接（非向量库不受影响）。
+    """
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
+    try:
+        from services.memory_engine import _load_sqlite_vec
+
+        _load_sqlite_vec(conn)
+    except Exception:
+        pass
+    return conn
+
+
 #: 关键只读查询（名称 → SQL）；口径固定，便于跨版本对比
 QUERIES: dict[str, str] = {
     "activity_latest_ts": "SELECT MAX(timestamp) FROM activities",
@@ -142,7 +159,7 @@ def collect(rounds: int, db_path: Path) -> dict:
     evidence["db_exists"] = True
     evidence["db_files"] = _db_file_sizes(db_path)
 
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
+    conn = _connect_read_only(db_path)
     try:
         tables = [
             r[0]
