@@ -8,10 +8,10 @@
 |---|---|---|---|---|---|
 | T3 稳定性 | core/services/main.py、scripts/perf_baseline.py、scripts/backup_restore_drill.py、tests/test_stability_migrations.py、evidence/r19/* | `a969ddc` | 3.11.1（补丁批未 bump） | 全量 pytest 3 例在 conftest 下通过；--noconftest 下本机触发 vec0 扩展缺口（见下） |
 | T4 安全 | client/electron/main.cjs、mubu_sync.cjs、scripts/hooks/*、scripts/security/*、.gitignore | `ddbe0f5` | 3.11.1 | 钩子脏样本拦截 exit1 / 干净放行 exit0；.env 未跟踪；隔离/IPC 抽查一致 |
-| T2 CI 契约 | .github/workflows/ci.yml、release.yml、scripts/contract_check.py、contract_whitelist.json、tests/test_contract_sync.py、coverage-baseline.json | 待 S2 commit 回填 | 3.11.2 | 契约 13 例 passed；hard_drifts=0、pending_review=0；CI 静态核通过 |
+| T2 CI 契约 | .github/workflows/ci.yml、release.yml、scripts/contract_check.py、contract_whitelist.json、tests/test_contract_sync.py、coverage-baseline.json | `a57ff4a` | 3.11.2 | 契约 13 例 passed；hard_drifts=0、pending_review=0；CI 静态核通过 |
 | T1 前端质量 | client/.eslintrc.cjs、client/src/** | `8598695` | 3.11.1 | tsc 0 error；lint 0 err/137 warn；build exit0；jest 仅存量 AIChat ESM |
 | T5 文档 | README/AGENTS/CLAUDE/CHANGELOG、docs/archive/** | `cc85cbd` | 3.11.1 | 21 文件归档；话术留 docs/ |
-| S2 修正 + 收尾 | .gitignore 去 .github 忽略；package.json/lock 3.11.2；whitelist 闭环；manifest 修正；话术 mv；docs/evidence-r19/*；账本 R19 行 | 待 S2 commit 回填 | 3.11.2 | 见门禁总表 `gateway-summary.md` |
+| S2 修正 + 收尾 | .gitignore 去 .github 忽略；package.json/lock 3.11.2；whitelist 闭环；manifest 修正；话术 mv；docs/evidence-r19/*；账本 R19 行 | `574c1e9` | 3.11.2 | 见门禁总表 `gateway-summary.md` |
 
 ## 待路由 / 留 S4 项（不伪造闭环）
 
