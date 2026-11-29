@@ -1,9 +1,9 @@
 {
-  "started_at": "2026-11-29 13:24:03",
-  "source_db": "/tmp/cd_r19_vec_1yjpdm0d/challengedaily.db",
+  "started_at": "2026-11-29 14:07:44",
+  "source_db": "/tmp/cd_r19_vec_9hmi_v55/challengedaily.db",
   "sqlite_version": "3.49.1",
   "platform": "linux",
-  "drill_dir": "/tmp/cd_r19_drill_o1c49cc4",
+  "drill_dir": "/tmp/cd_r19_drill_0t9dhzbo",
   "source_kind": "production_copy",
   "backup_source": {
     "size_bytes": 634880,

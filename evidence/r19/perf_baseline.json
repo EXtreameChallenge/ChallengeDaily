@@ -1,12 +1,12 @@
 {
-  "collected_at": "2026-11-29 13:24:03",
+  "collected_at": "2026-11-29 14:07:45",
   "environment": {
     "python": "3.12.11",
     "platform": "Linux-6.6.95.bck.4-rc5-amd64-x86_64-with-glibc2.35",
     "machine": "x86_64",
     "sqlite_version": "3.49.1",
     "cpu_count": 2,
-    "db_path": "/tmp/cd_r19_vec_1yjpdm0d/challengedaily.db"
+    "db_path": "/tmp/cd_r19_vec_9hmi_v55/challengedaily.db"
   },
   "process": {
     "available": true,
@@ -15,8 +15,9 @@
     "cpu_percent": 0.0
   },
   "windows_only_metrics": {
-    "status": "skipped_on_linux",
-    "note": "冷启动耗时（进程拉起→主循环就绪）、工作集峰值/私有内存峰值、句柄数等 Windows 专属指标，由验收队在本机 Windows 复测；Linux 下不臆造数值。",
+    "status": "skipped_on_non_windows",
+    "platform": "linux",
+    "note": "冷启动耗时（进程拉起→主循环就绪）、工作集峰值/私有内存峰值、句柄数等 Windows 专属指标；非 Windows 平台不臆造数值，Windows 本机运行时由验收队复测对应项。",
     "to_measure_on_windows": [
       "进程冷启动到 /api/health 返回 200 的耗时（ms）",
       "稳定运行后工作集（Working Set）与私有字节（Private Bytes）",
@@ -102,58 +103,58 @@
   "query_latency_ms": {
     "activity_latest_ts": {
       "rounds": 20,
-      "min_ms": 0.0039,
-      "p50_ms": 0.0043,
-      "avg_ms": 0.0064,
-      "p95_ms": 0.0356,
-      "max_ms": 0.0356
+      "min_ms": 0.0038,
+      "p50_ms": 0.0042,
+      "avg_ms": 0.006,
+      "p95_ms": 0.0062,
+      "max_ms": 0.0362
     },
     "activity_count_all": {
       "rounds": 20,
-      "min_ms": 0.003,
-      "p50_ms": 0.0034,
-      "avg_ms": 0.0037,
-      "p95_ms": 0.0109,
-      "max_ms": 0.0109
+      "min_ms": 0.0031,
+      "p50_ms": 0.0033,
+      "avg_ms": 0.0038,
+      "p95_ms": 0.004,
+      "max_ms": 0.0122
     },
     "activity_count_today": {
       "rounds": 20,
-      "min_ms": 0.0043,
-      "p50_ms": 0.0046,
-      "avg_ms": 0.009,
-      "p95_ms": 0.0666,
-      "max_ms": 0.0666
+      "min_ms": 0.0042,
+      "p50_ms": 0.0045,
+      "avg_ms": 0.0083,
+      "p95_ms": 0.0062,
+      "max_ms": 0.0793
     },
     "category_duration_agg": {
       "rounds": 20,
       "min_ms": 0.0054,
-      "p50_ms": 0.0057,
-      "avg_ms": 0.0084,
-      "p95_ms": 0.0538,
-      "max_ms": 0.0538
+      "p50_ms": 0.0059,
+      "avg_ms": 0.0097,
+      "p95_ms": 0.0303,
+      "max_ms": 0.0562
     },
     "recent_20_activities": {
       "rounds": 20,
-      "min_ms": 0.005,
-      "p50_ms": 0.0052,
-      "avg_ms": 0.0066,
-      "p95_ms": 0.0324,
-      "max_ms": 0.0324
+      "min_ms": 0.0049,
+      "p50_ms": 0.0053,
+      "avg_ms": 0.0069,
+      "p95_ms": 0.0063,
+      "max_ms": 0.0361
     },
     "habits_count": {
       "rounds": 20,
       "min_ms": 0.003,
       "p50_ms": 0.0033,
-      "avg_ms": 0.004,
-      "p95_ms": 0.0153,
-      "max_ms": 0.0153
+      "avg_ms": 0.0038,
+      "p95_ms": 0.0055,
+      "max_ms": 0.0108
     },
     "chat_history_count": {
       "rounds": 20,
       "min_ms": 0.003,
-      "p50_ms": 0.0033,
+      "p50_ms": 0.0032,
       "avg_ms": 0.0039,
-      "p95_ms": 0.0104,
+      "p95_ms": 0.0095,
       "max_ms": 0.0104
     }
   }

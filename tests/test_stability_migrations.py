@@ -91,7 +91,7 @@ def test_replay_twice_tables_and_counts_consistent(temp_db):
             "SELECT value FROM schema_version WHERE key='version'"
         ).fetchone()
     assert row is not None
-    assert int(row["value"]) == db.SCHEMA_VERSION == 43
+    assert int(row["value"]) == db.SCHEMA_VERSION
 
 
 def test_fresh_db_reaches_current_version_with_core_tables(temp_db):

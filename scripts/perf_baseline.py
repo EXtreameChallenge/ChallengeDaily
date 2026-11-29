@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import sqlite3
@@ -90,12 +91,16 @@ def _stats(samples: list[float]) -> dict:
     if not samples:
         return {"rounds": 0}
     ordered = sorted(samples)
+    n = len(ordered)
+    # 真 p95：ceil(0.95*n)-1 为上排名索引；n=20 时取第 19 位（index 18），
+    # 不再退化为最大值（旧 int(round(0.95*n)) 在 n=20 落到 index 19=max）。
+    p95_idx = min(n - 1, max(0, math.ceil(0.95 * n) - 1))
     return {
-        "rounds": len(samples),
+        "rounds": n,
         "min_ms": round(min(ordered), 4),
         "p50_ms": round(statistics.median(ordered), 4),
         "avg_ms": round(statistics.fmean(ordered), 4),
-        "p95_ms": round(ordered[min(len(ordered) - 1, int(round(0.95 * len(ordered))))], 4),
+        "p95_ms": round(ordered[p95_idx], 4),
         "max_ms": round(max(ordered), 4),
     }
 
@@ -139,10 +144,11 @@ def collect(rounds: int, db_path: Path) -> dict:
         },
         "process": _process_metrics(),
         "windows_only_metrics": {
-            "status": "skipped_on_linux",
+            "status": "available_on_windows" if sys.platform == "win32" else "skipped_on_non_windows",
+            "platform": sys.platform,
             "note": "冷启动耗时（进程拉起→主循环就绪）、工作集峰值/私有内存峰值、"
-                    "句柄数等 Windows 专属指标，由验收队在本机 Windows 复测；"
-                    "Linux 下不臆造数值。",
+                    "句柄数等 Windows 专属指标；非 Windows 平台不臆造数值，"
+                    "Windows 本机运行时由验收队复测对应项。",
             "to_measure_on_windows": [
                 "进程冷启动到 /api/health 返回 200 的耗时（ms）",
                 "稳定运行后工作集（Working Set）与私有字节（Private Bytes）",

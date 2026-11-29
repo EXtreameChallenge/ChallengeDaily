@@ -267,7 +267,8 @@ def main():
     logger.info(f"数据保留: {RETENTION_DAYS} 天")
     logger.info(f"日志目录: {_log_dir}")
 
-    # 3. 在后台线程中启动 HTTP API；记录线程内异常，短暂等待后确认 API 保持运行
+    # 3. 在后台线程中启动 HTTP API；轮询 /api/health 判就绪（带超时），
+    #    避免固定等待时长在慢机器/冷启动时误判启动失败。
     api_error: dict = {}
 
     def _api_worker() -> None:
@@ -279,12 +280,30 @@ def main():
 
     api_thread = threading.Thread(target=_api_worker, daemon=True, name="api-server")
     api_thread.start()
-    # 尽早暴露端口占用/初始化失败，避免主循环在 API 不可用时空转
-    time.sleep(1.5)
-    if not api_thread.is_alive():
-        reason = api_error.get("error", "线程已退出，未给出原因")
-        logger.error(f"HTTP API 未保持运行: {reason}")
-        print(f"启动失败：HTTP API 未运行（{reason}）。")
+
+    def _wait_api_ready(timeout_sec: float = 30.0, poll_sec: float = 0.5) -> tuple[bool, str]:
+        """轮询健康检查端点；线程先退出或超时则返回未就绪原因。"""
+        import urllib.error
+        import urllib.request
+
+        deadline = time.monotonic() + timeout_sec
+        health_url = f"http://127.0.0.1:{HTTP_PORT}/api/health"
+        while time.monotonic() < deadline:
+            if not api_thread.is_alive():
+                return False, api_error.get("error", "API 线程已退出，未给出原因")
+            try:
+                with urllib.request.urlopen(health_url, timeout=2) as resp:
+                    if resp.status == 200:
+                        return True, ""
+            except (urllib.error.URLError, OSError, TimeoutError):
+                pass
+            time.sleep(poll_sec)
+        return False, f"等待 API 就绪超时（{timeout_sec:.0f}s）"
+
+    ready, ready_reason = _wait_api_ready()
+    if not ready:
+        logger.error(f"HTTP API 未就绪: {ready_reason}")
+        print(f"启动失败：HTTP API 未就绪（{ready_reason}）。")
         sys.exit(1)
     logger.info(f"HTTP API 已启动: http://127.0.0.1:{HTTP_PORT}")
 
