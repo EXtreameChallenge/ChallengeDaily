@@ -1,7 +1,14 @@
 # Changelog
 
-> 版本真源：`client/package.json`。本文件梳理近期版本 **3.10.x → 3.11.1** 的要点；更早历史见 `git log --oneline`。
+> 版本真源：`client/package.json`。本文件梳理近期版本 **3.10.x → 3.11.3** 的要点；更早历史见 `git log --oneline`。
 > 每条要点来自对应提交信息；测试门禁与出包证据以 `docs/memory/03-轮次日志.md` 为准。
+
+## v3.11.3 — 2026-11-29（R19-S2 返工 · sqlite_vec 扩展加载修复 + 本机复测）
+
+- **r19stab2 补丁**：`scripts/perf_baseline.py` / `scripts/backup_restore_drill.py` / `tests/test_stability_migrations.py` 的 DB 连接复用 `services/memory_engine._load_sqlite_vec`（`enable_load_extension` → `sqlite_vec.load` → 模块路径兜底 → 关闭），修复真实库 vec0 虚表 `no such module: vec0`；扩展不可用时降级普通连接，不阻断脚本；测试补 vec0 虚表快照兼容例（扩展缺失则 skip）。
+- **本机复测（真实库 production_copy，88 表 / schema 43）**：备份/恢复演练 `passed=true`，tables / counts / content_hash / schema_version 四项匹配全 true，`memories_vec`=6、`doc_chunks_vec`=5549 恢复后与源库一致；性能基线 N=3（每轮 20 次重复）只读采集，max median p95=**3.112 ms**（最慢 `category_duration_agg`，其余查询 ≤0.15 ms）；冷启动到 `/api/health` 200 耗时 **21769 ms**，工作集峰值 **188.87 MB**，线程峰值 33。
+- 门禁：全套 pytest **350 passed / 0 failed**（178.42s，含 vec0 兼容例与 round9 honesty/mcp 快照）。
+- 如实登记：R18 本机未采集 perf / 冷启动 / 内存基线，本轮为真实库**首采基线**；`p95≤基线+20%`、`冷启动≤基线+1s`、`内存≤+5%` 的跨版本数值对比需下一版本复测对照，本轮不伪造达标。三远端推送、Actions 验绿、出包 FileVersion + SHA256、lnk 回读、账本卡留 S4（S3 双模型审查后）。
 
 ## v3.11.2 — 2026-11-29（R19 成熟化 · S2 落地验收）
 

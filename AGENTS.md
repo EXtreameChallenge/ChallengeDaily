@@ -30,7 +30,7 @@
 
 ## 三、版本与提交规则（用户铁律）
 
-- 版本号三段式 `x.y.z`，真源：`client/package.json` 的 `version`（当前 **v3.11.1**）。
+- 版本号三段式 `x.y.z`，真源：`client/package.json` 的 `version`（当前 **v3.11.3**）。
 - 语义化：大版本不兼容升级动首位；新功能动中位；bug 修复/小优化动末位。
 - 版本递增命令：`cd client && npm run bump`（末位 +1，脚本 `client/scripts/bump-version.cjs`）。
 - 提交信息沿用现有风格：`feat/fix/docs/chore(轮次): 一句话 (vX.Y.Z)`。
@@ -79,7 +79,7 @@
 ## 六、当前状态指针（PM 每轮更新）
 
 - **事实基准**：`../工作区文档/00-交接/ChallengeDaily项目交接包-20261122.md`（旧 PM 14 节交接包）
-- 当前版本：`client/package.json`（v3.11.1）
+- 当前版本：`client/package.json`（v3.11.3）
 - 当前轮次与进度：`docs/memory/02-任务板.md`
 - 最近发生了什么：`docs/memory/03-轮次日志.md` 末尾
 - 版本变更要点：`CHANGELOG.md`

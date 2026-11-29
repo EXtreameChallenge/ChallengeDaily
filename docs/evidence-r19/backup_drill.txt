@@ -1,1 +1,1 @@
-{"passed": false, "out": "docs\\evidence-r19\\backup_restore_drill.json", "error": "OperationalError: no such module: vec0"}
+{"passed": true, "out": "docs\\evidence-r19\\backup_restore_drill.json", "error": null}

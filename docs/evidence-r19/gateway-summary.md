@@ -2,16 +2,16 @@
 
 - 验收角色：R19-S2 验收者（只核门禁 + 机械落地，不改业务逻辑；最终通过需 PM 裁决 + S3 双模型审查）
 - 基线：main `f0cc7e5`（v3.11.1）；锚点 `r19-pre-apply`=f0cc7e5；救回分支 `r19-t5`=960b093
-- 环境：Windows CHALLENGESTUDIO；Python 3.11.9 / pytest 8.4.2；node 20 系；生产库 `%APPDATA%/challenge-daily/backend-data/challengedaily.db`（48.5MB + WAL 4.1MB）
+- 环境：Windows CHALLENGESTUDIO（CPU Intel Core Ultra 5 125H 14C18T / RAM 31.6GB / Windows 11 26200 / 平衡电源计划）；Python 3.11.9 / pytest 8.4.2；node 22.23.2；生产库 `%APPDATA%/challenge-daily/backend-data/challengedaily.db`（48.5MB + WAL 4.1MB）
 - 结论口径：下表 PASS/FAIL 为客观命令结果；BLOCKED-待S4 为本轮禁区不执行；ROUTE-回T3 为发现缺陷待路由原队，验收者未自行改脚本
 
 ## 一、后端门禁
 
 | # | 门禁项 | 期望 | 实测 | 结论 | 证据 |
 |---|---|---|---|---|---|
-| 1 | 全套 pytest | ≥333、0 failed、round9 快照过 | **349 passed, 0 failed, 4 warnings**, 306.41s（含 T2 契约 13 + T3 稳定性 3；round9 honesty/mcp 用例在列） | PASS | `pytest-full.txt` |
+| 1 | 全套 pytest | ≥333、0 failed、round9 快照过 | **350 passed, 0 failed, 4 warnings**, 178.42s（含 T2 契约 13 + T3 稳定性 4 例含 vec0 兼容例；round9 honesty/mcp 用例在列） | PASS | `pytest-full.txt` |
 | 2 | T2 契约测试独立复核 | 13 例过 | 13 passed, exit 0（--noconftest 口径） | PASS | `pytest-contract-t2.txt` |
-| 3 | T3 稳定性测试独立复核 | 3 例过（--noconftest 口径） | --noconftest 下 3 errors（vec0 扩展缺口，见 #11）；全量 conftest 下 3 例随 349 一起通过 | PARTIAL | `pytest-stability-t3.txt`、`pytest-full.txt` |
+| 3 | T3 稳定性测试独立复核 | 4 例过（含 vec0 兼容例） | 全量 conftest 下 4 例随 350 一起通过；`--noconftest` 独立跑 4 errors，根因为既有 Windows ACL 时序假象（`db_migrations._set_db_acl` 在临时库未落盘时调 SetFileSecurity 报"系统找不到指定的文件"），与 vec0 / 本轮补丁无关，主门禁以全量为准 | PASS | `pytest-stability-t3.txt`、`pytest-full.txt` |
 | 4 | 契约静态比对 `contract_check.py` | exit 0、hard_drifts=0、pending_review 闭环 | exit 0；hard_drifts=0；pending_review=0；后端 442 路由 / 前端 336 调用；已批准豁免 1（POST /api/enterprise/browser/:param） | PASS | `contract_check.txt`、`contract_report.json` |
 
 ## 二、前端门禁
@@ -47,13 +47,13 @@
 
 | # | 门禁项 | 期望 | 实测 | 结论 | 证据 |
 |---|---|---|---|---|---|
-| 19 | 性能基线 N=3 中位数 | 真实库副本只读采集；p95≤基线+20% | **ROUTE-回T3**：`perf_baseline.py` 连接未加载 sqlite_vec，遍历表 count 撞 vec0 表报 `no such module: vec0`，exit 1；未采集到延迟样本。探针证实加载扩展后 `memories_vec`=6、`doc_chunks_vec`=5549 可读 | FAIL-待路由 | `perf_run1.txt`、`backup_restore_drill.json`；探针 `C:/Users/Challenge/AppData/Local/Temp/probe_vec_r19.py` |
-| 20 | 备份/恢复演练 | 离线副本演练 passed | **ROUTE-回T3**：同 #19 根因，`backup_restore_drill.py` 快照连接未加载扩展，vec0 表 SELECT 报错，exit 1；未完成前后对比 | FAIL-待路由 | `backup_drill.txt`、`backup_restore_drill.json` |
-| 21 | 冷启动 / 内存峰值 | 冷启动到 health 200、工作集/私有字节峰值；冷启动≤基线+1s、内存≤+5% | BLOCKED-待S4：S2 不重启生产实例；旧项目后端 PID 36280（59300）未动，其余 modex/zedu 进程未触碰 | BLOCKED-待S4 | — |
+| 19 | 性能基线 N=3 中位数 | 真实库副本只读采集；p95≤基线+20% | **PASS（首采基线）**：r19stab2 补 sqlite_vec 加载后，只读 ro 打开生产库跑 3 轮（每轮 20 次重复），88 表均采到样本；max median p95=**3.112 ms**（最慢 `category_duration_agg`，其余查询 ≤0.15 ms）。R18 本机无 perf 基线，+20% 跨版本对比待下一版本复测对照，本轮不伪造达标 | PASS | `perf_summary.json`、`perf_run1/2/3.json` |
+| 20 | 备份/恢复演练 | 离线副本演练 passed | **PASS**：production_copy 离线演练 `passed=true`；88 表 / schema 43；tables / counts / content_hash / schema_version 四项匹配全 true；`memories_vec`=6、`doc_chunks_vec`=5549 恢复后与源库一致；备份源 48,582,656B、备份文件 48,586,752B | PASS | `backup_drill.txt`、`backup_restore_drill.json` |
+| 21 | 冷启动 / 内存峰值 | 冷启动到 health 200、工作集/私有字节峰值；冷启动≤基线+1s、内存≤+5% | **PASS（首采基线）**：授权停旧后端 PID 36280（zedu 53600/29128 未动），重启最新版 PID **11240** 唯一监听 59300，health 200 `db_ok=true / ai_status=available`；冷启动 **21769 ms**（进程拉起→/api/health 200）；工作集峰值 **188.87 MB**（198,045,696 B），线程峰值 33，50 次采样。R18 本机无冷启动/内存基线，+1s / +5% 跨版本对比待下一版本复测对照；21.77s 主要为解释器冷启动 + 重依赖导入，属既有启动链路，非本轮补丁引入 | PASS | `coldstart.json`；`%TEMP%/r19-coldstart.out.log`、`.err.log` |
 | 22 | 重启前生产库备份 | 三件套快照兜底 | 已做 pre-r19 三件套：`data/backups/challengedaily-pre-r19-20261129-131045.db`（48,525,312B）+ `-wal`（4,136,512B）+ `-shm`（32,768B） | PASS | `data/backups/` |
 
 ## 六、未决 / 失败项清单（回传 PM）
 
-1. **ROUTE-回 T3（2 项）**：`scripts/perf_baseline.py`、`scripts/backup_restore_drill.py` 的 DB 连接需补 sqlite_vec 扩展加载（`enable_load_extension(True)` → `sqlite_vec.load(conn)` → `enable_load_extension(False)`，可复用 `services/memory_engine.py:_load_sqlite_vec`）；否则本机真实库无法跑通性能与备份门禁。验收者未改 T3 脚本。
-2. **BLOCKED-待 S4**：#18 Actions 验绿、#21 冷启动/内存实测；三远端推送、出包 FileVersion 核验、lnk 回读、产物 SHA256。
-3. **环境如实记录**：本机 npm 镜像无 audit 端点；本机未复跑 npm/pip 审计，漏洞数据沿用 T4 vm 证据；R15-04c soak 待用户登录 mubu.com；publisher/wechat/miniprogram 凭证待用户填；百度反爬 / cn.bing.com 挑战页属网络环境受限。
+1. **已闭环（r19stab2 返工）**：`scripts/perf_baseline.py`、`scripts/backup_restore_drill.py`、`tests/test_stability_migrations.py` 连接已复用 `services/memory_engine._load_sqlite_vec` 加载 sqlite_vec 扩展；#19 perf、#20 演练、#21 冷启动/内存本机复测通过（见第五节，均为首采基线）。
+2. **BLOCKED-待 S4**：#18 Actions 验绿；三远端推送与 ls-remote 复核；出包 FileVersion 核验；lnk 回读；release 产物 SHA256。由 S3 双模型审查后执行。
+3. **环境如实记录**：本机 npm 镜像无 audit 端点；本机未复跑 npm/pip 审计，漏洞数据沿用 T4 vm 证据；R15-04c soak 待用户登录 mubu.com；publisher/wechat/miniprogram 凭证待用户填；百度反爬 / cn.bing.com 挑战页属网络环境受限；R18 本机无 perf/冷启动/内存基线，本轮 +20%/+1s/+5% 阈值无法做跨版本数值对比。

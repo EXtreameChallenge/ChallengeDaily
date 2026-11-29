@@ -261,7 +261,7 @@ npm test
 🗄️ SQLite WAL（生产库 78 表 / 源码 62 条建表语句）  ·  🖼️ GLM-4V-Flash  ·  🔐 Windows DPAPI
 ```
 
-✅ 当前版本 **v3.11.1**（版本真源：`client/package.json`）。最近一轮 R18（联网搜索 / 深度思考 / PDF 压缩 / relay 动作 / 企业域 / CV 收口）已关账，pytest 门禁 333 passed；轮次账本、遗留项与实测证据见 `docs/memory/03-轮次日志.md` 末尾，当前待办见 `docs/memory/02-任务板.md`。
+✅ 当前版本 **v3.11.3**（版本真源：`client/package.json`）。R19 成熟化五补丁落地并经返工收口（sqlite_vec 扩展加载修复 + 本机 perf/演练/冷启动/内存复测），pytest 门禁 350 passed / 0 failed；轮次账本、遗留项与实测证据见 `docs/memory/03-轮次日志.md` 末尾，当前待办见 `docs/memory/02-任务板.md`。
 
 ---
 

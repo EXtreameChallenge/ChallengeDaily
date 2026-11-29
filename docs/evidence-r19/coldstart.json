@@ -1,0 +1,14 @@
+{
+  "measured_at": "2026-11-29 13:32:23",
+  "new_pid": 11240,
+  "health_ok": true,
+  "coldstart_ms": 21769,
+  "peak_working_set_bytes": 198045696,
+  "peak_working_set_mb": 188.87,
+  "peak_threads": 33,
+  "memory_samples": 50,
+  "health_body": "{\"ai_circuit_breaker\":{\"consecutive_failures\":0,\"cooldown_remaining_sec\":0,\"state\":\"closed\"},\"ai_status\":\"available\",\"db_ok\":true,\"disk_free_gb\":49.98,\"message\":\"ChallengeDaily\\u6b63\\u5728\\u8fd0\\u884c\",\"status\":\"ok\"}\n",
+  "data_dir": "C:\\Users\\Challenge\\AppData\\Roaming\\challenge-daily\\backend-data",
+  "stdout_log": "C:\\Users\\CHALLE~1\\AppData\\Local\\Temp\\r19-coldstart.out.log",
+  "stderr_log": "C:\\Users\\CHALLE~1\\AppData\\Local\\Temp\\r19-coldstart.err.log"
+}
