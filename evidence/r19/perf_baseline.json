@@ -1,0 +1,150 @@
+{
+  "collected_at": "2026-11-29 11:53:23",
+  "environment": {
+    "python": "3.12.11",
+    "platform": "Linux-6.6.95.bck.4-rc5-amd64-x86_64-with-glibc2.35",
+    "machine": "x86_64",
+    "sqlite_version": "3.49.1",
+    "cpu_count": 2,
+    "db_path": "/tmp/cd_r19_perf_8d1xl4y_/challengedaily.db"
+  },
+  "process": {
+    "available": true,
+    "rss_bytes": 12435456,
+    "num_threads": 1,
+    "cpu_percent": 0.0
+  },
+  "windows_only_metrics": {
+    "status": "skipped_on_linux",
+    "note": "冷启动耗时（进程拉起→主循环就绪）、工作集峰值/私有内存峰值、句柄数等 Windows 专属指标，由验收队在本机 Windows 复测；Linux 下不臆造数值。",
+    "to_measure_on_windows": [
+      "进程冷启动到 /api/health 返回 200 的耗时（ms）",
+      "稳定运行后工作集（Working Set）与私有字节（Private Bytes）",
+      "句柄数 / 线程数峰值"
+    ]
+  },
+  "db_exists": true,
+  "db_files": {
+    "challengedaily.db": 532480,
+    "challengedaily.db-wal": 0,
+    "challengedaily.db-shm": 32768,
+    "total_bytes": 565248
+  },
+  "table_count": 56,
+  "table_row_counts": {
+    "achievement_seasons": 0,
+    "achievements": 0,
+    "activities": 0,
+    "ai_retry_queue": 0,
+    "app_category_rules": 0,
+    "app_usage": 0,
+    "audit_log": 0,
+    "break_sessions": 0,
+    "chat_history": 0,
+    "chat_message_meta": 0,
+    "clipboard_history": 0,
+    "countdowns": 0,
+    "daily_plans": 0,
+    "daily_profiles": 0,
+    "daily_reflections": 0,
+    "diaries": 0,
+    "doc_chunks": 0,
+    "doc_chunks_fts": 0,
+    "doc_chunks_fts_config": 1,
+    "doc_chunks_fts_data": 2,
+    "doc_chunks_fts_docsize": 0,
+    "doc_chunks_fts_idx": 0,
+    "enterprise_config": 0,
+    "goals": 0,
+    "growth_log": 0,
+    "growth_profile": 0,
+    "habit_logs": 0,
+    "habits": 0,
+    "ingest_jobs": 0,
+    "keyboard_stats_daily": 0,
+    "life_quests": 0,
+    "memories": 0,
+    "notification_history": 0,
+    "plan_meta": 0,
+    "pomodoro_sessions": 0,
+    "productivity_scores": 0,
+    "profile_analysis_cache": 0,
+    "quest_stages": 0,
+    "reports": 0,
+    "reports_fts": 0,
+    "reports_fts_config": 1,
+    "reports_fts_data": 2,
+    "reports_fts_docsize": 0,
+    "reports_fts_idx": 0,
+    "schema_version": 1,
+    "search_suggestions": 0,
+    "season_achievements": 0,
+    "settings": 0,
+    "sqlite_sequence": 1,
+    "student_submissions": 0,
+    "survey_responses": 0,
+    "surveys": 0,
+    "todos": 0,
+    "user_corrections": 0,
+    "user_preferences": 0,
+    "user_profile": 0
+  },
+  "query_latency_ms": {
+    "activity_latest_ts": {
+      "rounds": 20,
+      "min_ms": 0.0028,
+      "p50_ms": 0.0031,
+      "avg_ms": 0.0056,
+      "p95_ms": 0.051,
+      "max_ms": 0.051
+    },
+    "activity_count_all": {
+      "rounds": 20,
+      "min_ms": 0.0026,
+      "p50_ms": 0.0029,
+      "avg_ms": 0.0033,
+      "p95_ms": 0.0106,
+      "max_ms": 0.0106
+    },
+    "activity_count_today": {
+      "rounds": 20,
+      "min_ms": 0.0034,
+      "p50_ms": 0.0037,
+      "avg_ms": 0.0062,
+      "p95_ms": 0.0512,
+      "max_ms": 0.0512
+    },
+    "category_duration_agg": {
+      "rounds": 20,
+      "min_ms": 0.0029,
+      "p50_ms": 0.0033,
+      "avg_ms": 0.0054,
+      "p95_ms": 0.0401,
+      "max_ms": 0.0401
+    },
+    "recent_20_activities": {
+      "rounds": 20,
+      "min_ms": 0.0028,
+      "p50_ms": 0.0031,
+      "avg_ms": 0.0041,
+      "p95_ms": 0.0228,
+      "max_ms": 0.0228
+    },
+    "habits_count": {
+      "rounds": 20,
+      "min_ms": 0.0027,
+      "p50_ms": 0.0028,
+      "avg_ms": 0.0033,
+      "p95_ms": 0.0105,
+      "max_ms": 0.0105
+    },
+    "chat_history_count": {
+      "rounds": 20,
+      "min_ms": 0.0026,
+      "p50_ms": 0.0028,
+      "avg_ms": 0.0036,
+      "p95_ms": 0.0122,
+      "max_ms": 0.0122
+    }
+  }
+}

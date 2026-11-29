@@ -3,6 +3,7 @@ ChallengeDaily Windows 版 — 入口：调度器 + HTTP 服务
 企业级：单实例保护、日志轮转、graceful shutdown
 """
 import atexit
+import errno
 import hashlib
 import logging
 import logging.handlers
@@ -34,32 +35,35 @@ def _acquire_singleton():
     """确保只有一个实例运行。若已有实例或端口被占，直接退出。"""
     global _singleton_mutex
 
-    # 1) 命名互斥体：跨进程可靠互斥
-    try:
-        import ctypes
-        from ctypes import wintypes
+    # 1) 命名互斥体：跨进程可靠互斥（仅 Windows；非 Windows 跳过，靠端口预占兜底）
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
 
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        CreateMutexW = kernel32.CreateMutexW
-        CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
-        CreateMutexW.restype = wintypes.HANDLE
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            CreateMutexW = kernel32.CreateMutexW
+            CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+            CreateMutexW.restype = wintypes.HANDLE
 
-        # 基于数据目录生成唯一互斥体名，避免不同安装/副本互相影响
-        # 注意：必须使用确定性哈希（如 SHA256），Python 内置 hash() 会随进程随机化。
-        data_dir_hash = hashlib.sha256(str(DATA_DIR.resolve()).encode("utf-8")).hexdigest()[:16]
-        mutex_name = f"ChallengeDaily_SingleInstance_{data_dir_hash}"
+            # 基于数据目录生成唯一互斥体名，避免不同安装/副本互相影响
+            # 注意：必须使用确定性哈希（如 SHA256），Python 内置 hash() 会随进程随机化。
+            data_dir_hash = hashlib.sha256(str(DATA_DIR.resolve()).encode("utf-8")).hexdigest()[:16]
+            mutex_name = f"ChallengeDaily_SingleInstance_{data_dir_hash}"
 
-        _singleton_mutex = CreateMutexW(None, False, mutex_name)
-        err = ctypes.get_last_error()
-        if not _singleton_mutex:
-            print(f"无法创建单实例互斥体: {err}")
+            _singleton_mutex = CreateMutexW(None, False, mutex_name)
+            err = ctypes.get_last_error()
+            if not _singleton_mutex:
+                print(f"无法创建单实例互斥体: {err}")
+                sys.exit(1)
+            if err == 183:  # ERROR_ALREADY_EXISTS
+                print("ChallengeDaily 已在运行中，不可重复启动。")
+                sys.exit(1)
+        except SystemExit:
+            raise
+        except Exception as e:
+            print(f"单实例保护初始化失败: {e}")
             sys.exit(1)
-        if err == 183:  # ERROR_ALREADY_EXISTS
-            print("ChallengeDaily 已在运行中，不可重复启动。")
-            sys.exit(1)
-    except Exception as e:
-        print(f"单实例保护初始化失败: {e}")
-        sys.exit(1)
 
     # 2) 端口预占：进一步防止旧实例未释放端口导致的冲突
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -67,9 +71,15 @@ def _acquire_singleton():
     try:
         sock.bind(("127.0.0.1", HTTP_PORT))
         sock.close()
-    except OSError:
+    except OSError as e:
         sock.close()
-        print(f"端口 {HTTP_PORT} 已被占用，可能是 ChallengeDaily 正在运行。")
+        if e.errno == errno.EADDRINUSE:
+            print(
+                f"端口 {HTTP_PORT} 已被占用（{e.strerror or e}）：可能是 ChallengeDaily 已在运行；"
+                "若确认无其他实例，请更换 PORT 后重试。"
+            )
+        else:
+            print(f"端口 {HTTP_PORT} 绑定失败（errno={e.errno}: {e.strerror or e}），启动中止。")
         sys.exit(1)
 
 
@@ -212,8 +222,13 @@ def main():
 ╚═══════════════════════════════════════╝
     """)
 
-    # 1. 初始化数据库
-    init_db()
+    # 1. 初始化数据库（失败属于启动级故障：如实报错并退出，不裸抛堆栈继续空转）
+    try:
+        init_db()
+    except Exception as e:
+        logger.error(f"数据库初始化失败，启动中止: {type(e).__name__}: {e}", exc_info=True)
+        print(f"启动失败：数据库初始化失败（{type(e).__name__}: {e}），请检查数据目录权限后重试。")
+        sys.exit(1)
     logger.info("数据库初始化完成")
 
     # 1.5 初始化幕布同步表
@@ -252,9 +267,25 @@ def main():
     logger.info(f"数据保留: {RETENTION_DAYS} 天")
     logger.info(f"日志目录: {_log_dir}")
 
-    # 3. 在后台线程中启动 HTTP API
-    api_thread = threading.Thread(target=start_server, daemon=True)
+    # 3. 在后台线程中启动 HTTP API；记录线程内异常，短暂等待后确认 API 保持运行
+    api_error: dict = {}
+
+    def _api_worker() -> None:
+        try:
+            start_server()
+        except Exception as e:
+            api_error["error"] = f"{type(e).__name__}: {e}"
+            logger.error(f"HTTP API 线程启动失败: {e}", exc_info=True)
+
+    api_thread = threading.Thread(target=_api_worker, daemon=True, name="api-server")
     api_thread.start()
+    # 尽早暴露端口占用/初始化失败，避免主循环在 API 不可用时空转
+    time.sleep(1.5)
+    if not api_thread.is_alive():
+        reason = api_error.get("error", "线程已退出，未给出原因")
+        logger.error(f"HTTP API 未保持运行: {reason}")
+        print(f"启动失败：HTTP API 未运行（{reason}）。")
+        sys.exit(1)
     logger.info(f"HTTP API 已启动: http://127.0.0.1:{HTTP_PORT}")
 
     # 4. 启动采集器
