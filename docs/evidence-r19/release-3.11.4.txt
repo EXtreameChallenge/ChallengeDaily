@@ -1,0 +1,49 @@
+# R19-S4 发布实证（v3.11.4）
+
+> 采集时间：2026-11-29（CHALLENGESTUDIO 本机）
+> 版本真源：`client/package.json` = 3.11.4；本地/三远端 HEAD = `0cac2e5203e53749be7372f740afa052048a3557`
+
+## 1. CI 验绿
+
+- Actions run：`46286423922`（branch=main，event=push，head_sha=0cac2e5）
+- 总结论：`completed / success`
+- 作业明细：
+  - Frontend lint + tsc + build — success
+  - Backend pytest — success
+  - API contract sync — success
+  - Secret scan (server-side) — success
+- 前一轮 `46284735381`（fbd06e7）failure 已由本轮三处修复闭环：前端模板入库、opencv-python 上限 <5.0、mcp 子进程 UTF-8 解码；secret-scan 两条已甄别误报纳入豁免（Python 测试夹具 / markdown 留档）。
+
+## 2. 三远端推送与哈希复核（ls-remote）
+
+| 远端 | main HEAD |
+|---|---|
+| origin (github) | 0cac2e5203e53749be7372f740afa052048a3557 |
+| gitee | 0cac2e5203e53749be7372f740afa052048a3557 |
+| gitcode | 0cac2e5203e53749be7372f740afa052048a3557 |
+| 本地 | 0cac2e5203e53749be7372f740afa052048a3557 |
+
+3/3 同哈希，无 workflow scope 拒绝记录。
+
+## 3. 全量启动最新版（单实例）
+
+- 启动前：59300 / 5173 无本项目监听；无残留 electron 实例。
+- 新实例 PID **24948**，后端端口 59300，唯一监听。
+- `GET /api/health` → **200**，body：
+  `{"status":"ok","db_ok":true,"ai_status":"available","disk_free_gb":49.14,"ai_circuit_breaker":{"state":"closed","consecutive_failures":0,"cooldown_remaining_sec":0}}`
+
+## 4. 出包产物（重跑 `npm run build`，vite 3161 modules，electron-builder 24.13.3）
+
+| 产物 | 大小（B） | SHA256 |
+|---|---|---|
+| ChallengeDaily-3.11.4-Setup.exe | 89,251,688 | 997A6AAED6EDE17AC9DA174B4627AC107F46179F6D9E1DA3E91918660F172962 |
+| ChallengeDaily-3.11.4-Portable.exe | 88,981,580 | D2D75B52B9DB283A3D20682F4461238AE71FD85F7B4C7947F4D7ACEAFD503DC6 |
+
+- `win-unpacked\ChallengeDaily.exe`：**FileVersion=3.11.4**，ProductVersion=3.11.4.0。
+
+## 5. 快捷方式回读（TargetExists）
+
+| 快捷方式 | 目标 | TargetExists |
+|---|---|---|
+| C:\Users\Challenge\Desktop\ChallengeDaily.lnk | `...\client\dist-electron-tmp6\win-unpacked\ChallengeDaily.exe` | True |
+| C:\Users\Challenge\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\ChallengeDaily.lnk | `...\client\dist-electron-tmp6\win-unpacked\ChallengeDaily.exe` | True |
