@@ -54,18 +54,9 @@ console.error = (...args) => _writeLog('ERR', args)
 console.log('[Main] main.cjs loaded, log file:', mainLogFile)
 
 // ─── 日志脱敏（Electron 侧防线）──────────────────────────────────────
-// 后端 stdout/stderr 与主进程日志落盘前，对疑似凭据片段做掩码处理。
-// 覆盖：Authorization/Bearer、敏感 key=value / key:value、Cookie 头。
-// 说明：后端 Python 侧另有 routes/deps.py 的 SensitiveDataFilter，本函数为进程内第二道防线。
-function _redactSecrets(text) {
-  if (!text) return text
-  let out = String(text)
-  // Authorization: Bearer <token>
-  out = out.replace(/(authorization\s*[:=]\s*)Bearer\s+[A-Za-z0-9._~/-]+/gi, '$1Bearer ***REDACTED***')
-  // 敏感键值对：api_key / token / secret / password / cookie 等
-  out = out.replace(/\b(api[_-]?key|apikey|secret|token|password|passwd|auth_token|cookie)\s*([:=])\s*[^\s&;"']+/gi, '$1$2***REDACTED***')
-  return out
-}
+// 纯函数实现见 ./security/redact.cjs（可独立 jest 单测）；后端 Python 侧另有
+// routes/deps.py 的 SensitiveDataFilter，本函数为进程内第二道防线。
+const { redactSecrets: _redactSecrets } = require('./security/redact.cjs')
 
 // 保持全局引用，防止垃圾回收
 let mainWindow = null
@@ -484,6 +475,32 @@ function applyCSPToSession(targetSession) {
   }
 }
 
+// ─── 导航 / 开窗守卫 ─────────────────────────────────────
+// 本地资源判定：开发态 localhost:5173；打包态 file:// 本应用资源。
+function _isLocalAppUrl(url) {
+  if (!url) return false
+  if (url.startsWith('file://')) return true
+  if (isDev && url.startsWith('http://localhost:5173')) return true
+  return false
+}
+
+// 为窗口注册站内导航限制 + 内部开窗拒绝（外链交系统浏览器）。
+// allowRemoteOrigins：需加载远程站点的窗口（如幕布）传入允许的 origin 前缀；
+// 普通第一方子窗不传，仅允许本地资源导航。
+function attachNavigationGuard(win, allowRemoteOrigins) {
+  if (!win || win.isDestroyed()) return
+  const allowed = allowRemoteOrigins || []
+  win.webContents.on('will-navigate', (e, url) => {
+    const local = _isLocalAppUrl(url)
+    const remoteOk = allowed.some((o) => url.startsWith(o))
+    if (!local && !remoteOk) e.preventDefault()
+  })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+}
+
 // ─── 主窗口 ──────────────────────────────────────
 function createMainWindow() {
   mainWindow = new BrowserWindow({
@@ -595,18 +612,8 @@ function createMainWindow() {
     console.error('[Main] did-fail-load:', errorCode, errorDescription, validatedURL)
   })
 
-  // 限制导航：仅允许本地开发服务器或 file:// 资源
-  mainWindow.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('http://localhost:5173') && !url.startsWith('file://')) {
-      e.preventDefault()
-    }
-  })
-
-  // 新窗口一律转交系统浏览器打开，禁止 Electron 内部创建新窗口
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
-    return { action: 'deny' }
-  })
+  // 限制导航 + 拒绝内部开窗（外链交系统浏览器），与子窗共用同一守卫
+  attachNavigationGuard(mainWindow)
 
   mainWindow.on('close', (e) => {
     e.preventDefault()
@@ -647,6 +654,8 @@ function createPetWindow() {
 
   // P20-1: 为宠物窗口应用基础 CSP（与主窗口策略一致，避免子窗口裸奔）
   applyCSPToSession(petWindow.webContents.session)
+  // 站内导航限制 + 拒绝内部开窗
+  attachNavigationGuard(petWindow)
 
   if (isDev) {
     petWindow.loadURL('http://localhost:5173/pet.html')
@@ -712,6 +721,7 @@ function createTodoFloatingWindow() {
   todoFloatingWindow.setFocusable(false)
   todoFloatingWindow.setBackgroundColor('#00000000')
   applyCSPToSession(todoFloatingWindow.webContents.session)
+  attachNavigationGuard(todoFloatingWindow)
   if (isDev) {
     todoFloatingWindow.loadURL('http://localhost:5173/todo-floating.html')
   } else {
@@ -768,6 +778,7 @@ function createPomodoroWidget() {
 
   // P20-1: 为番茄钟悬浮窗应用基础 CSP
   applyCSPToSession(pomodoroWidget.webContents.session)
+  attachNavigationGuard(pomodoroWidget)
 
   if (isDev) {
     pomodoroWidget.loadURL('http://localhost:5173/pomodoro-widget.html')
@@ -850,41 +861,16 @@ function quitApp() {
 }
 
 // ─── IPC 通信 ────────────────────────────────────
-// IPC sender 校验：仅允许主窗口来源调用敏感通道
-// 安全设计：多层校验，优先 webContents 引用比较，兜底用路径前缀比较（非 origin）
-// 注意：file:// 协议下所有页面 origin 都是 "file://"，不能用 origin 比较防外部页面
+// IPC sender 校验：敏感通道仅允许主窗口来源。
+// 收口口径：按 webContents 引用 / ID 白名单比对；不做 file:// 路径前缀兜底
+// （宠物/待办/番茄/幕布子窗加载同一 dist，前缀比对会误放行所有第一方窗）。
+// 校验失败默认拒绝。
 const isFromMainWindow = (sender) => {
   try {
-    // 第一层：webContents 引用比较（最严格，主路径）
-    if (mainWindow && sender === mainWindow.webContents) {
-      return true
-    }
-    // 第二层：webContents ID 比较（防止引用未更新）
-    if (mainWindow && sender.id === mainWindow.webContents.id) {
-      return true
-    }
-    // 第三层：兜底用 URL 路径前缀比较（非 origin 比较）
-    // file:// 协议下 origin 不可靠（所有 file:// 页面 origin 都是 "file://"）
-    const senderUrl = sender.getURL()
-    if (!senderUrl) return false
-    if (senderUrl.startsWith('file://')) {
-      // 生产模式：仅允许本应用 dist 目录下的 file:// 资源
-      // __dirname = client/electron，dist 在 client/dist
-      const appDistPath = path.join(__dirname, '..', 'dist').replace(/\\/g, '/')
-      // 规范化为 file:///D:/path 形式
-      const appDistUrl = `file:///${appDistPath.replace(/^\//, '')}`
-      return senderUrl.startsWith(appDistUrl)
-    }
-    // 开发模式：仅允许 localhost:5173
-    if (isDev) {
-      try {
-        const origin = new URL(senderUrl).origin
-        return origin === 'http://localhost:5173'
-      } catch (_) {
-        return false
-      }
-    }
-    return false // 生产模式非 file:// 一律拒绝
+    if (!mainWindow || mainWindow.isDestroyed() || !sender) return false
+    if (sender === mainWindow.webContents) return true
+    if (sender.id === mainWindow.webContents.id) return true
+    return false
   } catch (_) {
     return false // 校验失败时默认拒绝，防止未授权渲染进程调用敏感通道
   }

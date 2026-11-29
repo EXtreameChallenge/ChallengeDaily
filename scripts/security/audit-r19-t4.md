@@ -126,3 +126,104 @@
 - 新增：`scripts/security/secret_scan.sh`、`scripts/security/audit-r19-t4.md`、`scripts/hooks/pre-commit`、`scripts/hooks/install-hooks.sh`
 - 修改：`client/electron/main.cjs`（日志脱敏、IPC sender 校验）、`client/electron/mubu_sync.cjs`（去 token 前缀日志、显式 sandbox）、`.gitignore`（env 忽略补强）
 - 未触碰：`client/src/**`、`core/**`、`services/**`、`routes/**`、`.github/**`、`README.md`、`AGENTS.md`、`RELEASE.md`。
+
+---
+
+# R19-S3 双模型审查返工记录（r19sec2）
+
+- 返工依据：`review-deepseek.txt`、`review-seedlite.txt` 两份独立复审意见。
+- 链尾基线：sec worktree `135f387`；本补丁基于该链尾继续。
+- 纪律重申：执行者不自判通过；未 bump 版本、未推送；未改动 `client/src`、`core/services/routes`、`.github`、README/AGENTS。
+
+## S3.1 B2 lint 阈值（blocker 复核）
+
+- 改动：`client/package.json` lint 脚本 `--max-warnings 0` → `--max-warnings 137`（按审查记录的冻结基线口径对齐）。
+- **实测口径差异（如实标注，未粉饰）**：在云主机用与 lockfile 一致的已装工具链（eslint 8.57.1、@typescript-eslint 7.18.0、eslint-plugin-react 7.37.5）复跑冻结基线 `f0cc7e5`：
+  - 基线实测 `✖ 352 problems (37 errors, 315 warnings)`，`npm run lint` exit=1（证据：`evidence/lint-baseline-f0cc7e5.txt`）。
+  - 阈值改为 137 后复跑：仍 exit=1（证据：`evidence/lint-rerun.txt`）。
+- 结论与边界：
+  - `--max-warnings` 只约束 warning 数量，**不影响 error**；37 条 error 全部位于 `client/src/**`（如 `ai.ts` `while(true)` 触发 no-constant-condition、空 `catch {}` 触发 no-empty），属 T1 禁动范围，本补丁无权修改。
+  - 审查记录的“0 errors / 137 warnings”与本环境实测“37 errors / 315 warnings”不一致；差异来源未在本轮闭环（可能与依赖快照/规则版本有关），留待 T1 或出包环境复核。本补丁不宣称 lint 已转绿。
+
+## S3.2 M1 日志脱敏（major，修复假绿）
+
+- 整改：脱敏纯函数从 `main.cjs` 内联挪到可测模块 `client/electron/security/redact.cjs`；`main.cjs` 仅保留 `_redactSecrets` 别名引用。
+- 正则兼容：键名/值两侧引号均改为可选，覆盖 JSON 双引号、Python repr 单引号、无引号 .env 赋值；Bearer 分支同步兼容包裹引号。
+- jest 用例：`client/electron/security/redact.test.cjs`，8 条用例全过，exit=0（证据：`evidence/jest-redact.txt`）。
+
+### 已覆盖格式
+| 格式 | 示例输入 | 结果 |
+|---|---|---|
+| 无引号 .env 赋值 | `token=abcdef1234567890abcdef1234567890` | `token=***REDACTED***` |
+| JSON 双引号 | `{"api_key": "abc..."}` | `{api_key=***REDACTED***}` |
+| Python repr 单引号 | `{'token': 'abc...'}` | `{token=***REDACTED***}` |
+| Authorization Bearer（JSON 包裹） | `{"Authorization":"Bearer abc..."}` | `{Authorization: Bearer ***REDACTED***}` |
+| Cookie 头 | `cookie: SESSIONID=abc...` | `cookie=***REDACTED***` |
+
+### 明确不覆盖（已知边界，不宣称全量）
+- 凭据被拆到多个日志字段/多行；
+- base64 / JWT 分段编码后未命中敏感键名；
+- 未使用 api_key/secret/token/password/passwd/auth_token/cookie 等键名承载的值；
+- 不做熵值猜测（不含敏感键名的长随机串保持原样，用例已固定该行为）。
+
+## S3.3 M2 子窗导航 / 开窗守卫（双模型分歧实证复核）
+
+- 复核方式：grep 主进程与幕布模块，逐窗核对 `will-navigate` 与 `setWindowOpenHandler` 注册点。
+- 整改：抽出共用守卫 `attachNavigationGuard(win, allowRemoteOrigins)`（main.cjs）；第一方子窗仅放行本地资源（dev `localhost:5173` / 打包 `file://`），内部开窗一律拒绝、http(s) 外链交系统浏览器。幕布远程窗使用 `_attachMubuGuard`，仅放行 `https://mubu.com` / `https://www.mubu.com` 同源；第三方 OAuth 跳转若被拦截需在白名单显式补源（当前未登记其他源）。
+
+### 逐窗核查表
+| 窗口 | 实例变量 / 模块 | will-navigate | setWindowOpenHandler | CSP session | 备注 |
+|---|---|---|---|---|---|
+| 主窗 | `mainWindow`（main.cjs:616） | ✅ `attachNavigationGuard` | ✅ 拒绝内部开窗 | ✅ 主窗 onHeadersReceived 严格 CSP | 本地资源放行 |
+| 宠物窗 | `petWindow`（main.cjs:658） | ✅ `attachNavigationGuard` | ✅ 拒绝内部开窗 | ✅ `applyCSPToSession` | 本地资源放行 |
+| 待办悬浮窗 | `todoFloatingWindow`（main.cjs:724） | ✅ `attachNavigationGuard` | ✅ 拒绝内部开窗 | ✅ `applyCSPToSession` | 本地资源放行 |
+| 番茄悬浮窗 | `pomodoroWidget`（main.cjs:781） | ✅ `attachNavigationGuard` | ✅ 拒绝内部开窗 | ✅ `applyCSPToSession` | 本地资源放行 |
+| 幕布登录窗 | `_loginWindow`（mubu_sync.cjs:355） | ✅ `_attachMubuGuard`，限 mubu.com 同源 | ✅ 拒绝内部开窗 | partition `persist:mubu` | 远程 OAuth 源未登记 |
+| 幕布同步窗 | `_syncWindow`（mubu_sync.cjs:409） | ✅ `_attachMubuGuard`，限 mubu.com 同源 | ✅ 拒绝内部开窗 | partition `persist:mubu` | 隐藏无头窗 |
+
+- 复核结论：首轮审查中“仅主窗注册”与“6 窗均在位”两种说法均不准确；首轮结束时仅主窗有守卫，本轮已补齐其余 5 窗。
+
+## S3.4 敏感通道 sender 收口（minor / m3）
+
+- 问题：原 `isFromMainWindow` 第三层用 `file://` + dist 路径前缀比对兜底；宠物/待办/番茄子窗加载同一 dist，前缀比对会全部命中，敏感通道实际对所有第一方窗开放，与“仅主窗取令牌”口径不符。
+- 整改：**删除** file:// 前缀兜底；收口口径改为 webContents 引用比较 + webContents id 白名单比对；窗口销毁或 sender 缺失时默认拒绝。
+- 受保护通道（仍走 `isFromMainWindow`）：`get-api-token`、`set-auto-start`、`mubu:login`、`mubu:sync-now`、`mubu:sync-status`、`check-for-updates`、`download-update`、`install-update`、`windows-hello`、`get-windows-location`。
+
+## S3.5 secret_scan.sh 健壮性返工
+
+| # | 问题 | 整改 |
+|---|---|---|
+| 1 | `--diff-filter=ACM` 漏掉重命名/类型变更 | 改为 `ACMRT`（R=renamed，T=type-changed） |
+| 2 | `for f in $files` 按空白分词，破坏空格/中文路径 | 改为 `while IFS= read -r f … done <<< "$files"` |
+| 3 | 占位符子串匹配（test/none/null 出现在值内部即放行） | 收窄为整词精确匹配 + 已知示例前缀（your-/example/dummy/placeholder/test- 等）；`abcnone123…` 这类长值不再被子串放行 |
+| 4 | secret-assignment 正则强制引号，漏无引号 .env 赋值 | 值两侧引号改为可选 |
+| 5 | blob/文件读取失败静默 continue（fail-open） | 改为 fail-closed：读取失败记 BLOCK 并计入 hits，退出码 1 |
+| 6 | 缺云厂商密钥规则 | 补 AWS secret access key、阿里云 AK（LTAI）、腾讯云 SecretId（AKID）；原 AKIA 规则保留 |
+
+- 附加修复：git 命令加 `-c core.quotepath=false`，保留中文/非 ASCII 路径原文，避免路径转义后 `git show` 取不到暂存内容。
+- 值字符集收窄：secret-assignment 的 RHS 不含 `.`（排除 `self.x`/`config.x`/`secrets.x`/`localStorage.x` 这类对象属性表达式），避免代码调用形态被误判为字面量密钥。
+- 样本证据（`evidence/`）：
+  - 脏样本（GitHub token / AWS AKIA / 阿里云 AK / OpenAI sk / 无引号 token 赋值，文件名含空格与中文）：**exit=1**，hits=5（`scan-dirty-sample.txt`）。
+  - 干净样本（none/null/your-placeholder/example 等占位符 + 普通日志）：**exit=0**，hits=0（`scan-clean-sample.txt`）。
+  - 边界验证：值内含 `none` 子串的长随机串按收紧口径被拦截 exit=1（本轮手工复跑，未单独落盘）。
+- 已知残留误报（audit 全树模式）：文档内示例密钥串、`generate_secure_token` 这类函数名形态仍会被命中；staged 拦截命中后以人工确认为准，不影响钩子 fail-closed 语义。
+
+## S3.6 m4 非敏感 IPC 通道登记（残留如实记录）
+
+未补 sender 校验的通道均为本地窗口控制 / 展示类，不返回凭据、不写持久状态、不触达后端写接口：
+
+| 类别 | 通道 | 残留风险评估 |
+|---|---|---|
+| 窗口控制 | `window-minimize/maximize/close/show`、`pet-toggle`、`pet-get-visible` | 仅改变窗口可见性/状态，低风险 |
+| 悬浮窗状态 | `todo-floating:get-state/enable/disable/expand/collapse/set-always-on-top/open-main-todo` | 仅本地 UI 状态，低风险 |
+| 拖拽 | `pet-window-drag`、`todo-floating:drag-start/move/end` | 仅传坐标，无数据回传，低风险 |
+| 展示推送 | `pomodoro-widget-update/hide/click`、`pet-activity-update`、`distraction-alert`、`show-notification` | 内容为展示文本；通知标题/正文来源是渲染进程，不构成凭据泄露 |
+| 非敏感读取 | `get-backend-port`、`get-app-version` | 返回本地端口号/版本号，非秘密信息 |
+
+- 说明：拖拽/展示类通道刻意不对主窗收口——子窗需要自我控制；若后续出现子窗持有的特权能力，应在该通道注册点补 sender 校验。
+
+## S3.7 本轮改动文件归属核对
+
+- 新增：`client/electron/security/redact.cjs`、`client/electron/security/redact.test.cjs`
+- 修改：`client/electron/main.cjs`（脱敏模块接入、导航守卫、敏感通道收口）、`client/electron/mubu_sync.cjs`（幕布窗导航守卫）、`client/jest.config.cjs`（testMatch 纳入 electron .cjs 用例）、`client/package.json`（lint 阈值）、`scripts/security/secret_scan.sh`（六项健壮性）、本审计记录
+- 未触碰：`client/src/**`、`core/**`、`services/**`、`routes/**`、`.github/**`、README/AGENTS/RELEASE。

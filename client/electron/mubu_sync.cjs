@@ -13,7 +13,7 @@
  *   - 渐进式拉取：先拉列表（轻量），再按需拉正文（重量）
  *   - 错误恢复：cookie 失效时通过事件总线通知前端弹登录窗口
  */
-const { BrowserWindow, session, app } = require('electron')
+const { BrowserWindow, session, app, shell } = require('electron')
 const path = require('path')
 const http = require('http')
 
@@ -22,6 +22,21 @@ const MUBU_LIST_URL = 'https://mubu.com/list'
 const MUBU_LOGIN_URL = 'https://mubu.com/login'
 const PARTITION = 'persist:mubu'
 const SYNC_INTERVAL_MS = 30 * 60 * 1000  // 30 分钟同步一次（全量同步耗时更长）
+
+// 幕布窗口导航白名单：仅放行 mubu.com 同源；第三方 OAuth 跳转若被拦截需在此显式补源。
+const MUBU_ALLOWED_ORIGINS = ['https://mubu.com', 'https://www.mubu.com']
+
+function _attachMubuGuard(win) {
+  if (!win || win.isDestroyed()) return
+  win.webContents.on('will-navigate', (e, url) => {
+    const ok = MUBU_ALLOWED_ORIGINS.some((o) => url.startsWith(o))
+    if (!ok) e.preventDefault()
+  })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+}
 
 let _loginWindow = null
 let _syncWindow = null
@@ -337,6 +352,7 @@ function showLoginWindow() {
     _loginWindow.show()
     _loginWindow.focus()
     _loginWindow.loadURL(MUBU_LOGIN_URL)
+    _attachMubuGuard(_loginWindow)
     _loginWindow.on('closed', () => { _loginWindow = null })
 
     _loginWindow.webContents.on('did-finish-load', () => {
@@ -390,6 +406,7 @@ function _getSyncWindow(reload = false) {
   })
 
   _setupInterceptor(_syncWindow)
+  _attachMubuGuard(_syncWindow)
   _syncWindow.loadURL(MUBU_LIST_URL)
   _syncWindow.on('closed', () => { _syncWindow = null })
 

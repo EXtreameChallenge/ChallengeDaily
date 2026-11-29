@@ -36,15 +36,19 @@ skip_ext() {
 }
 
 # ---- 占位符/假值判定：命中值明显是示例或空值时放行 ----
+# 口径（返工收紧）：仅整词精确匹配或已知示例前缀放行；不再做子串匹配，
+# 避免 "test/none/null" 出现在真实密钥片段内部时被误放行。
 is_placeholder() {
-  local v="$1"
-  local low
+  local v="$1" low
   low="$(printf '%s' "$v" | tr 'A-Z' 'a-z')"
+  # 整词精确匹配
   case "$low" in
-    *xxxx*|*your_*|*yourapp*|*changeme*|*example*|*dummy*|*placeholder*|\
-*none*|*null*|*todo*|*test*|*sample*|*default*) return 0 ;;
+    none|null|todo|test|sample|default|dummy|placeholder|changeme|xxxx|yourapp) return 0 ;;
   esac
-  # 纯短值 / 纯十六进制不足 16 位由正则长度门槛控制
+  # 前缀匹配：示例 / 占位前缀（your_、example、dummy、placeholder、test- 等）
+  case "$low" in
+    your_*|your-*|example*|dummy*|placeholder*|changeme*|xxxx*|test-*|test_*|sample-*|sample_*) return 0 ;;
+  esac
   return 1
 }
 
@@ -55,12 +59,15 @@ RULES=(
   "github-token|(ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}"
   "slack-token|xox[baprs]-[A-Za-z0-9-]{10,}"
   "aws-access-key|AKIA[0-9A-Z]{16}"
+  "aws-secret-key|aws_secret_access_key[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9/+=]{32}[\"']?"
+  "aliyun-access-key|LTAI[0-9A-Za-z]{12,}"
+  "tencent-secret-id|AKID[0-9A-Za-z]{32,}"
   "google-api-key|AIza[0-9A-Za-z_-]{35}"
   "stripe-live-key|sk_live_[0-9a-zA-Z]{16,}"
   "openai-key|sk-[A-Za-z0-9_-]{20,}"
   "bearer-token|Bearer[[:space:]]+[A-Za-z0-9._-]{20,}"
   "basic-auth-url|https?://[^:/@[:space:]]+:[^@[:space:]]+@"
-  "secret-assignment|(api[_-]?key|apikey|secret|token|password|passwd|auth_token)[[:space:]]*[:=][[:space:]]*[\"'][A-Za-z0-9/_.\-]{16,}[\"']"
+  "secret-assignment|(api[_-]?key|apikey|secret|token|password|passwd|auth_token)[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9/_\-]{16,}[\"']?"
 )
 
 SCAN_MODE="${1:-worktree}"
@@ -85,24 +92,33 @@ scan_file_content() {
 }
 
 if [ "$SCAN_MODE" = "--staged" ]; then
-  # pre-commit：只扫描即将进入提交的暂存内容（git show :file）
-  files="$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null)"
+  # A=added C=copied M=modified R=renamed T=type-changed，覆盖重命名/类型变更文件
+  # core.quotepath=false：保留中文/非 ASCII 路径原文，避免转义后 git show 取不到内容
+  files="$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMRT 2>/dev/null)"
 else
-  files="$(git ls-files 2>/dev/null)"
+  files="$(git -c core.quotepath=false ls-files 2>/dev/null)"
 fi
 
-for f in $files; do
+# while+read 逐行处理，兼容含空格 / 中文的路径名（不用 for 分词）
+while IFS= read -r f; do
   [ -z "$f" ] && continue
   if skip_ext "$f"; then continue; fi
   if [ "$SCAN_MODE" = "--staged" ]; then
-    content="$(git show ":$f" 2>/dev/null)" || continue
+    if ! content="$(git -c core.quotepath=false show ":$f" 2>/dev/null)"; then
+      echo "[BLOCK] $f 暂存内容无法读取（fail-closed），请确认文件状态后重试"
+      hits=$((hits + 1))
+      continue
+    fi
   else
-    [ -f "$f" ] || continue
-    content="$(cat "$f" 2>/dev/null)" || continue
+    if [ ! -f "$f" ] || ! content="$(cat "$f" 2>/dev/null)"; then
+      echo "[BLOCK] $f 工作区内容无法读取（fail-closed），请确认文件状态后重试"
+      hits=$((hits + 1))
+      continue
+    fi
   fi
   scanned=$((scanned + 1))
   scan_file_content "$f" "$content"
-done
+done <<< "$files"
 
 echo "[secret-scan] scanned=$scanned files, hits=$hits"
 if [ "$hits" -gt 0 ]; then
