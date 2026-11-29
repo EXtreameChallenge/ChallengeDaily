@@ -1,16 +1,15 @@
-﻿import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { getAppUsage, getTodayStats, getAppIconUrl, CATEGORY_COLORS, type AppUsage, type TodayStats } from '../api/client'
 import { CategoryFilter, formatDuration, useAsyncData, ApiErrorDisplay } from '../components/shared'
-import dayjs from 'dayjs'
 
+import dayjs from 'dayjs'
 export default function AppRecords() {
   const [selectedDate, setSelectedDate] = useState(dayjs().format('YYYY-MM-DD'))
   const [filterCategory, setFilterCategory] = useState<string>('全部')
   const [iconUrls, setIconUrls] = useState<Record<string, string>>({})
   // 展开的内容维度 app_name_raw
   const [expandedApp, setExpandedApp] = useState<string | null>(null)
-
   const { data, loading, error, refresh } = useAsyncData<{ apps: AppUsage[]; stats: TodayStats | null }>(
     async () => {
       const [appData, s] = await Promise.all([getAppUsage(selectedDate), getTodayStats()])
@@ -18,12 +17,9 @@ export default function AppRecords() {
     },
     [selectedDate],
   )
-
   const apps = data?.apps || []
   const stats = data?.stats || null
-
   const appsKey = useMemo(() => apps.map((a) => a.app_name_raw).join('|'), [apps])
-
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -38,18 +34,14 @@ export default function AppRecords() {
     })()
     return () => { cancelled = true }
   }, [appsKey])
-
   // 切换日期时折叠所有展开项
   useEffect(() => { setExpandedApp(null) }, [selectedDate])
-
   const filtered = filterCategory === '全部'
     ? apps
     : apps.filter((a) => a.category === filterCategory)
-
   // 提取实际出现的分类（用于筛选栏）
   const activeCategories = [...new Set(apps.map((a) => a.category))]
   const totalMin = stats?.total_duration_min || 1
-
   return (
     <div className="animate-fade-in space-y-5">
       <div className="flex items-center justify-between">
@@ -61,20 +53,16 @@ export default function AppRecords() {
           className="bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl px-3 py-1.5 text-sm focus:outline-none focus:border-cd-green transition-colors"
         />
       </div>
-
       {/* ─── 分类筛选 ──────────────────────── */}
       <CategoryFilter selected={filterCategory} onChange={setFilterCategory} categories={activeCategories} />
-
       {/* ─── 错误提示 ──────────────────────── */}
       {error && <ApiErrorDisplay error={error} onRetry={refresh} />}
-
       {/* ─── 提示：点击展开内容 ──────────────── */}
       {filtered.length > 0 && (
         <div className="text-[11px] text-cd-text-tertiary">
           提示：点击应用可展开查看同应用下不同窗口标题的时长分布（多窗口分摊 + 内容维度）。
         </div>
       )}
-
       {/* ─── 应用列表 ──────────────────────── */}
       {loading ? (
         <div className="text-cd-text-tertiary animate-pulse">加载中...</div>
@@ -102,7 +90,6 @@ export default function AppRecords() {
                     <div className="w-6 text-center text-xs text-cd-text-tertiary font-mono shrink-0">
                       {idx + 1}
                     </div>
-
                     {/* 应用图标 */}
                     <div className="w-10 h-10 rounded-2xl bg-cd-bg-secondary border border-cd-border-light flex items-center justify-center text-sm font-medium text-cd-text-secondary shrink-0 overflow-hidden">
                       <img
@@ -112,7 +99,6 @@ export default function AppRecords() {
                         onError={(e) => { e.currentTarget.src = defaultIcon }}
                       />
                     </div>
-
                     {/* 内容 */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
@@ -153,7 +139,6 @@ export default function AppRecords() {
                         />
                       </div>
                     </div>
-
                     {/* 时长 */}
                     <div className="text-right shrink-0">
                       <div className="text-sm font-medium text-cd-text">
@@ -164,7 +149,6 @@ export default function AppRecords() {
                       </div>
                     </div>
                   </div>
-
                   {/* ─── 内容维度展开区 ─── */}
                   {isExpanded && hasContents && (
                     <div className="ml-16 mr-2 mb-2 mt-1 border-l-2 border-cd-border-light pl-4 space-y-2 animate-fade-in">
@@ -209,7 +193,6 @@ export default function AppRecords() {
           </div>
         </div>
       )}
-
       {/* ─── 分类汇总 ──────────────────────── */}
       {stats?.categories && Object.keys(stats.categories).length > 0 && (
         <div className="card">

@@ -1,11 +1,6 @@
-﻿import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Search, Home, Calendar, CheckSquare, Timer, FileText, BookOpen,
-  Flame, Trophy, Target, Users, Zap, Bot, Sparkles, Brain, Clock,
-  Grid3X3, AppWindow, History, Download, Activity, Settings as SettingsIcon,
-  CalendarRange, CornerDownLeft, ArrowUp, ArrowDown, Moon, TrendingUp
-} from 'lucide-react'
+import { Search, Home, Calendar, CheckSquare, Timer, FileText, BookOpen, Flame, Trophy, Target, Users, Zap, Bot, Sparkles, Brain, Clock, Grid3X3, AppWindow, History, Download, Activity, Settings as SettingsIcon, CalendarRange, CornerDownLeft, ArrowUp, ArrowDown, Moon, TrendingUp } from 'lucide-react'
 
 interface Command {
   id: string
@@ -16,14 +11,12 @@ interface Command {
   group: 'navigation' | 'action'
   keywords?: string[]
 }
-
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-
   // 命令列表
   const commands: Command[] = useMemo(() => {
     const nav = (to: string, label: string, icon: typeof Home, hint?: string, keywords?: string[]): Command => ({
@@ -60,7 +53,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       nav('/export', '数据导出', Download, '导出', ['export']),
       nav('/health', '数据校准', Activity, '健康度', ['health']),
       nav('/settings', '设置', SettingsIcon, '应用设置', ['setting', 'config']),
-
       // ── 快捷动作 ──
       {
         id: 'action-start-pomodoro',
@@ -91,7 +83,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       },
     ]
   }, [navigate, onClose])
-
   // 过滤
   const filtered = useMemo(() => {
     if (!query.trim()) return commands
@@ -102,10 +93,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       c.keywords?.some(k => k.toLowerCase().includes(q))
     )
   }, [query, commands])
-
   // 选中索引重置
   useEffect(() => { setSelectedIndex(0) }, [query])
-
   // 打开时聚焦输入框
   useEffect(() => {
     if (open) {
@@ -114,7 +103,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       setTimeout(() => inputRef.current?.focus(), 50)
     }
   }, [open])
-
   // 键盘导航
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
@@ -131,15 +119,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       onClose()
     }
   }
-
   // 滚动到选中项
   useEffect(() => {
     const el = listRef.current?.querySelector(`[data-idx="${selectedIndex}"]`)
     el?.scrollIntoView({ block: 'nearest' })
   }, [selectedIndex])
-
   if (!open) return null
-
   return (
     <div
       className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-black/40 backdrop-blur-sm"
@@ -163,7 +148,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           />
           <kbd className="text-[10px] text-cd-text-tertiary bg-cd-bg-secondary px-1.5 py-0.5 rounded-lg border border-cd-border">ESC</kbd>
         </div>
-
         {/* 命令列表 */}
         <div ref={listRef} className="max-h-[50vh] overflow-y-auto py-2">
           {filtered.length === 0 ? (
@@ -201,7 +185,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             })
           )}
         </div>
-
         {/* 底部提示 */}
         <div className="px-4 py-2 border-t border-cd-border flex items-center justify-between text-[10px] text-cd-text-tertiary">
           <div className="flex items-center gap-3">
@@ -214,7 +197,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     </div>
   )
 }
-
 /**
  * 全局键盘快捷键 Hook：Ctrl/Cmd+K 打开命令面板
  */

@@ -1,15 +1,14 @@
-﻿import { useState, useEffect, useRef } from 'react'
-import Modal from './Modal'
+import { useState, useEffect, useRef } from 'react'
 import { useToast } from './Toast'
 import { createActivity, CATEGORIES } from '../api/client'
-import dayjs from 'dayjs'
 
+import Modal from './Modal'
+import dayjs from 'dayjs'
 interface ActivityCreateModalProps {
   open: boolean
   onClose: () => void
   onCreated?: () => void
 }
-
 export default function ActivityCreateModal({ open, onClose, onCreated }: ActivityCreateModalProps) {
   const toast = useToast()
   const [time, setTime] = useState(dayjs().format('YYYY-MM-DDTHH:mm'))
@@ -19,7 +18,6 @@ export default function ActivityCreateModal({ open, onClose, onCreated }: Activi
   const [duration, setDuration] = useState(30)
   const [saving, setSaving] = useState(false)
   const timeRef = useRef<HTMLInputElement>(null)
-
   useEffect(() => {
     if (open) {
       setTime(dayjs().format('YYYY-MM-DDTHH:mm'))
@@ -31,7 +29,6 @@ export default function ActivityCreateModal({ open, onClose, onCreated }: Activi
       setTimeout(() => timeRef.current?.focus(), 100)
     }
   }, [open])
-
   const handleCreate = async () => {
     if (!category || !time || saving) return
     setSaving(true)
@@ -54,7 +51,6 @@ export default function ActivityCreateModal({ open, onClose, onCreated }: Activi
       setSaving(false)
     }
   }
-
   return (
     <Modal
       open={open}
@@ -101,7 +97,6 @@ export default function ActivityCreateModal({ open, onClose, onCreated }: Activi
           />
         </div>
       </div>
-
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">分类</label>
@@ -128,7 +123,6 @@ export default function ActivityCreateModal({ open, onClose, onCreated }: Activi
           />
         </div>
       </div>
-
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">工作摘要</label>
         <textarea

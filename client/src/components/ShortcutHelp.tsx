@@ -1,4 +1,4 @@
-﻿import { useEffect } from 'react'
+import { useEffect } from 'react'
 import { X, Command, Keyboard } from 'lucide-react'
 
 const SHORTCUT_GROUPS = [
@@ -33,7 +33,6 @@ const SHORTCUT_GROUPS = [
     ],
   },
 ]
-
 export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
     if (!open) return
@@ -43,9 +42,7 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [open, onClose])
-
   if (!open) return null
-
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm"
@@ -65,7 +62,6 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
             <X size={18} />
           </button>
         </div>
-
         {/* 快捷键列表 */}
         <div className="p-5 space-y-5 max-h-[60vh] overflow-y-auto">
           {SHORTCUT_GROUPS.map(group => (
@@ -91,7 +87,6 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           ))}
         </div>
-
         {/* 底部 */}
         <div className="px-5 py-3 border-t border-cd-border flex items-center gap-2 text-[10px] text-cd-text-tertiary">
           <Command size={12} />
@@ -101,7 +96,6 @@ export function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => 
     </div>
   )
 }
-
 /** 全局 ? 键唤起快捷键帮助 */
 export function useShortcutHelpShortcut(onOpen: () => void) {
   useEffect(() => {

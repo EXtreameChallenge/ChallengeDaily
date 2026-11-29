@@ -1,7 +1,7 @@
-import dayjs from 'dayjs'
 import { ToggleSwitch } from '../../../components/shared'
 import { Server, Bot, Loader2, CheckCircle } from 'lucide-react'
 
+import dayjs from 'dayjs'
 interface IntegrationSectionProps {
   highlighted: boolean
   telemetryEnabled: boolean
@@ -16,7 +16,6 @@ interface IntegrationSectionProps {
   handleSaveWecom: () => void
   wecomBusy: boolean
 }
-
 export function IntegrationSection({ highlighted, telemetryEnabled, integrationBusy, handleIntegrationToggle, telemetryEvents, handleClearTelemetry, mcpEnabled, wecomConfigured, wecomWebhook, setWecomWebhook, handleSaveWecom, wecomBusy }: IntegrationSectionProps) {
   return (
       <section
@@ -30,7 +29,6 @@ export function IntegrationSection({ highlighted, telemetryEnabled, integrationB
         <div className="text-xs text-cd-text-tertiary">
           两个开关默认关闭。遥测只写本机 JSONL、绝不上传；MCP 开关控制外部客户端能否启动 stdio 服务。
         </div>
-
         <div className="rounded-xl border border-cd-border p-4 space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -73,7 +71,6 @@ export function IntegrationSection({ highlighted, telemetryEnabled, integrationB
             </div>
           )}
         </div>
-
         <div className="rounded-xl border border-cd-border p-4 space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -105,7 +102,6 @@ export function IntegrationSection({ highlighted, telemetryEnabled, integrationB
             </pre>
           )}
         </div>
-
         <div className="rounded-xl border border-cd-border p-4 space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -149,5 +145,3 @@ export function IntegrationSection({ highlighted, telemetryEnabled, integrationB
       </section>
   )
 }
-
-

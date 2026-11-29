@@ -1,9 +1,9 @@
 import { Play, Plus, Target, Flame, ChevronLeft, ChevronRight } from 'lucide-react'
 import { CATEGORY_COLORS, POMODORO_SIZES, type TodoV2, type WeekPlanData } from '../../api/client'
-import GanttBar from '../../components/GanttBar'
-import TimeAxis from '../../components/TimeAxis'
 import { PRIORITY_COLORS, WEEKDAY_LABELS, fmtDate, fmtHM, dayMin } from './weekPlanUtils'
 
+import GanttBar from '../../components/GanttBar'
+import TimeAxis from '../../components/TimeAxis'
 interface DayViewProps {
   selectedDate: string
   weekPlan: WeekPlanData
@@ -18,7 +18,6 @@ interface DayViewProps {
   setShowCreateModal: (v: boolean) => void
   getWeekStart: (d: Date) => string
 }
-
 export default function DayView({
   selectedDate, weekPlan, weekStart, dragId,
   setSelectedDate, setWeekStart, openDetail, startFocus,
@@ -37,7 +36,6 @@ export default function DayView({
   // 分离习惯任务和时间任务
   const habitTasks = allTasks.filter(t => t.mode === 'habit')
   const timeTasks = allTasks.filter(t => t.mode !== 'habit')
-
   // 甘特时间轴参数
   const DAY_START = 8 * 60  // 8:00
   const DAY_END = 22 * 60   // 22:00
@@ -45,7 +43,6 @@ export default function DayView({
   const PX_PER_MIN = 0.9    // 每分钟像素高度
   const GRID_HEIGHT = TOTAL_MIN * PX_PER_MIN
   const LEFT_LABEL_W = 48   // 左侧时间标签宽度
-
   // 自动排列算法：有 plan_start_min 的用存储值，没有的从 9:00 顺序累加（含番茄休息）
   let autoAcc = 9 * 60
   const BREAK_SHORT = 5   // 番茄间短休息
@@ -69,16 +66,13 @@ export default function DayView({
     const progress = t.target_min > 0 ? t.progress_min / t.target_min : 0
     return { t, start, dur, progress }
   })
-
   // 当前时间（分钟）
   const now = new Date()
   const nowMin = now.getHours() * 60 + now.getMinutes()
   const showNowLine = isToday && nowMin >= DAY_START && nowMin <= DAY_END
-
   const d = new Date(selectedDate + 'T00:00:00')
   const wd = (d.getDay() + 6) % 7
   const totalMin = dayMin(allTasks)
-
   return (
     <div className="p-4 overflow-auto h-full">
       {/* 头部 */}
@@ -104,7 +98,6 @@ export default function DayView({
         <button onClick={() => shiftDay(1)} className="glass-pill p-1.5 text-cd-text-secondary hover:text-cd-text transition"><ChevronRight size={14} /></button>
         <button onClick={() => { const today = new Date(); const ts = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; setSelectedDate(ts); setWeekStart(getWeekStart(today)) }} className="glass-pill px-2.5 py-1 text-xs text-cd-text-secondary hover:text-cd-text transition ml-1">今天</button>
       </div>
-
       <div className="flex gap-4">
         {/* 甘特时间轴主区 */}
         <div className="flex-1 max-w-3xl">
@@ -139,7 +132,6 @@ export default function DayView({
                 {ganttItems.map(({ t, start, dur, progress }) => {
                   const top = (start - DAY_START) * PX_PER_MIN
                   const height = Math.max(dur * PX_PER_MIN, 22)
-                  const catColor = CATEGORY_COLORS[t.category] || '#9999B0'
                   const isDone = t.status === 'completed'
                   return (
                     <GanttBar
@@ -189,7 +181,6 @@ export default function DayView({
               </div>
             </div>
           )}
-
           {/* 左侧小时标签 */}
           {timeTasks.length > 0 && (
             <div className="flex mt-1" style={{ marginLeft: 0 }}>
@@ -210,7 +201,6 @@ export default function DayView({
             <Plus size={12} /> 添加任务
           </button>
         </div>
-
         {/* 右侧：习惯清单 */}
         {habitTasks.length > 0 && (
           <div className="w-52 shrink-0">

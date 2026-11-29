@@ -11,7 +11,6 @@ interface CollectSectionProps {
   setWorkEnd: (v: number) => void
   status: CollectorStatus | null
 }
-
 export function CollectSection({ highlighted, interval, setInterval_, workStart, setWorkStart, workEnd, setWorkEnd, status }: CollectSectionProps) {
   return (
       <section
@@ -22,7 +21,6 @@ export function CollectSection({ highlighted, interval, setInterval_, workStart,
           <Server size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">采集设置</h2>
         </div>
-
         <div className="space-y-3">
           <div>
             <label className="text-xs text-cd-text-secondary block mb-1">截图间隔（秒）</label>
@@ -39,7 +37,6 @@ export function CollectSection({ highlighted, interval, setInterval_, workStart,
               <span className="text-sm text-cd-text w-14 text-right">{interval}s</span>
             </div>
           </div>
-
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-xs text-cd-text-secondary block mb-1">工作开始时间</label>
@@ -71,7 +68,6 @@ export function CollectSection({ highlighted, interval, setInterval_, workStart,
           {workStart >= workEnd && (
             <p className="text-xs text-cd-red">开始时间必须早于结束时间</p>
           )}
-
           <div className="flex items-center justify-between">
             <span className="text-sm text-cd-text">采集器状态</span>
             <span className={`text-xs px-2.5 py-0.5 rounded-full ${
@@ -88,5 +84,3 @@ export function CollectSection({ highlighted, interval, setInterval_, workStart,
       </section>
   )
 }
-
-

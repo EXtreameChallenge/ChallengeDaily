@@ -1,25 +1,6 @@
-﻿import { useState } from 'react'
-import {
-  Sparkles,
-  FileText,
-  Target,
-  Bot,
-  Loader2,
-  Star,
-  Lightbulb,
-  Check,
-  X,
-  RefreshCw,
-} from 'lucide-react'
-import {
-  aiWeeklyReview,
-  aiGoalProgressComment,
-  aiSmartSchedule,
-  assignTodo,
-  type WeeklyReview,
-  type GoalProgressComment,
-  type ScheduleSuggestion,
-} from '../api/client'
+import { useState } from 'react'
+import { Sparkles, FileText, Target, Bot, Loader2, Star, Lightbulb, Check, X, RefreshCw } from 'lucide-react'
+import { aiWeeklyReview, aiGoalProgressComment, aiSmartSchedule, assignTodo, type WeeklyReview, type GoalProgressComment, type ScheduleSuggestion } from '../api/client'
 
 // ── 评分圆环 ──
 function ScoreRing({ score }: { score: number }) {
@@ -54,7 +35,6 @@ function ScoreRing({ score }: { score: number }) {
     </div>
   )
 }
-
 // ── 加载动画 ──
 function LoadingBlock({ text }: { text: string }) {
   return (
@@ -64,20 +44,17 @@ function LoadingBlock({ text }: { text: string }) {
     </div>
   )
 }
-
 export default function AICoach() {
   // 周复盘
   const [reviewLoading, setReviewLoading] = useState(false)
   const [review, setReview] = useState<WeeklyReview | null>(null)
   const [reviewError, setReviewError] = useState('')
-
   // 目标点评
   const [goalLevel, setGoalLevel] = useState<'month' | 'week' | 'day'>('week')
   const [goalProgress, setGoalProgress] = useState(65)
   const [goalLoading, setGoalLoading] = useState(false)
   const [goalComment, setGoalComment] = useState<GoalProgressComment | null>(null)
   const [goalError, setGoalError] = useState('')
-
   // 智能排程
   const [scheduleLoading, setScheduleLoading] = useState(false)
   const [suggestions, setSuggestions] = useState<ScheduleSuggestion[]>([])
@@ -85,7 +62,6 @@ export default function AICoach() {
   const [scheduleError, setScheduleError] = useState('')
   const [adoptedIds, setAdoptedIds] = useState<Set<number | null>>(new Set())
   const [ignoredIds, setIgnoredIds] = useState<Set<number | null>>(new Set())
-
   const handleWeeklyReview = async () => {
     setReviewLoading(true)
     setReviewError('')
@@ -99,7 +75,6 @@ export default function AICoach() {
       setReviewLoading(false)
     }
   }
-
   const handleGoalComment = async () => {
     setGoalLoading(true)
     setGoalError('')
@@ -113,7 +88,6 @@ export default function AICoach() {
       setGoalLoading(false)
     }
   }
-
   const handleSmartSchedule = async () => {
     setScheduleLoading(true)
     setScheduleError('')
@@ -131,7 +105,6 @@ export default function AICoach() {
       setScheduleLoading(false)
     }
   }
-
   const handleAdopt = async (s: ScheduleSuggestion) => {
     if (s.todo_id == null) return
     try {
@@ -141,14 +114,11 @@ export default function AICoach() {
       setScheduleError(e?.message || '采纳失败，请稍后重试')
     }
   }
-
   const handleIgnore = (s: ScheduleSuggestion) => {
     if (s.todo_id == null) return
     setIgnoredIds(prev => new Set(prev).add(s.todo_id))
   }
-
   const levelLabel: Record<string, string> = { month: '月目标', week: '周目标', day: '日目标' }
-
   return (
     <div className="max-w-4xl mx-auto pb-8">
       {/* 标题 */}
@@ -161,7 +131,6 @@ export default function AICoach() {
           让 AI 帮你更好地管理时间 ✨ 温馨陪伴，活泼复盘，告别流水账
         </p>
       </div>
-
       <div className="space-y-4">
         {/* 📝 本周复盘 */}
         <section className="bg-cd-card border border-cd-border rounded-2xl p-4">
@@ -184,7 +153,6 @@ export default function AICoach() {
               {review ? '重新生成' : '生成复盘'}
             </button>
           </div>
-
           {/* 内容区 */}
           {reviewLoading ? (
             <LoadingBlock text="AI 正在翻阅你这一周的数据，马上就好~" />
@@ -203,7 +171,6 @@ export default function AICoach() {
                   </div>
                 </div>
               </div>
-
               {review.highlights?.length > 0 && (
                 <div>
                   <div className="text-xs text-cd-text-tertiary mb-2 flex items-center gap-1">
@@ -221,7 +188,6 @@ export default function AICoach() {
                   </div>
                 </div>
               )}
-
               {review.suggestions?.length > 0 && (
                 <div>
                   <div className="text-xs text-cd-text-tertiary mb-2 flex items-center gap-1">
@@ -244,7 +210,6 @@ export default function AICoach() {
             </div>
           )}
         </section>
-
         {/* 🎯 目标进度点评 */}
         <section className="bg-cd-card border border-cd-border rounded-2xl p-4">
           <div className="flex items-center justify-between mb-4">
@@ -266,7 +231,6 @@ export default function AICoach() {
               生成点评
             </button>
           </div>
-
           {/* 选择器 */}
           <div className="flex items-center gap-4 mb-4">
             <div className="flex items-center gap-2">
@@ -300,7 +264,6 @@ export default function AICoach() {
               <span className="text-xs text-cd-text font-medium w-8 text-right">{goalProgress}%</span>
             </div>
           </div>
-
           {/* 内容区 */}
           {goalLoading ? (
             <LoadingBlock text="AI 正在为你加油打气，稍等一下下~" />
@@ -328,7 +291,6 @@ export default function AICoach() {
             </div>
           )}
         </section>
-
         {/* 🤖 智能排程建议 */}
         <section className="bg-cd-card border border-cd-border rounded-2xl p-4">
           <div className="flex items-center justify-between mb-4">
@@ -350,7 +312,6 @@ export default function AICoach() {
               {suggestions.length > 0 ? '重新分析' : '开始分析'}
             </button>
           </div>
-
           {/* 内容区 */}
           {scheduleLoading ? (
             <LoadingBlock text="AI 正在分析你的高效时段，马上出建议~" />

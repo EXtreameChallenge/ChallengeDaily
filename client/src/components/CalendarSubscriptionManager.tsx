@@ -1,16 +1,12 @@
+import { useState, useEffect, useCallback } from 'react'
+import { listCalendarSubscriptions, addCalendarSubscription, removeCalendarSubscription, refreshCalendarAll, getCalendarTodayEvents, getCalendarCurrentMeeting, type CalendarSubscription, type CalendarEvent } from '../api/client'
+import { useToast } from './Toast'
+import { Plus, Trash2, RefreshCw, Clock, MapPin, Video, Loader2, CheckCircle, XCircle } from 'lucide-react'
+
 /**
  * P19-1: 日历订阅管理 UI
  * 添加/删除/启用 ICS 订阅，查看今日会议与当前会议状态
  */
-import { useState, useEffect, useCallback } from 'react'
-import {
-  listCalendarSubscriptions, addCalendarSubscription, removeCalendarSubscription,
-  refreshCalendarAll, getCalendarTodayEvents, getCalendarCurrentMeeting,
-  type CalendarSubscription, type CalendarEvent,
-} from '../api/client'
-import { useToast } from './Toast'
-import { Calendar, Plus, Trash2, RefreshCw, Clock, MapPin, Video, Loader2, CheckCircle, XCircle } from 'lucide-react'
-
 export default function CalendarSubscriptionManager() {
   const toast = useToast()
   const [subs, setSubs] = useState<CalendarSubscription[]>([])
@@ -22,7 +18,6 @@ export default function CalendarSubscriptionManager() {
   const [newName, setNewName] = useState('')
   const [newUrl, setNewUrl] = useState('')
   const [newColor, setNewColor] = useState('#4A90E2')
-
   const refresh = useCallback(async () => {
     try {
       const [subsRes, todayRes, meetingRes] = await Promise.all([
@@ -40,9 +35,7 @@ export default function CalendarSubscriptionManager() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => { refresh() }, [refresh])
-
   const handleAdd = async () => {
     if (!newName.trim() || !newUrl.trim()) {
       toast.warning('请填写名称和 ICS URL')
@@ -59,7 +52,6 @@ export default function CalendarSubscriptionManager() {
       toast.error(err.message || '添加失败')
     }
   }
-
   const handleRemove = async (id: string) => {
     if (!confirm('确定要删除此日历订阅吗？')) return
     try {
@@ -70,7 +62,6 @@ export default function CalendarSubscriptionManager() {
       toast.error(err.message || '删除失败')
     }
   }
-
   const handleRefresh = async () => {
     setRefreshing(true)
     try {
@@ -83,14 +74,12 @@ export default function CalendarSubscriptionManager() {
       setRefreshing(false)
     }
   }
-
   const fmtTime = (iso: string) => {
     try {
       const d = new Date(iso)
       return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
     } catch { return iso }
   }
-
   return (
     <div className="space-y-3">
       {/* 当前会议提示 */}
@@ -106,7 +95,6 @@ export default function CalendarSubscriptionManager() {
           </div>
         </div>
       )}
-
       {/* 今日会议预览 */}
       {todayEvents.length > 0 && (
         <div className="space-y-1.5">
@@ -132,7 +120,6 @@ export default function CalendarSubscriptionManager() {
           </div>
         </div>
       )}
-
       {/* 订阅列表 */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -154,7 +141,6 @@ export default function CalendarSubscriptionManager() {
             </button>
           </div>
         </div>
-
         {showAdd && (
           <div className="p-3 bg-cd-bg-secondary border border-cd-border rounded-2xl space-y-2">
             <input
@@ -184,11 +170,10 @@ export default function CalendarSubscriptionManager() {
             </p>
           </div>
         )}
-
         {loading ? (
           <div className="text-xs text-cd-text-tertiary">加载中...</div>
         ) : subs.length === 0 ? (
-          <div className="text-xs text-cd-text-tertiary">暂无订阅，点击"添加"开始</div>
+          <div className="text-xs text-cd-text-tertiary">暂无订阅，点击“添加”开始</div>
         ) : (
           subs.map((s) => (
             <div key={s.id} className="flex items-center gap-2 p-2 bg-cd-bg-secondary rounded-lg text-xs">

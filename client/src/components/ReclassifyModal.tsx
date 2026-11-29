@@ -1,17 +1,10 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Eye, Play, Loader2, AlertTriangle, CheckCircle2, History } from 'lucide-react'
-import Modal from './Modal'
 import { useToast } from './Toast'
 import { useFocusTrap } from '../hooks/useA11y'
-import {
-  previewReclassify,
-  executeReclassify,
-  getKnownApps,
-  CATEGORY_COLORS,
-  type ReclassifyPreview,
-  type ReclassifyResult,
-} from '../api/client'
+import { previewReclassify, executeReclassify, getKnownApps, CATEGORY_COLORS, type ReclassifyPreview, type ReclassifyResult } from '../api/client'
 
+import Modal from './Modal'
 interface ReclassifyModalProps {
   open: boolean
   onClose: () => void
@@ -20,23 +13,18 @@ interface ReclassifyModalProps {
   /** 重分类完成后的回调（用于刷新外层列表） */
   onReclassified?: () => void
 }
-
 type Phase = 'idle' | 'previewing' | 'previewed' | 'executing' | 'done'
-
 export default function ReclassifyModal({ open, onClose, defaultAppName, onReclassified }: ReclassifyModalProps) {
   const toast = useToast()
   const [date, setDate] = useState('')
   const [appName, setAppName] = useState('')
   const [knownApps, setKnownApps] = useState<string[]>([])
-
   const [phase, setPhase] = useState<Phase>('idle')
   const [preview, setPreview] = useState<ReclassifyPreview | null>(null)
   const [result, setResult] = useState<ReclassifyResult | null>(null)
   const [error, setError] = useState<string>('')
-
   // 焦点管理：模态框打开时聚焦首个可交互元素，关闭时还原焦点
   const trapRef = useFocusTrap<HTMLDivElement>(open)
-
   // 加载已知应用列表（用于应用选择器 datalist）
   useEffect(() => {
     if (!open) return
@@ -55,7 +43,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
       cancelled = true
     }
   }, [open])
-
   // 打开时重置状态并应用默认应用
   useEffect(() => {
     if (!open) return
@@ -66,7 +53,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
     setAppName(defaultAppName || '')
     setDate('')
   }, [open, defaultAppName])
-
   const buildParams = useCallback(() => {
     const params: { date?: string; app_name?: string } = {}
     const d = date.trim()
@@ -75,7 +61,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
     if (a) params.app_name = a
     return params
   }, [date, appName])
-
   const handlePreview = async () => {
     setPhase('previewing')
     setError('')
@@ -92,7 +77,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
       toast.error(msg)
     }
   }
-
   const handleExecute = async () => {
     setPhase('executing')
     setError('')
@@ -113,7 +97,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
       toast.error(msg)
     }
   }
-
   const handleClose = () => {
     if (phase === 'executing' || phase === 'previewing') {
       // 执行中不允许关闭，避免中断事务
@@ -122,11 +105,9 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
     }
     onClose()
   }
-
   const busy = phase === 'previewing' || phase === 'executing'
   const params = buildParams()
   const hasFilter = !!(params.date || params.app_name)
-
   const footer = (
     <div className="flex items-center justify-between gap-2">
       <div className="text-xs text-cd-text-tertiary">
@@ -170,7 +151,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
       </div>
     </div>
   )
-
   return (
     <Modal
       open={open}
@@ -188,7 +168,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
             原始记录（app_name、window_title）永久保留，可多次重跑。
           </div>
         </div>
-
         {/* 筛选条件 */}
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -223,7 +202,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
             </datalist>
           </div>
         </div>
-
         {/* 执行中进度条 */}
         {phase === 'executing' && (
           <div className="space-y-2">
@@ -236,7 +214,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
             </div>
           </div>
         )}
-
         {/* 错误提示 */}
         {error && (
           <div className="flex items-start gap-2 text-xs text-cd-red bg-cd-red-light/30 rounded-2xl p-3">
@@ -244,12 +221,10 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
             <div>{error}</div>
           </div>
         )}
-
         {/* 预览结果 */}
         {phase === 'previewed' && preview && (
           <PreviewResult preview={preview} />
         )}
-
         {/* 执行结果 */}
         {phase === 'done' && result && (
           <ExecuteResult result={result} />
@@ -258,7 +233,6 @@ export default function ReclassifyModal({ open, onClose, defaultAppName, onRecla
     </Modal>
   )
 }
-
 /** 预览结果表格 */
 function PreviewResult({ preview }: { preview: ReclassifyPreview }) {
   if (preview.total === 0) {
@@ -283,7 +257,6 @@ function PreviewResult({ preview }: { preview: ReclassifyPreview }) {
           </span>
         )}
       </div>
-
       {preview.would_change === 0 ? (
         <div className="flex items-center gap-2 text-sm text-cd-green bg-cd-green-light/20 rounded-2xl p-3">
           <CheckCircle2 size={14} />
@@ -324,7 +297,6 @@ function PreviewResult({ preview }: { preview: ReclassifyPreview }) {
     </div>
   )
 }
-
 /** 执行结果统计 */
 function ExecuteResult({ result }: { result: ReclassifyResult }) {
   if (result.error) {
@@ -375,7 +347,6 @@ function ExecuteResult({ result }: { result: ReclassifyResult }) {
     </div>
   )
 }
-
 /** 分类标签徽章 */
 function CategoryBadge({ category }: { category: string }) {
   const color = CATEGORY_COLORS[category]

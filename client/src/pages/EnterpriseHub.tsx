@@ -1,11 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  get, post,
-  getEnterpriseConfig, saveEnterpriseConfig, openBrowserTarget,
-  getSurveyResults, submitSurvey, submitStudentVerification,
-  type ConfigModuleState,
-} from '../api/client'
+import { get, post, getEnterpriseConfig, saveEnterpriseConfig, openBrowserTarget, getSurveyResults, submitSurvey, submitStudentVerification, type ConfigModuleState } from '../api/client'
 
 // 凭证类模块的候选字段（最终缺失字段以后端 412 missing_credentials 与 config.fields 为准）
 const CRED_FIELDS: Record<string, string[]> = {
@@ -13,7 +8,6 @@ const CRED_FIELDS: Record<string, string[]> = {
   wechat: ['appid', 'secret', 'webhook'],
   miniprogram: ['appid', 'secret'],
 }
-
 const CRED_MODULES: Record<string, { icon: string; title: string; desc: string }> = {
   publisher: {
     icon: '📹', title: '视频发布器',
@@ -28,7 +22,6 @@ const CRED_MODULES: Record<string, { icon: string; title: string; desc: string }
     desc: '填入小程序凭证与配套同步通道后，方可上传 / 下载数据；当前不会同步任何数据。',
   },
 }
-
 export default function EnterpriseHub() {
   const [activeTab, setActiveTab] = useState('overview')
   const [session, setSession] = useState<any>({ loggedIn: false })
@@ -36,7 +29,6 @@ export default function EnterpriseHub() {
   const [templates, setTemplates] = useState<any[]>([])
   const [telemetry, setTelemetry] = useState<{ enabled: boolean; events: Array<any> }>({ enabled: false, events: [] })
   const [email, setEmail] = useState('')
-
   // 契约 D：模块配置（密钥掩码）
   const [config, setConfig] = useState<Record<string, ConfigModuleState>>({})
   // browser
@@ -51,15 +43,13 @@ export default function EnterpriseHub() {
   // 凭证表单
   const [credForm, setCredForm] = useState<Record<string, Record<string, string>>>({})
   const [credMsg, setCredMsg] = useState<Record<string, string>>({})
-
   const refreshReal = async () => {
     try {
       setSession(await get('/api/enterprise/auth/session'))
-      setPoints(await get('/api/enterprise/points/balance'))
-      setTemplates(await get('/api/enterprise/templates/list'))
+      setPoints((await get('/api/enterprise/points/balance')) as { balance: number; credits: number })
+      setTemplates((await get('/api/enterprise/templates/list')) as any[])
     } catch { /* 真实接口未就绪时保留默认值 */ }
   }
-
   const refreshTelemetry = async () => {
     try {
       const status = await get('/api/enterprise/telemetry/status') as any
@@ -69,14 +59,12 @@ export default function EnterpriseHub() {
       setTelemetry({ enabled: false, events: [] })
     }
   }
-
   const refreshConfig = async () => {
     try {
       const cfg = await getEnterpriseConfig()
       setConfig(cfg.modules ?? (cfg as any)?.config ?? {})
     } catch { /* 配置接口未就绪时保留空态 */ }
   }
-
   const refreshSurvey = async () => {
     try {
       const r = await getSurveyResults() as any
@@ -86,14 +74,11 @@ export default function EnterpriseHub() {
       setSurveyResults([])
     }
   }
-
   const downloadTemplate = async (templateId: number) => {
     await post(`/api/enterprise/templates/${templateId}/download`)
     await refreshReal()
   }
-
   useEffect(() => { refreshReal(); refreshTelemetry(); refreshConfig(); refreshSurvey() }, [])
-
   // ── browser：真开浏览器 ──
   const openTarget = async (target: 'deepseek' | 'chatgpt') => {
     setBrowserMsg('正在打开…')
@@ -111,7 +96,6 @@ export default function EnterpriseHub() {
       setBrowserMsg(e?.message || '打开失败（后端不可用）')
     }
   }
-
   // ── survey：提交 + 结果回显 ──
   const sendSurvey = async () => {
     if (!surveyAnswer.trim()) { setSurveyMsg('请填写答案'); return }
@@ -129,7 +113,6 @@ export default function EnterpriseHub() {
       setSurveyMsg(e?.message || '提交失败（后端不可用）')
     }
   }
-
   // ── student：本地提交 pending_manual_review ──
   const submitStudent = async () => {
     setStudentMsg(null)
@@ -144,7 +127,6 @@ export default function EnterpriseHub() {
       setStudentMsg({ status: 'error', text: e?.message || '提交失败（后端不可用）' })
     }
   }
-
   // ── 凭证保存 ──
   const credFields = (module: string): string[] => {
     const state = config[module]
@@ -152,7 +134,6 @@ export default function EnterpriseHub() {
       : state?.missing_credentials?.length ? state.missing_credentials
       : CRED_FIELDS[module] ?? []
   }
-
   const saveCreds = async (module: string) => {
     try {
       await saveEnterpriseConfig(module, credForm[module] ?? {})
@@ -162,7 +143,6 @@ export default function EnterpriseHub() {
       setCredMsg(m => ({ ...m, [module]: e?.message || '保存失败' }))
     }
   }
-
   const tabs: Array<{ id: string; label: string; badge?: 'real' | 'config' | 'demo' }> = [
     { id: 'overview', label: '📊 总览' },
     { id: 'auth', label: '👤 账号' },
@@ -178,9 +158,7 @@ export default function EnterpriseHub() {
     { id: 'survey', label: '📝 问卷', badge: 'real' },
     { id: 'telemetry', label: '📡 遥测' },
   ]
-
   const badgeLabel: Record<string, string> = { real: '·已接入', config: '·待配凭证', demo: '·规划中' }
-
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="mb-6">
@@ -189,7 +167,6 @@ export default function EnterpriseHub() {
           已接入：浏览器开窗 / 问卷 / 学生认证；凭证类模块填入本机凭证即可用；规划中模块明确标注，不返回假成功。
         </p>
       </div>
-
       {/* Tab栏 - 可滚动 */}
       <div className="glass rounded-2xl p-1 mb-6 flex gap-1 overflow-x-auto">
         {tabs.map(tab => (
@@ -202,7 +179,6 @@ export default function EnterpriseHub() {
           </button>
         ))}
       </div>
-
       {/* 总览 */}
       {activeTab === 'overview' && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -220,7 +196,6 @@ export default function EnterpriseHub() {
           ))}
         </div>
       )}
-
       {/* 账号（真实本地会话） */}
       {activeTab === 'auth' && (
         <div className="glass rounded-2xl p-6">
@@ -242,7 +217,6 @@ export default function EnterpriseHub() {
           )}
         </div>
       )}
-
       {/* 积分（本地账本） */}
       {activeTab === 'points' && (
         <div className="glass rounded-2xl p-6">
@@ -254,7 +228,6 @@ export default function EnterpriseHub() {
           </div>
         </div>
       )}
-
       {/* 模板市场（本地模板） */}
       {activeTab === 'templates' && (
         <div className="glass rounded-2xl p-6">
@@ -273,7 +246,6 @@ export default function EnterpriseHub() {
           </div>
         </div>
       )}
-
       {/* browser：真开浏览器（DeepSeek / ChatGPT） */}
       {activeTab === 'browser' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -288,7 +260,6 @@ export default function EnterpriseHub() {
           {browserMsg && <p className="text-xs text-gray-600">{browserMsg}</p>}
         </div>
       )}
-
       {/* survey：问卷提交 + 结果回显 */}
       {activeTab === 'survey' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -314,7 +285,6 @@ export default function EnterpriseHub() {
           </div>
         </div>
       )}
-
       {/* student：本地提交，pending_manual_review */}
       {activeTab === 'student' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -338,7 +308,6 @@ export default function EnterpriseHub() {
           </div>
         </div>
       )}
-
       {/* 凭证类模块：配置引导 + 缺失字段 */}
       {Object.keys(CRED_MODULES).includes(activeTab) && (() => {
         const meta = CRED_MODULES[activeTab]
@@ -375,7 +344,6 @@ export default function EnterpriseHub() {
           </div>
         )
       })()}
-
       {/* MCP：说明 + 跳转设置（本页不重复管理） */}
       {activeTab === 'mcp' && (
         <div className="glass rounded-2xl p-8 text-center border border-amber-300/50">
@@ -388,7 +356,6 @@ export default function EnterpriseHub() {
           </Link>
         </div>
       )}
-
       {/* 效率节：活动数据未接入（如实占位） */}
       {activeTab === 'festival' && (
         <div className="glass rounded-2xl p-8 text-center border border-amber-300/50">
@@ -398,7 +365,6 @@ export default function EnterpriseHub() {
           <p className="text-sm text-gray-500 max-w-lg mx-auto">活动规则、奖励配置与排名数据源尚未接入；当前不展示虚构奖励或排名。</p>
         </div>
       )}
-
       {/* 遥测：真实本地功能 */}
       {activeTab === 'telemetry' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -415,7 +381,6 @@ export default function EnterpriseHub() {
               {telemetry.enabled ? '已开启' : '已关闭'}
             </span>
           </div>
-
           <div className="flex gap-2">
             <Link to="/settings" className="px-4 py-2 bg-cd-accent text-white text-sm rounded-xl">
               去设置调整开关
@@ -424,7 +389,6 @@ export default function EnterpriseHub() {
               刷新事件
             </button>
           </div>
-
           {!telemetry.enabled ? (
             <p className="text-sm text-gray-500">
               遥测关闭时不会记录任何事件；如需排查采集失败 / AI 熔断 / 后端异常，请在设置中开启。

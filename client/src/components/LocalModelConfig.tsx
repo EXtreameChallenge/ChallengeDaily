@@ -1,16 +1,13 @@
+import { useState, useEffect, useCallback } from 'react'
+import { getLocalModelStatus, updateLocalModelConfig, listLocalModels, testLocalModel, type LocalModelConfig, type LocalModelStatus } from '../api/client'
+import { useToast } from './Toast'
+import { ToggleSwitch } from './shared'
+import { RefreshCw, Loader2, CheckCircle, XCircle, Zap } from 'lucide-react'
+
 /**
  * P19-4: 本地小模型降级配置 UI
  * 配置 Ollama 地址、模型选择、自动降级开关
  */
-import { useState, useEffect, useCallback } from 'react'
-import {
-  getLocalModelStatus, updateLocalModelConfig, listLocalModels, testLocalModel,
-  type LocalModelConfig, type LocalModelStatus,
-} from '../api/client'
-import { useToast } from './Toast'
-import { ToggleSwitch, useAsyncData, ApiErrorDisplay } from './shared'
-import { Cpu, RefreshCw, Loader2, CheckCircle, XCircle, Zap } from 'lucide-react'
-
 export default function LocalModelConfigPanel() {
   const toast = useToast()
   const [status, setStatus] = useState<LocalModelStatus | null>(null)
@@ -19,8 +16,7 @@ export default function LocalModelConfigPanel() {
   const [loading, setLoading] = useState(true)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
-  const [saving, setSaving] = useState(false)
-
+  const [, setSaving] = useState(false)
   const refresh = useCallback(async () => {
     try {
       const [statusRes, modelsRes] = await Promise.all([
@@ -36,9 +32,7 @@ export default function LocalModelConfigPanel() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => { refresh() }, [refresh])
-
   const handleUpdate = async (patch: Partial<LocalModelConfig>) => {
     if (!config) return
     const newConfig = { ...config, ...patch }
@@ -52,7 +46,6 @@ export default function LocalModelConfigPanel() {
       setSaving(false)
     }
   }
-
   const handleTest = async () => {
     setTesting(true)
     setTestResult(null)
@@ -71,13 +64,10 @@ export default function LocalModelConfigPanel() {
       setTesting(false)
     }
   }
-
   if (loading) {
     return <div className="text-xs text-cd-text-tertiary">加载中...</div>
   }
-
   const ollamaAvailable = status?.health?.available
-
   return (
     <div className="space-y-3">
       {/* Ollama 状态 */}
@@ -95,14 +85,12 @@ export default function LocalModelConfigPanel() {
           <RefreshCw size={11} />
         </button>
       </div>
-
       {!ollamaAvailable && (
         <div className="text-[10px] text-cd-text-tertiary p-2 bg-cd-bg-secondary rounded-lg">
           安装 Ollama：访问 <span className="text-cd-green">ollama.com</span> 下载安装，
           然后运行 <code className="text-cd-text">ollama pull qwen2.5:7b</code> 拉取模型
         </div>
       )}
-
       {/* 启用开关 */}
       <div className="flex items-center justify-between">
         <div>
@@ -114,7 +102,6 @@ export default function LocalModelConfigPanel() {
           onChange={(v) => handleUpdate({ enabled: v })}
         />
       </div>
-
       {config?.enabled && (
         <>
           {/* Base URL */}
@@ -128,7 +115,6 @@ export default function LocalModelConfigPanel() {
               className="w-full bg-cd-bg-secondary text-cd-text border border-cd-border rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-cd-green"
             />
           </div>
-
           {/* 模型选择 */}
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -182,7 +168,6 @@ export default function LocalModelConfigPanel() {
               )}
             </div>
           </div>
-
           {/* 自动降级 + 规则兜底 */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -206,7 +191,6 @@ export default function LocalModelConfigPanel() {
               />
             </div>
           </div>
-
           {/* 超时配置 */}
           <div>
             <label className="text-xs text-cd-text-secondary block mb-1">
@@ -219,7 +203,6 @@ export default function LocalModelConfigPanel() {
               className="w-full"
             />
           </div>
-
           {/* 测试按钮 */}
           <div className="flex items-center gap-2">
             <button

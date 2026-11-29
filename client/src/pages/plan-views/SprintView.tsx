@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Flame, TrendingDown, CheckCircle, Clock, AlertCircle, Target, Edit3, Check, X } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar, Cell } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts'
 import { request } from '../../api/client'
-import { WEEKDAY_LABELS, fmtDate } from './weekPlanUtils'
+import { WEEKDAY_LABELS } from './weekPlanUtils'
 
 interface SprintData {
   week_start: string
@@ -13,11 +13,9 @@ interface SprintData {
   burndown: { date: string; ideal: number; actual: number | null }[]
   daily_completion: { date: string; total: number; completed: number }[]
 }
-
 interface SprintViewProps {
   weekStart: string
 }
-
 export default function SprintView({ weekStart }: SprintViewProps) {
   const [data, setData] = useState<SprintData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -26,7 +24,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
   const [goalText, setGoalText] = useState('')
   const [goalEditing, setGoalEditing] = useState(false)
   const [goalSaving, setGoalSaving] = useState(false)
-
   useEffect(() => {
     setLoading(true)
     setError(null)
@@ -39,7 +36,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
       .then((d: unknown) => { const r = d as { goal_text: string }; setGoalText(r.goal_text || '') })
       .catch(() => { setGoalText('') })
   }, [weekStart])
-
   const handleSaveGoal = async () => {
     if (!goalText.trim()) return
     setGoalSaving(true)
@@ -51,7 +47,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
     }
     setGoalSaving(false)
   }
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -59,7 +54,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
       </div>
     )
   }
-
   if (error) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -69,9 +63,7 @@ export default function SprintView({ weekStart }: SprintViewProps) {
       </div>
     )
   }
-
   if (!data) return null
-
   // R2-3: Sprint 目标卡片
   const renderSprintGoal = () => {
     if (goalEditing) {
@@ -124,7 +116,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
       </div>
     )
   }
-
   const rate = data.completion_rate
   const hasTasks = data.total_tasks > 0
   const rateColor = !hasTasks
@@ -133,26 +124,22 @@ export default function SprintView({ weekStart }: SprintViewProps) {
   const rateBg = !hasTasks
     ? 'bg-cd-bg-card border-white/5'
     : rate >= 80 ? 'bg-green-500/10 border-green-500/20' : rate >= 50 ? 'bg-yellow-500/10 border-yellow-500/20' : 'bg-red-500/10 border-red-500/20'
-
   // 准备燃尽图数据
   const burndownData = data.burndown.map((b, i) => ({
     day: WEEKDAY_LABELS[i] || b.date,
     ideal: b.ideal,
     actual: b.actual,
   }))
-
   // 准备每日完成数据
   const dailyData = data.daily_completion.map((d, i) => ({
     day: WEEKDAY_LABELS[i] || d.date,
     completed: d.completed,
     remaining: d.total - d.completed,
   }))
-
   return (
     <div className="space-y-4">
       {/* R2-3: Sprint 目标 */}
       {renderSprintGoal()}
-
       {/* Sprint 概要卡片 */}
       <div className="grid grid-cols-4 gap-3">
         <div className={`rounded-2xl p-4 border ${rateBg}`}>
@@ -184,7 +171,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
           <div className="text-2xl font-bold text-cd-text">{data.total_tasks}</div>
         </div>
       </div>
-
       {/* 燃尽图 */}
       <div className="bg-cd-bg-card rounded-2xl p-5 border border-white/5">
         <h3 className="text-sm font-semibold text-cd-text mb-4">燃尽图 (Burndown Chart)</h3>
@@ -207,7 +193,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
           </LineChart>
         </ResponsiveContainer>
       </div>
-
       {/* 每日完成分布 */}
       <div className="bg-cd-bg-card rounded-2xl p-5 border border-white/5">
         <h3 className="text-sm font-semibold text-cd-text mb-4">每日任务完成分布</h3>
@@ -230,7 +215,6 @@ export default function SprintView({ weekStart }: SprintViewProps) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-
       {/* 进度条 */}
       <div className="bg-cd-bg-card rounded-2xl p-5 border border-white/5">
         <div className="flex items-center justify-between mb-2">

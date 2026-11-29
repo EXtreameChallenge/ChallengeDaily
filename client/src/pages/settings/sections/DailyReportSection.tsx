@@ -9,7 +9,6 @@ interface DailyReportSectionProps {
   autoDailyReportHour: number
   setAutoDailyReportHour: (v: number) => void
 }
-
 export function DailyReportSection({ highlighted, customInstr, setCustomInstr, autoDailyReport, setAutoDailyReport, autoDailyReportHour, setAutoDailyReportHour }: DailyReportSectionProps) {
   return (
       <section
@@ -20,7 +19,6 @@ export function DailyReportSection({ highlighted, customInstr, setCustomInstr, a
           <FileText size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">日报自定义指令</h2>
         </div>
-
         <div>
           <label className="text-xs text-cd-text-secondary block mb-1">
             追加到日报生成指令中的自定义要求（可选）
@@ -36,7 +34,6 @@ export function DailyReportSection({ highlighted, customInstr, setCustomInstr, a
         <div className="text-xs text-cd-text-tertiary">
           该指令会在生成日报时附加到 AI 提示词中，影响报告的重点和风格
         </div>
-
         {/* 每日定时生成日报 */}
         <div className="flex items-center justify-between mt-4 pt-4 border-t border-cd-border">
           <div>
@@ -70,5 +67,3 @@ export function DailyReportSection({ highlighted, customInstr, setCustomInstr, a
       </section>
   )
 }
-
-

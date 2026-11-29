@@ -1,9 +1,9 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { request } from '../api/client'
 import { Moon, ChevronDown, ChevronUp, FileText } from 'lucide-react'
-import InsightCards, { Insight } from './InsightCards'
 
+import InsightCards, { Insight } from './InsightCards'
 interface EveningData {
   status: string
   date: string
@@ -13,14 +13,12 @@ interface EveningData {
   insights: Insight[]
   existing_reflection: Record<string, unknown> | null
 }
-
 const REFLECTIONS = [
   { key: 'great', label: '很棒', emoji: '😄' },
   { key: 'good', label: '不错', emoji: '🙂' },
   { key: 'okay', label: '一般', emoji: '😐' },
   { key: 'tough', label: '艰难', emoji: '😮‍💨' },
 ]
-
 export default function EveningRitual() {
   const navigate = useNavigate()
   const [data, setData] = useState<EveningData | null>(null)
@@ -31,10 +29,8 @@ export default function EveningRitual() {
   const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [dismissed, setDismissed] = useState(false)
-
   const hour = new Date().getHours()
   const inWindow = hour >= 21
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -47,11 +43,9 @@ export default function EveningRitual() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => {
     if (inWindow) load()
   }, [inWindow, load])
-
   if (!inWindow || dismissed) return null
   if (loading) {
     return (
@@ -63,11 +57,9 @@ export default function EveningRitual() {
   if (!data || dismissed) return null
   const hasActivity = (data.tasks_done > 0 || data.tasks_total > 0 || (data.productivity?.score ?? 0) > 0)
   if (!hasActivity) return null
-
   const handleIgnore = (index: number) => {
     setInsights((prev) => prev.filter((_, i) => i !== index))
   }
-
   const handleGenerateReport = async () => {
     setSubmitting(true)
     try {
@@ -82,7 +74,6 @@ export default function EveningRitual() {
     }
     navigate('/report')
   }
-
   const score = data.productivity?.score ?? 0
   const scoreColor =
     score >= 80
@@ -90,7 +81,6 @@ export default function EveningRitual() {
       : score >= 50
         ? 'text-cd-text'
         : 'text-red-400'
-
   return (
     <div className="bg-cd-bg-card border border-cd-border rounded-2xl overflow-hidden">
       <button
@@ -107,7 +97,6 @@ export default function EveningRitual() {
           <ChevronUp size={16} className="text-cd-text-tertiary" />
         )}
       </button>
-
       {!collapsed && (
         <div className="px-4 pb-4 space-y-4">
           <div className="flex items-center gap-4 bg-cd-bg-secondary rounded-2xl px-4 py-3">
@@ -132,14 +121,12 @@ export default function EveningRitual() {
               </div>
             </div>
           </div>
-
           {insights.length > 0 && (
             <div>
               <div className="text-xs text-cd-text-secondary mb-2">今日洞察</div>
               <InsightCards insights={insights} onIgnore={handleIgnore} />
             </div>
           )}
-
           <div>
             <div className="text-xs text-cd-text-secondary mb-2">快速回顾</div>
             <div className="flex gap-2">
@@ -167,7 +154,6 @@ export default function EveningRitual() {
               className="mt-2 w-full bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-xs text-cd-text placeholder:text-cd-text-tertiary focus:outline-none focus:border-cd-accent/50 resize-none"
             />
           </div>
-
           <div className="flex gap-2 pt-1">
             <button
               onClick={handleGenerateReport}

@@ -3,9 +3,7 @@
  * 根据 mode 渲染不同粒度的刻度：hour(日) / day(周) / week(月) / month(年)
  */
 import React from 'react'
-
 export type TimeAxisMode = 'hour' | 'day' | 'week' | 'month'
-
 export interface TimeAxisProps {
   mode: TimeAxisMode
   /** 起始值（hour: 起始小时如8; day: 0=周一; week: 第几周; month: 起始月1-12） */
@@ -24,10 +22,8 @@ export interface TimeAxisProps {
   height?: number
   style?: React.CSSProperties
 }
-
 const WEEKDAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 const MONTH_LABELS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-
 const TimeAxis: React.FC<TimeAxisProps> = ({
   mode,
   start,
@@ -41,7 +37,6 @@ const TimeAxis: React.FC<TimeAxisProps> = ({
 }) => {
   let items: string[] = []
   let count = 0
-
   switch (mode) {
     case 'hour': {
       const s = start ?? 8
@@ -69,7 +64,6 @@ const TimeAxis: React.FC<TimeAxisProps> = ({
       break
     }
   }
-
   return (
     <div
       style={{
@@ -104,5 +98,4 @@ const TimeAxis: React.FC<TimeAxisProps> = ({
     </div>
   )
 }
-
 export default TimeAxis

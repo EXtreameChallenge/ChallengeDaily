@@ -9,10 +9,8 @@ interface ModalProps {
   footer?: ReactNode
   maxWidth?: string
 }
-
 export default function Modal({ open, onClose, title, children, footer, maxWidth = 'max-w-lg' }: ModalProps) {
   if (!open) return null
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
@@ -33,12 +31,10 @@ export default function Modal({ open, onClose, title, children, footer, maxWidth
             <X size={18} />
           </button>
         </div>
-
         {/* 表单内容 */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4" style={{ minHeight: 0 }}>
           {children}
         </div>
-
         {/* 底部按钮 */}
         {footer && (
           <div className="px-5 py-3.5 shrink-0" style={{ borderTop: '1px solid var(--cd-border)' }}>

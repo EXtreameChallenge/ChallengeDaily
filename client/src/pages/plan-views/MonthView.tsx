@@ -1,8 +1,8 @@
 import { CalendarDays, Target } from 'lucide-react'
-import { CATEGORY_COLORS, type MonthPlanData, type MonthPlanStats, type TodoV2 } from '../../api/client'
+import { type MonthPlanData, type MonthPlanStats, type TodoV2 } from '../../api/client'
+
 import GanttBar from '../../components/GanttBar'
 import TimeAxis from '../../components/TimeAxis'
-
 interface MonthViewProps {
   monthKey: string
   monthPlan: MonthPlanData
@@ -12,7 +12,6 @@ interface MonthViewProps {
   saveMonthGoal: () => void
   openDetail: (todo: TodoV2) => void
 }
-
 export default function MonthView({
   monthKey, monthPlan, monthStats, monthGoalDraft, setMonthGoalDraft, saveMonthGoal, openDetail,
 }: MonthViewProps) {
@@ -20,20 +19,16 @@ export default function MonthView({
   const daysInMonth = new Date(y, m, 0).getDate()
   // 计算该月有几周（ISO周）
   const firstDate = new Date(y, m - 1, 1)
-  const lastDate = new Date(y, m - 1, daysInMonth)
   const weekCount = Math.ceil((firstDate.getDay() + daysInMonth) / 7)
   const CELL_W = 100  // 每周格子宽度
-
   // 当前是第几周（用于高亮）
   const today = new Date()
   const isCurrentMonth = today.getFullYear() === y && today.getMonth() === m - 1
   const currentWeekIdx = isCurrentMonth ? Math.floor((today.getDate() + firstDate.getDay() - 1) / 7) : -1
-
   // 月完成率（环形）— 后端返回 0-100，转为 0-1 供 SVG 环计算
   const mRate = (monthStats?.completion_rate || 0) / 100
   const ringR = 34, ringC = 2 * Math.PI * ringR
   const ringOff = ringC - mRate * ringC
-
   // 构建甘特行：每个月任务一行，子任务缩进
   const ganttRows: { task: TodoV2; isChild: boolean; startWeek: number; spanWeeks: number }[] = []
   monthPlan.month_tasks.forEach(mt => {
@@ -58,7 +53,6 @@ export default function MonthView({
       ganttRows.push({ task: child, isChild: true, startWeek: sw, spanWeeks: 1 })
     })
   })
-
   return (
     <div className="flex h-full overflow-hidden">
       {/* 甘特主区 */}
@@ -68,7 +62,6 @@ export default function MonthView({
           <h2 className="text-sm font-semibold text-cd-text">{monthPlan.title || `${monthKey} 月计划`}</h2>
           {monthPlan.goal && <span className="text-xs text-cd-text-tertiary truncate">🎯 {monthPlan.goal}</span>}
         </div>
-
         {ganttRows.length === 0 ? (
           <div className="text-center py-8 text-cd-text-tertiary text-sm">
             <Target size={32} className="mx-auto mb-2 opacity-30" />
@@ -98,7 +91,6 @@ export default function MonthView({
               )}
               {/* 任务条 */}
               {ganttRows.map(({ task, isChild, startWeek, spanWeeks }, rowIdx) => {
-                const catColor = CATEGORY_COLORS[task.category] || '#9999B0'
                 const isDone = task.status === 'completed'
                 const progress = task.target_min > 0 ? task.progress_min / task.target_min : (task as any).progress_pct ? (task as any).progress_pct / 100 : 0
                 const top = rowIdx * 36 + 4
@@ -125,13 +117,11 @@ export default function MonthView({
             </div>
           </div>
         )}
-
         {/* 点击某周跳转提示 */}
         <div className="mt-2 text-[10px] text-cd-text-tertiary">
           提示：点击任务条查看详情 · 月任务显示为跨周长条，子任务按所属周定位
         </div>
       </div>
-
       {/* 右侧侧栏：月目标进度环 + 统计 */}
       <div className="overflow-y-auto scrollbar-thin p-4 flex flex-col gap-3" style={{ width: 240, background: 'var(--cd-bg-secondary)', borderLeft: '1px solid var(--cd-border)' }}>
         <h3 className="text-xs font-semibold text-cd-text">月度概览</h3>

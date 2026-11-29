@@ -1,9 +1,9 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Trash2, Calendar, Star } from 'lucide-react'
 import { getCountdowns, deleteCountdown, type Countdown } from '../api/client'
 import { useToast } from '../components/Toast'
-import CountdownCreateModal from '../components/CountdownCreateModal'
 
+import CountdownCreateModal from '../components/CountdownCreateModal'
 function daysUntil(targetDate: string): number {
   const target = new Date(targetDate)
   const today = new Date()
@@ -11,12 +11,10 @@ function daysUntil(targetDate: string): number {
   target.setHours(0, 0, 0, 0)
   return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
 }
-
 export default function Countdowns() {
   const [countdowns, setCountdowns] = useState<Countdown[]>([])
   const [modalOpen, setModalOpen] = useState(false)
   const toast = useToast()
-
   const load = useCallback(async () => {
     try {
       const { countdowns: data } = await getCountdowns()
@@ -25,9 +23,7 @@ export default function Countdowns() {
       toast.error('加载失败，请重试')
     }
   }, [toast])
-
   useEffect(() => { load() }, [load])
-
   const handleDelete = async (id: number) => {
     if (!window.confirm('确定删除该倒计时？')) return
     try {
@@ -37,9 +33,7 @@ export default function Countdowns() {
       toast.error('删除失败，请重试')
     }
   }
-
   const sorted = [...countdowns].sort((a, b) => daysUntil(a.target_date) - daysUntil(b.target_date))
-
   return (
     <div className="min-h-screen p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -51,9 +45,7 @@ export default function Countdowns() {
           <Plus size={18} /> 新建倒数日
         </button>
       </div>
-
       <CountdownCreateModal open={modalOpen} onClose={() => setModalOpen(false)} onCreated={load} />
-
       {sorted.length === 0 ? (
         <div className="text-center py-12 text-cd-text-secondary">
           <Star size={48} className="mx-auto mb-3 opacity-30" />

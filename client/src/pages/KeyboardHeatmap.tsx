@@ -1,12 +1,11 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- 键盘接口返回体为动态 JSON，局部断言即可 */
 import { useState, useEffect, useCallback } from 'react'
 import { get, post } from '../api/client'
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- 键盘接口返回体为动态 JSON，局部断言即可 */
 interface KeyStat {
   key: string
   count: number
 }
-
 const KEYBOARD_ROWS = [
   ['Esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'],
   ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', 'Backspace'],
@@ -15,7 +14,6 @@ const KEYBOARD_ROWS = [
   ['Shift', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', 'Shift'],
   ['Ctrl', 'Win', 'Alt', 'Space', 'Alt', 'Fn', 'Ctrl'],
 ]
-
 export default function KeyboardHeatmap() {
   const [stats, setStats] = useState<Record<string, number>>({})
   const [hotkeys, setHotkeys] = useState<KeyStat[]>([])
@@ -23,7 +21,6 @@ export default function KeyboardHeatmap() {
   const [soundEnabled, setSoundEnabled] = useState(false)
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState('')
-
   const fetchData = useCallback(async () => {
     try {
       const data: any = await get('/api/keyboard/stats')
@@ -35,14 +32,12 @@ export default function KeyboardHeatmap() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => {
     fetchData()
     get('/api/keyboard/sound/status').then((s: any) => setSoundEnabled(!!s?.enabled)).catch(() => {})
     const timer = setInterval(fetchData, 5000)
     return () => clearInterval(timer)
   }, [fetchData])
-
   const toggleListening = async () => {
     try {
       const res: any = listening ? await post('/api/keyboard/stop') : await post('/api/keyboard/start')
@@ -51,7 +46,6 @@ export default function KeyboardHeatmap() {
       setMsg('')
     } catch (e: any) { setMsg(e?.message || '操作失败') }
   }
-
   const toggleSound = async () => {
     try {
       const data: any = await post('/api/keyboard/sound/toggle', { enabled: !soundEnabled })
@@ -60,7 +54,6 @@ export default function KeyboardHeatmap() {
       setMsg('')
     } catch (e: any) { setMsg(e?.message || '音效不可用') }
   }
-
   const resetStats = async () => {
     try {
       const res: any = await post('/api/keyboard/reset')
@@ -68,7 +61,6 @@ export default function KeyboardHeatmap() {
       fetchData()
     } catch (e: any) { setMsg(e?.message || '重置失败') }
   }
-
   const maxCount = Math.max(...Object.values(stats), 1)
   const getHeatColor = (count: number) => {
     if (count === 0) return 'transparent'
@@ -79,7 +71,6 @@ export default function KeyboardHeatmap() {
     if (ratio < 0.75) return 'rgba(239, 68, 68, 0.6)'
     return 'rgba(220, 38, 38, 0.85)'
   }
-
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -104,7 +95,6 @@ export default function KeyboardHeatmap() {
             className="px-4 py-2 rounded-xl text-sm font-medium bg-gray-200 text-gray-700">重置</button>
         </div>
       </div>
-
       {loading ? <div className="text-center py-20 text-gray-500">加载中...</div> : (
         <>
           <div className="glass rounded-2xl p-6 mb-6">
@@ -127,7 +117,6 @@ export default function KeyboardHeatmap() {
               ))}
             </div>
           </div>
-
           <div className="glass rounded-2xl p-6">
             <h2 className="text-base font-semibold mb-4">🔥 热门按键 Top 20</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

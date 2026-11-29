@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Sankey, ResponsiveContainer, Tooltip, Layer, Rectangle } from 'recharts'
 import { getSankeyData, type SankeyLink } from '../api/client'
-import dayjs from 'dayjs'
 
+import dayjs from 'dayjs'
 // 分类配色
 const CAT_COLORS: Record<string, string> = {
   '上午': '#fbbf24', '中午': '#f97316', '下午': '#ef4444', '晚间': '#8b5cf6', '夜间': '#3b82f6',
@@ -10,21 +10,17 @@ const CAT_COLORS: Record<string, string> = {
   '产品': '#8b5cf6', '设计': '#ec4899', '管理': '#f59e0b', '文档': '#84cc16',
   '会议': '#f97316', '沟通': '#eab308', '学习': '#06b6d4', '生活': '#94a3b8',
 }
-
 interface SankeyNode {
   name: string
 }
-
 interface SankeyData {
   nodes: SankeyNode[]
   links: Array<{ source: number; target: number; value: number }>
 }
-
 export default function SankeyChart({ date }: { date?: string }) {
   const [data, setData] = useState<{ nodes: string[]; links: SankeyLink[] } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -35,7 +31,6 @@ export default function SankeyChart({ date }: { date?: string }) {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [date])
-
   const sankeyData = useMemo<SankeyData | null>(() => {
     if (!data || data.nodes.length === 0 || data.links.length === 0) return null
     const nodeIndex = new Map(data.nodes.map((n, i) => [n, i]))
@@ -50,15 +45,12 @@ export default function SankeyChart({ date }: { date?: string }) {
         })),
     }
   }, [data])
-
   if (loading) return <div className="text-center py-8 text-cd-text-tertiary animate-pulse">加载桑基图...</div>
   if (error) return <div className="text-center py-8 text-red-400 text-sm">{error}</div>
   if (!sankeyData || sankeyData.links.length === 0) {
     return <div className="text-center py-8 text-cd-text-tertiary text-sm">暂无数据，开始使用电脑后将生成时间流动图</div>
   }
-
   const totalMin = sankeyData.links.reduce((s, l) => s + l.value, 0)
-
   return (
     <div className="card">
       <div className="flex items-center justify-between mb-3">

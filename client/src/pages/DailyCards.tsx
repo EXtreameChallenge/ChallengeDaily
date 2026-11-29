@@ -1,29 +1,22 @@
-﻿import { useState, useEffect, useCallback } from 'react'
-import {
-  ChevronLeft, ChevronRight, Calendar, Loader2, CheckCircle, Flame, Timer,
-  BarChart3, Trophy, Sparkles, FileText, TrendingUp,
-} from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { ChevronLeft, ChevronRight, Calendar, Loader2, CheckCircle, Flame, Timer, BarChart3, Trophy, Sparkles, FileText, TrendingUp } from 'lucide-react'
 import { getDailyCard, getDailyCardText, getTodayStr, formatLocalDate, type DailyCardData } from '../api/client'
 import { useToast } from '../components/Toast'
 
 const GRADE_COLORS: Record<string, string> = {
   S: 'text-gold', A: 'text-cd-green', B: 'text-cd-accent', C: 'text-yellow-400', D: 'text-cd-text-tertiary',
 }
-
 const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-
 function formatDate(d: string) {
   const date = new Date(d + 'T00:00:00')
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAY_LABELS[date.getDay()]}`
 }
-
 export default function DailyCards() {
   const toast = useToast()
   const [currentDate, setCurrentDate] = useState(getTodayStr())
   const [card, setCard] = useState<DailyCardData | null>(null)
   const [loading, setLoading] = useState(false)
   const [copying, setCopying] = useState(false)
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -35,9 +28,7 @@ export default function DailyCards() {
       setLoading(false)
     }
   }, [currentDate])
-
   useEffect(() => { load() }, [load])
-
   const goPrev = () => {
     const d = new Date(currentDate + 'T00:00:00')
     d.setDate(d.getDate() - 1)
@@ -49,7 +40,6 @@ export default function DailyCards() {
     if (d <= new Date()) setCurrentDate(formatLocalDate(d))
   }
   const goToday = () => setCurrentDate(getTodayStr())
-
   const handleCopyText = async () => {
     setCopying(true)
     try {
@@ -63,11 +53,9 @@ export default function DailyCards() {
       setCopying(false)
     }
   }
-
   const s = card?.summary
   const hasData = s && (s.total_tasks > 0 || s.total_focus_min > 0 || s.total_work_min > 0)
   const gradeColor = s ? GRADE_COLORS[s.grade] || 'text-cd-text' : ''
-
   return (
     <div className="max-w-3xl mx-auto">
       {/* 顶部日期导航 */}
@@ -86,7 +74,6 @@ export default function DailyCards() {
           <ChevronRight size={20} />
         </button>
       </div>
-
       {/* 快速跳转 */}
       <div className="flex items-center gap-2 mb-6">
         <button onClick={goToday} className="px-3 py-1 rounded-2xl text-xs bg-cd-bg-input text-cd-text-secondary hover:bg-white/5 transition">
@@ -107,7 +94,6 @@ export default function DailyCards() {
           </button>
         )}
       </div>
-
       {/* 卡片内容 */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
@@ -141,7 +127,6 @@ export default function DailyCards() {
                   <span className="text-[10px] text-cd-text-tertiary">{s!.productivity_score}分</span>
                 </div>
               </div>
-
               {/* 概览 */}
               <div className="flex-1">
                 <div className="text-sm font-semibold text-cd-text mb-2 flex items-center gap-1">
@@ -167,7 +152,6 @@ export default function DailyCards() {
                 </div>
               </div>
             </div>
-
             {/* 活动时间范围 */}
             {card!.activity_first_ts && card!.activity_last_ts && (
               <div className="mt-4 pt-3 border-t border-white/5 text-xs text-cd-text-tertiary">
@@ -180,7 +164,6 @@ export default function DailyCards() {
               </div>
             )}
           </div>
-
           {/* 详细数据网格 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 待办完成 */}
@@ -200,7 +183,6 @@ export default function DailyCards() {
                 </div>
               </div>
             )}
-
             {/* 专注会话 */}
             {card!.pomodoro_sessions.length > 0 && (
               <div className="bg-cd-bg-card rounded-2xl border border-white/5 p-4">
@@ -218,7 +200,6 @@ export default function DailyCards() {
                 </div>
               </div>
             )}
-
             {/* 工作分布 */}
             {Object.keys(card!.activity_categories).length > 0 && (
               <div className="bg-cd-bg-card rounded-2xl border border-white/5 p-4">
@@ -242,7 +223,6 @@ export default function DailyCards() {
                 </div>
               </div>
             )}
-
             {/* 习惯打卡 */}
             {card!.habits_logged.length > 0 && (
               <div className="bg-cd-bg-card rounded-2xl border border-white/5 p-4">
@@ -261,7 +241,6 @@ export default function DailyCards() {
                 </div>
               </div>
             )}
-
             {/* 成就解锁 */}
             {card!.achievements_unlocked.length > 0 && (
               <div className="bg-cd-bg-card rounded-2xl border border-white/5 p-4 md:col-span-2">

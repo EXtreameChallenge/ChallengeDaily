@@ -1,9 +1,8 @@
-﻿import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { Zap, Plus, Trash2, Play, Bell, Brain, FileText, Clock, Activity, AlertTriangle } from 'lucide-react'
 import { getRules, createRule, deleteRule, toggleRule, evaluateRules, type Rule, type RuleEvalResult } from '../api/client'
 import { RULE_TEMPLATES, type RuleTemplate } from '../data/ruleTemplates'
 import { useToast } from '../components/Toast'
-
 const ACTION_ICONS: Record<string, typeof Bell> = {
   notify: Bell,
   ai_advice: Brain,
@@ -11,7 +10,6 @@ const ACTION_ICONS: Record<string, typeof Bell> = {
   webhook: Zap,
   start_pomodoro: Play,
 }
-
 const TRIGGER_ICONS: Record<string, typeof Clock> = {
   time: Clock,
   pomodoro_complete: Play,
@@ -22,7 +20,6 @@ const TRIGGER_ICONS: Record<string, typeof Clock> = {
   meeting_heavy: Activity,
   idle_too_long: Clock,
 }
-
 // 模板 trigger_type → 后端 trigger_type 映射
 const TRIGGER_TYPE_MAP: Record<string, string> = {
   condition: 'idle_too_long',
@@ -30,22 +27,18 @@ const TRIGGER_TYPE_MAP: Record<string, string> = {
   activity: 'deep_work',
   event: 'pomodoro_complete',
 }
-
 // 模板 action_type → 后端 action_type 映射
 const ACTION_TYPE_MAP: Record<string, string> = {
   notification: 'notify',
   generate_report: 'auto_report_draft',
 }
-
 export default function WorkflowEditor() {
   const [rules, setRules] = useState<Rule[]>([])
   const [triggered, setTriggered] = useState<RuleEvalResult[]>([])
-  const [loading, setLoading] = useState(false)
+  const [, setLoading] = useState(false)
   const [evaluating, setEvaluating] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
-  const [selectedTemplate, setSelectedTemplate] = useState<RuleTemplate | null>(null)
   const { toast } = useToast()
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -54,9 +47,7 @@ export default function WorkflowEditor() {
     } catch { /* ignore */ }
     setLoading(false)
   }, [])
-
   useEffect(() => { load() }, [load])
-
   const handleCreateFromTemplate = async (tpl: RuleTemplate) => {
     try {
       const triggerType = TRIGGER_TYPE_MAP[tpl.trigger_type] || tpl.trigger_type
@@ -76,7 +67,6 @@ export default function WorkflowEditor() {
       toast('error', '创建规则失败')
     }
   }
-
   const handleDelete = async (id: number) => {
     try {
       await deleteRule(id)
@@ -86,14 +76,12 @@ export default function WorkflowEditor() {
       toast('error', '删除失败')
     }
   }
-
   const handleToggle = async (rule: Rule) => {
     try {
       await toggleRule(rule.id, rule.enabled === 0)
       setRules(rules.map(r => r.id === rule.id ? { ...r, enabled: rule.enabled === 0 ? 1 : 0 } : r))
     } catch { toast('error', '更新失败') }
   }
-
   const handleEvaluate = async () => {
     setEvaluating(true)
     try {
@@ -107,7 +95,6 @@ export default function WorkflowEditor() {
     } catch { toast('error', '评估失败') }
     setEvaluating(false)
   }
-
   return (
     <div className="max-w-5xl mx-auto p-6">
       {/* Header */}
@@ -131,7 +118,6 @@ export default function WorkflowEditor() {
           </button>
         </div>
       </div>
-
       {/* Template Panel */}
       {showTemplates && (
         <div className="bg-cd-bg-card rounded-2xl p-5 border border-cd-accent/20 mb-6">
@@ -167,7 +153,6 @@ export default function WorkflowEditor() {
           </div>
         </div>
       )}
-
       {/* Triggered Rules */}
       {triggered.length > 0 && (
         <div className="bg-orange-500/10 border border-orange-400/20 rounded-2xl p-4 mb-6">
@@ -192,14 +177,12 @@ export default function WorkflowEditor() {
           </div>
         </div>
       )}
-
       {/* Rules Canvas */}
       <div className="bg-cd-bg-card rounded-2xl p-5 border border-white/5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-cd-text">规则画布</h2>
           <span className="text-xs text-cd-text-tertiary">{rules.length} 条规则</span>
         </div>
-
         {rules.length === 0 ? (
           <div className="text-center py-12">
             <div className="w-16 h-16 rounded-2xl bg-cd-accent/10 flex items-center justify-center mx-auto mb-4">
@@ -257,10 +240,8 @@ export default function WorkflowEditor() {
                         <div className="text-xs text-cd-text-tertiary truncate">{rule.description}</div>
                       </div>
                     </div>
-
                     {/* Arrow */}
                     <div className="text-cd-text-tertiary text-lg flex-shrink-0">→</div>
-
                     {/* THEN block */}
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <div className={`w-8 h-8 rounded-2xl flex items-center justify-center ${
@@ -270,7 +251,6 @@ export default function WorkflowEditor() {
                       </div>
                       <div className="text-xs text-cd-text-secondary">{rule.action_type}</div>
                     </div>
-
                     {/* Controls */}
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <label className="relative inline-flex items-center cursor-pointer">
@@ -288,7 +268,6 @@ export default function WorkflowEditor() {
                       </button>
                     </div>
                   </div>
-
                   {/* Last fired */}
                   {rule.last_fired_at && (
                     <div className="text-[10px] text-cd-text-tertiary mt-2 ml-10">
@@ -301,7 +280,6 @@ export default function WorkflowEditor() {
           </div>
         )}
       </div>
-
       <div className="text-xs text-cd-text-tertiary text-center mt-4">
         规则引擎会在后台定期评估 · 触发后执行对应动作（通知/AI建议/自动日报草稿/Webhook推送）
       </div>

@@ -1,14 +1,11 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any -- 应用锁状态为动态 JSON，局部断言即可 */
 import { useState, useEffect, useCallback } from 'react'
-import { Lock, Unlock, Fingerprint, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { Lock, Fingerprint, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { get, post } from '../api/client'
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- 应用锁状态为动态 JSON，局部断言即可 */
 // 应用级隐私锁：密码 + Windows Hello + 闲置自动锁 + 模块级锁
 const LOCK_STORAGE_KEY = 'cd_app_lock_v1'
-const IDLE_LOCK_KEY = 'cd_idle_lock_v1'
-const MODULE_LOCK_KEY = 'cd_module_lock_v1'
 const MAX_FAIL_ATTEMPTS = 5
-
 interface LockConfig {
   enabled: boolean
   passwordHash: string  // 仅存 hash，不存明文
@@ -22,7 +19,6 @@ interface LockConfig {
   failAttempts: number
   lastFailAt: number
 }
-
 const DEFAULT_CONFIG: LockConfig = {
   enabled: false,
   passwordHash: '',
@@ -32,13 +28,11 @@ const DEFAULT_CONFIG: LockConfig = {
   failAttempts: 0,
   lastFailAt: 0,
 }
-
 async function hashPassword(pw: string): Promise<string> {
   const enc = new TextEncoder().encode('cd_salt_v1_' + pw)
   const buf = await crypto.subtle.digest('SHA-256', enc)
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('')
 }
-
 function loadConfig(): LockConfig {
   try {
     const raw = localStorage.getItem(LOCK_STORAGE_KEY)
@@ -46,11 +40,9 @@ function loadConfig(): LockConfig {
     return { ...DEFAULT_CONFIG, ...JSON.parse(raw) }
   } catch { return DEFAULT_CONFIG }
 }
-
 function saveConfig(cfg: LockConfig) {
   localStorage.setItem(LOCK_STORAGE_KEY, JSON.stringify(cfg))
 }
-
 // 闲置检测 hook
 function useIdleDetection(minutes: number, onIdle: () => void) {
   useEffect(() => {
@@ -69,7 +61,6 @@ function useIdleDetection(minutes: number, onIdle: () => void) {
     }
   }, [minutes, onIdle])
 }
-
 // 解锁界面
 export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const [password, setPassword] = useState('')
@@ -77,7 +68,6 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const [error, setError] = useState('')
   const [cfg, setCfg] = useState(loadConfig())
   const [locked, setLocked] = useState(true)
-
   const tryHello = useCallback(async () => {
     if (!window.electronAPI?.windowsHello) {
       setError('当前系统不支持 Windows Hello')
@@ -93,7 +83,6 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       }
     } catch { setError('Windows Hello 调用失败') }
   }, [onUnlock])
-
   const submit = useCallback(async () => {
     const hash = await hashPassword(password)
     if (hash === cfg.passwordHash) {
@@ -113,9 +102,7 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       }
     }
   }, [password, cfg, onUnlock])
-
   if (!locked) return null
-
   return (
     <div className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center select-none">
       <div className="w-80 max-w-[90vw]">
@@ -151,7 +138,6 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     </div>
   )
 }
-
 // 设置面板（嵌入 Settings 页）
 export function AppLockSettings() {
   const [cfg, setCfg] = useState(loadConfig())
@@ -160,7 +146,6 @@ export function AppLockSettings() {
   const [recoveryWord, setRecoveryWord] = useState('')
   const [msg, setMsg] = useState('')
   const [backend, setBackend] = useState<any>(null)
-
   // B30：密码真相走后端 app_lock（含恢复词），本地仅保留 Hello/闲置/模块锁偏好
   useEffect(() => {
     get('/api/enterprise/app-lock/status').then((s: any) => {
@@ -169,13 +154,11 @@ export function AppLockSettings() {
     }).catch(() => setBackend(null))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
   const update = (patch: Partial<LockConfig>) => {
     const next = { ...cfg, ...patch }
     setCfg(next)
     saveConfig(next)
   }
-
   const setPassword = async () => {
     if (newPw.length < 4) { setMsg('密码至少 4 位'); return }
     if (newPw !== confirmPw) { setMsg('两次输入不一致'); return }
@@ -192,7 +175,6 @@ export function AppLockSettings() {
     setNewPw(''); setConfirmPw(''); setRecoveryWord('')
     setMsg('应用锁已启用（后端口令 + 恢复词已保存）')
   }
-
   const disable = async () => {
     try {
       await post('/api/enterprise/app-lock/disable', {})
@@ -202,7 +184,6 @@ export function AppLockSettings() {
     setBackend({ enabled: false })
     setMsg('应用锁已关闭')
   }
-
   return (
     <div className="bg-cd-bg-card rounded-2xl p-5 border border-white/5 space-y-4">
       <div className="flex items-center gap-2">
@@ -212,7 +193,6 @@ export function AppLockSettings() {
           {cfg.enabled ? '已启用' : '未启用'}
         </span>
       </div>
-
       {!cfg.enabled ? (
         <div className="space-y-2">
           <input type="password" value={newPw} onChange={e => setNewPw(e.target.value)}
@@ -282,29 +262,23 @@ export function AppLockSettings() {
     </div>
   )
 }
-
 // 主 Hook：在 App.tsx 使用
 export function useAppLock() {
   const [cfg, setCfg] = useState(loadConfig())
   const [locked, setLocked] = useState(false)
-
   // 启动时若启用则锁定
   useEffect(() => {
     const c = loadConfig()
     setCfg(c)
     if (c.enabled) setLocked(true)
   }, [])
-
   // 闲置自动锁
   useIdleDetection(cfg.idleMinutes, () => {
     if (cfg.enabled) setLocked(true)
   })
-
   const unlock = useCallback(() => setLocked(false), [])
-
   return { locked, unlock, cfg }
 }
-
 // 模块级锁检查（用于日记等敏感模块）
 export function checkModuleLock(module: 'diary' | 'profile' | 'settings'): boolean {
   const cfg = loadConfig()

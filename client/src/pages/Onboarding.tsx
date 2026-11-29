@@ -1,42 +1,15 @@
-﻿import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { updateSettings, testAiConnection, updatePreferences } from '../api/client'
-import {
-  Sparkles,
-  Bot,
-  Clock,
-  Shield,
-  ChevronRight,
-  ChevronLeft,
-  CheckCircle,
-  Loader2,
-  Eye,
-  EyeOff,
-  Zap,
-  Heart,
-  LayoutDashboard,
-  CalendarDays,
-  CheckSquare,
-  Timer,
-  FileText,
-  BarChart3,
-  Brain,
-  Trophy,
-  Settings as SettingsIcon,
-  Tags,
-  Activity,
-} from 'lucide-react'
+import { Sparkles, Bot, Clock, Shield, ChevronRight, ChevronLeft, CheckCircle, Loader2, Eye, EyeOff, Zap, Heart, LayoutDashboard, CalendarDays, BarChart3, Settings as SettingsIcon, Tags, Activity } from 'lucide-react'
 
 const STEPS = ['welcome', 'feature-tour', 'ai', 'work-hours', 'personalize', 'done'] as const
 type Step = typeof STEPS[number]
-
 interface OnboardingProps {
   onComplete: () => void
 }
-
 export default function Onboarding({ onComplete }: OnboardingProps) {
   const [step, setStep] = useState<Step>('welcome')
   const stepIdx = STEPS.indexOf(step)
-
   // AI 配置
   const [aiEnabled, setAiEnabled] = useState(true)
   const [useFreeModel, setUseFreeModel] = useState(true)
@@ -49,16 +22,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const [aiTestResult, setAiTestResult] = useState<{ ok: boolean; message: string } | null>(null)
   // 用于取消进行中的 AI 连接测试，避免组件卸载或重复触发后 setState 产生竞态
   const testAiAbortRef = useRef<AbortController | null>(null)
-
   // 工作时间
   const [workStart, setWorkStart] = useState(9)
   const [workEnd, setWorkEnd] = useState(18)
-
   // P11-2：个性化偏好
   const [nickname, setNickname] = useState('')
   const [reportStyle, setReportStyle] = useState<'concise' | 'balanced' | 'detailed'>('balanced')
   const [encouragementLevel, setEncouragementLevel] = useState<'subtle' | 'warm' | 'energetic'>('warm')
-
   const handleTestAi = async () => {
     setAiTesting(true)
     setAiTestResult(null)
@@ -77,19 +47,16 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       if (!controller.signal.aborted) setAiTesting(false)
     }
   }
-
   const handleUseFreeModel = () => {
     setUseFreeModel(true)
     setApiBase('https://open.bigmodel.cn/api/paas/v4')
     setApiVisionModel('glm-4v-flash')
     setApiTextModel('glm-4-flash')
   }
-
   // 组件卸载时取消进行中的 AI 测试请求，避免卸载后 setState 产生竞态
   useEffect(() => {
     return () => testAiAbortRef.current?.abort()
   }, [])
-
   const handleComplete = async () => {
     // 保存设置到后端
     try {
@@ -127,7 +94,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     localStorage.setItem('cd_onboarding_done_at', new Date().toISOString())
     onComplete()
   }
-
   const goNext = () => {
     if (step === 'done') {
       handleComplete()
@@ -136,12 +102,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     const nextIdx = Math.min(stepIdx + 1, STEPS.length - 1)
     setStep(STEPS[nextIdx])
   }
-
   const goPrev = () => {
     const prevIdx = Math.max(stepIdx - 1, 0)
     setStep(STEPS[prevIdx])
   }
-
   return (
     <div className="flex-1 flex items-center justify-center bg-cd-bg">
       <div className="w-full max-w-lg px-8">
@@ -160,7 +124,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             />
           ))}
         </div>
-
         {/* ─── 步骤内容 ─── */}
         <div className="animate-fade-in">
           {step === 'welcome' && <WelcomeStep />}
@@ -207,7 +170,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           )}
           {step === 'done' && <DoneStep />}
         </div>
-
         {/* ─── 导航按钮 ─── */}
         <div className="flex items-center justify-between mt-8">
           <button
@@ -218,7 +180,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <ChevronLeft size={16} />
             上一步
           </button>
-
           <button
             onClick={goNext}
             className="flex items-center gap-1 px-6 py-2.5 rounded-2xl text-sm font-medium bg-cd-green hover:bg-cd-green-dark text-white transition-colors"
@@ -231,7 +192,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     </div>
   )
 }
-
 /* ═══════════════════════════════════════════
    Step: Welcome
    ═══════════════════════════════════════════ */
@@ -245,7 +205,6 @@ function WelcomeStep() {
       <p className="text-cd-text-secondary text-sm mb-6">
         AI 智能工作日报助手，自动记录你的工作轨迹
       </p>
-
       <div className="grid grid-cols-3 gap-4 text-center">
         {[
           { icon: Sparkles, title: '智能截图', desc: '后台静默捕获屏幕，AI 视觉识别工作内容' },
@@ -264,7 +223,6 @@ function WelcomeStep() {
     </div>
   )
 }
-
 /* ═══════════════════════════════════════════
    Step: Feature Tour（功能导览 — 整合后的三大区域）
    ═══════════════════════════════════════════ */
@@ -303,7 +261,6 @@ function FeatureTourStep() {
       ],
     },
   ]
-
   const moreItems = [
     { icon: Tags, label: '应用标签' },
     { icon: Activity, label: '数据校准' },
@@ -311,7 +268,6 @@ function FeatureTourStep() {
     { icon: Bot, label: '智能代理' },
     { icon: SettingsIcon, label: '设置' },
   ]
-
   return (
     <div>
       <div className="flex items-center gap-2 mb-1">
@@ -321,7 +277,6 @@ function FeatureTourStep() {
       <p className="text-xs text-cd-text-tertiary mb-5">
         左侧导航已整合为三大区域，相似功能用折叠子菜单收纳。点开父项即可看到细分入口，不会一眼看到一堆链接。
       </p>
-
       <div className="space-y-2.5">
         {groups.map(({ icon: Icon, label, desc, items }) => (
           <div key={label} className="card p-3">
@@ -345,7 +300,6 @@ function FeatureTourStep() {
           </div>
         ))}
       </div>
-
       <div className="mt-3 card p-2.5">
         <div className="text-[10px] font-medium text-cd-text-tertiary uppercase tracking-wider mb-1.5">
           导航底部「更多」
@@ -362,7 +316,6 @@ function FeatureTourStep() {
     </div>
   )
 }
-
 /* ═══════════════════════════════════════════
    Step: AI Configuration
    ═══════════════════════════════════════════ */
@@ -396,7 +349,6 @@ function AIStep({
       <p className="text-xs text-cd-text-tertiary mb-5">
         AI 会识别截图内容，自动分类并生成摘要。不用 AI 也可以用基础规则分类。
       </p>
-
       {/* AI 开关 */}
       <div className="flex items-center justify-between mb-4">
         <span className="text-sm text-cd-text">启用 AI 分析</span>
@@ -414,7 +366,6 @@ function AIStep({
           />
         </button>
       </div>
-
       {aiEnabled && (
         <div className="space-y-3 animate-fade-in">
           {/* 一键免费配置 */}
@@ -439,7 +390,6 @@ function AIStep({
             </div>
             {useFreeModel && <CheckCircle size={18} className="text-cd-green shrink-0" />}
           </button>
-
           {/* 自定义配置 */}
           <button
             onClick={() => setUseFreeModel(false)}
@@ -462,7 +412,6 @@ function AIStep({
             </div>
             {!useFreeModel && <CheckCircle size={18} className="text-cd-green shrink-0" />}
           </button>
-
           {/* 自定义配置表单 */}
           {!useFreeModel && (
             <div className="space-y-3 animate-fade-in border border-cd-border rounded-2xl p-4 bg-cd-bg-secondary">
@@ -518,7 +467,6 @@ function AIStep({
               </div>
             </div>
           )}
-
           {/* 免费模型需要的 API Key */}
           {useFreeModel && (
             <div className="space-y-3 animate-fade-in border border-cd-border rounded-2xl p-4 bg-cd-bg-secondary">
@@ -545,7 +493,6 @@ function AIStep({
               </div>
             </div>
           )}
-
           {/* AI 测试 */}
           {apiKey && (
             <div>
@@ -572,7 +519,6 @@ function AIStep({
           )}
         </div>
       )}
-
       {!aiEnabled && (
         <div className="text-xs text-cd-text-tertiary bg-cd-bg-secondary rounded-2xl p-3 mt-2">
           不启用 AI 时，将使用应用名称规则进行基础分类，无法生成智能摘要。
@@ -582,7 +528,6 @@ function AIStep({
     </div>
   )
 }
-
 /* ═══════════════════════════════════════════
    Step: Work Hours
    ═══════════════════════════════════════════ */
@@ -595,7 +540,6 @@ function WorkHoursStep({
 }) {
   const hours = Array.from({ length: 24 }, (_, i) => i)
   const totalWorkHours = workEnd > workStart ? workEnd - workStart : 24 - workStart + workEnd
-
   return (
     <div>
       <div className="flex items-center gap-2 mb-1">
@@ -605,7 +549,6 @@ function WorkHoursStep({
       <p className="text-xs text-cd-text-tertiary mb-5">
         只在工作时间段内自动截图记录，休息时间不打扰。你也可以在设置中随时调整。
       </p>
-
       <div className="card space-y-5">
         {/* 时间条可视化 */}
         <div className="flex gap-0.5">
@@ -623,7 +566,6 @@ function WorkHoursStep({
             )
           })}
         </div>
-
         <div className="grid grid-cols-2 gap-6">
           <div>
             <label className="text-xs text-cd-text-secondary block mb-2">工作开始</label>
@@ -654,7 +596,6 @@ function WorkHoursStep({
             />
           </div>
         </div>
-
         <div className="text-center text-xs text-cd-text-tertiary">
           每天将自动记录约 {totalWorkHours} 小时的工作轨迹
         </div>
@@ -662,7 +603,6 @@ function WorkHoursStep({
     </div>
   )
 }
-
 /* ═══════════════════════════════════════════
    Step: Done
    ═══════════════════════════════════════════ */
@@ -676,7 +616,6 @@ function DoneStep() {
       <p className="text-sm text-cd-text-secondary mb-6">
         ChallengeDaily 已开始在后台默默记录你的工作轨迹
       </p>
-
       <div className="space-y-3 text-left max-w-xs mx-auto">
         {[
           '截图每 60 秒自动采集一次，可在设置中调整',
@@ -695,7 +634,6 @@ function DoneStep() {
     </div>
   )
 }
-
 /* ═══════════════════════════════════════════
    Step: Personalize (P11-2 个性化偏好)
    ═══════════════════════════════════════════ */
@@ -718,7 +656,6 @@ function PersonalizeStep({
     { value: 'warm', label: '温暖', desc: '像朋友一样鼓励你' },
     { value: 'energetic', label: '活泼', desc: '元气满满，热情激励' },
   ] as const
-
   return (
     <div>
       <div className="flex items-center gap-2 mb-1">
@@ -728,7 +665,6 @@ function PersonalizeStep({
       <p className="text-xs text-cd-text-tertiary mb-5">
         让 ChallengeDaily 更懂你。这些设置随时可在设置页面修改。
       </p>
-
       {/* 昵称 */}
       <div className="mb-4">
         <label className="text-xs text-cd-text-secondary block mb-1">昵称（可选）</label>
@@ -742,7 +678,6 @@ function PersonalizeStep({
         />
         <p className="text-[10px] text-cd-text-tertiary mt-1">用于 AI 生成的早安问候与日报称呼</p>
       </div>
-
       {/* 报告风格 */}
       <div className="mb-4">
         <label className="text-xs text-cd-text-secondary block mb-2">日报风格</label>
@@ -765,7 +700,6 @@ function PersonalizeStep({
           ))}
         </div>
       </div>
-
       {/* 鼓励强度 */}
       <div>
         <label className="text-xs text-cd-text-secondary block mb-2">鼓励语气</label>

@@ -1,46 +1,20 @@
-﻿import { useState, useEffect, useCallback } from 'react'
-import {
-  generateDailyReport,
-  generateWeeklyReport,
-  generateMonthlyReport,
-  getDailyReportContent,
-  getTodayStats,
-  getPomodoroSummary,
-  getDailyCredibility,
-  getCustomTemplates,
-  saveCustomTemplate,
-  deleteCustomTemplate,
-  request,
-  submitReportToChannels,
-  scoreReportQuality,
-  exportReportAsObsidian,
-  type TodayStats,
-  type PomodoroSummary,
-  type DailyCredibility,
-  type CustomTemplate,
-  type ReportQualityResult,
-} from '../api/client'
+import { useState, useEffect, useCallback } from 'react'
+import { generateDailyReport, generateWeeklyReport, generateMonthlyReport, getDailyReportContent, getTodayStats, getPomodoroSummary, getDailyCredibility, getCustomTemplates, saveCustomTemplate, deleteCustomTemplate, request, submitReportToChannels, scoreReportQuality, exportReportAsObsidian, type TodayStats, type PomodoroSummary, type DailyCredibility, type CustomTemplate, type ReportQualityResult } from '../api/client'
 import { useTimeout, useAsyncData } from '../components/shared'
 import { useToast } from '../components/Toast'
+import { FileText, Calendar, Sparkles, Copy, Check, Download, Save, Trash2, BookOpen, Send, Gauge, BookMarked, Plus, Pencil, Star, Eye, X, Variable, CheckCircle2 } from 'lucide-react'
+import { getReportTemplates, createReportTemplate, updateReportTemplate, deleteReportTemplate, setDefaultTemplate, previewTemplate, type ReportTemplate } from '../api/reportTemplates'
+
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { FileText, Calendar, Sparkles, Copy, Check, Download, Save, Trash2, BookOpen, Send, Gauge, BookMarked, Plus, Pencil, Star, Eye, X, Variable, CheckCircle2 } from 'lucide-react'
 import dayjs from 'dayjs'
-import {
-  getReportTemplates, createReportTemplate, updateReportTemplate,
-  deleteReportTemplate, setDefaultTemplate, previewTemplate,
-  type ReportTemplate,
-} from '../api/reportTemplates'
-
 type ReportType = 'daily' | 'weekly' | 'monthly'
 type TemplateType = 'standard' | 'simple' | 'technical' | 'okr' | 'ai' | 'deep'
-
 const REPORT_TYPES: { value: ReportType; label: string }[] = [
   { value: 'daily', label: '日报' },
   { value: 'weekly', label: '周报' },
   { value: 'monthly', label: '月报' },
 ]
-
 const TEMPLATE_TYPES: { value: TemplateType; label: string; desc: string }[] = [
   { value: 'standard', label: '标准', desc: '完整工作概要 + 分类统计' },
   { value: 'simple', label: '简洁', desc: '精炼要点，一页搞定' },
@@ -49,7 +23,6 @@ const TEMPLATE_TYPES: { value: TemplateType; label: string; desc: string }[] = [
   { value: 'ai', label: 'AI 智能', desc: '调用文本模型生成自然语言日报' },
   { value: 'deep', label: '深度洞察', desc: '13板块叙事日记+心理分析+项目追踪' },
 ]
-
 export default function Report() {
   const toast = useToast()
   const [reportType, setReportType] = useState<ReportType>('daily')
@@ -65,7 +38,6 @@ export default function Report() {
   const [templateName, setTemplateName] = useState('')
   const [qualityResult, setQualityResult] = useState<ReportQualityResult | null>(null)
   const [scoring, setScoring] = useState(false)
-
   // ── P0-3: 报告模板系统 ──
   const [tplList, setTplList] = useState<ReportTemplate[]>([])
   const [customTemplateId, setCustomTemplateId] = useState<number | null>(null)
@@ -76,7 +48,6 @@ export default function Report() {
   const [editContent, setEditContent] = useState('')
   const [previewMd, setPreviewMd] = useState('')
   const [savingTpl, setSavingTpl] = useState(false)
-
   // 周报模式时拉取目标对比
   useEffect(() => {
     if (reportType !== 'weekly') {
@@ -95,10 +66,8 @@ export default function Report() {
       })
     return () => { cancelled = true }
   }, [reportType])
-
   // 安全 setTimeout — copied 状态自动消失
   useTimeout(() => setCopied(false), copied ? 2000 : null)
-
   // 加载已有报告内容和统计（fire-and-forget，不阻断页面）
   const { data: initialData } = useAsyncData<{ content: string; stats: TodayStats | null }>(
     async () => {
@@ -115,8 +84,6 @@ export default function Report() {
   )
   // 优先显示用户生成的内容，否则显示初始加载的
   const content = generating ? '' : (generatedContent || initialData?.content || '')
-  const stats = initialData?.stats || null
-
   // 番茄统计与数据可信度（fire-and-forget，仅日报时展示）
   const { data: pomodoroStats } = useAsyncData<PomodoroSummary | null>(
     async () => {
@@ -138,7 +105,6 @@ export default function Report() {
     },
     [],
   )
-
   const handleGenerate = async () => {
     setGenerating(true)
     setGeneratedContent('')
@@ -166,13 +132,11 @@ export default function Report() {
       setGenerating(false)
     }
   }
-
   const handleCopy = () => {
     navigator.clipboard.writeText(content)
     setCopied(true)
     toast.success('已复制到剪贴板')
   }
-
   // 一键提交日报到飞书/钉钉/邮件等通道
   const handleSubmit = async () => {
     if (!content) { toast.error('请先生成日报'); return }
@@ -189,7 +153,6 @@ export default function Report() {
     } catch { toast.error('提交失败') }
     setSubmitting(false)
   }
-
   // 日报质量4维评分
   const handleScore = async () => {
     if (!content) { toast.error('请先生成日报'); return }
@@ -201,7 +164,6 @@ export default function Report() {
     } catch { toast.error('评分失败') }
     setScoring(false)
   }
-
   const handleDownload = () => {
     const typeLabel = REPORT_TYPES.find(t => t.value === reportType)?.label || '报告'
     const filename = `ChallengeDaily_${typeLabel}_${dayjs().format('YYYYMMDD')}.md`
@@ -213,7 +175,6 @@ export default function Report() {
     a.click()
     URL.revokeObjectURL(url)
   }
-
   // P12-2: 导出为 Obsidian Dataview 双向链接格式
   const [obsidianExporting, setObsidianExporting] = useState(false)
   const handleExportObsidian = async () => {
@@ -239,7 +200,6 @@ export default function Report() {
       setObsidianExporting(false)
     }
   }
-
   // ── 自定义模板：加载/保存/删除 ──
   const loadCustomTemplates = useCallback(async () => {
     try {
@@ -247,9 +207,7 @@ export default function Report() {
       setCustomTemplates(res.templates || [])
     } catch { /* 静默失败 */ }
   }, [])
-
   useEffect(() => { loadCustomTemplates() }, [loadCustomTemplates])
-
   const handleSaveTemplate = async () => {
     const name = templateName.trim()
     if (!name || !content) {
@@ -266,7 +224,6 @@ export default function Report() {
       toast.error('保存失败')
     }
   }
-
   const handleDeleteTemplate = async (id: number) => {
     try {
       const res = await deleteCustomTemplate(id)
@@ -276,12 +233,10 @@ export default function Report() {
       toast.error('删除失败')
     }
   }
-
   const handleLoadTemplate = (tpl: CustomTemplate) => {
     setGeneratedContent(tpl.content)
     toast.success(`已加载模板：${tpl.name}`)
   }
-
   // ── P0-3: 报告模板系统：加载 / 编辑 / 保存 / 删除 / 设默认 / 预览 ──
   const loadTemplates = useCallback(async () => {
     try {
@@ -291,9 +246,7 @@ export default function Report() {
       setCustomTemplateId(prev => prev ?? null)
     } catch { /* 静默失败 */ }
   }, [])
-
   useEffect(() => { loadTemplates() }, [loadTemplates])
-
   const openCreateEditor = () => {
     setEditingId(null)
     setEditName('')
@@ -302,7 +255,6 @@ export default function Report() {
     setPreviewMd('')
     setEditorOpen(true)
   }
-
   const openEditEditor = (tpl: ReportTemplate) => {
     setEditingId(tpl.id)
     setEditName(tpl.name)
@@ -311,11 +263,9 @@ export default function Report() {
     setPreviewMd('')
     setEditorOpen(true)
   }
-
   const insertPlaceholder = (ph: string) => {
     setEditContent(prev => prev + '{{' + ph + '}}')
   }
-
   // 实时预览（防抖 600ms）
   useEffect(() => {
     if (!editorOpen || !editContent.trim()) { setPreviewMd(''); return }
@@ -327,7 +277,6 @@ export default function Report() {
     }, 600)
     return () => clearTimeout(t)
   }, [editContent, editorOpen])
-
   const handleSaveTpl = async () => {
     const name = editName.trim()
     if (!name || !editContent.trim()) {
@@ -347,7 +296,6 @@ export default function Report() {
       await loadTemplates()
     } catch { toast.error('保存模板失败') } finally { setSavingTpl(false) }
   }
-
   const handleDeleteTpl = async (id: number) => {
     try {
       await deleteReportTemplate(id)
@@ -356,7 +304,6 @@ export default function Report() {
       await loadTemplates()
     } catch { toast.error('删除模板失败') }
   }
-
   const handleSetDefaultTpl = async (id: number) => {
     try {
       await setDefaultTemplate(id)
@@ -364,13 +311,10 @@ export default function Report() {
       await loadTemplates()
     } catch { toast.error('设为默认失败') }
   }
-
   const PLACEHOLDERS = ['date','activities','todos_completed','todos_pending','pomodoro_count','focus_minutes','apps_top5','user_name','user_role']
-
   return (
     <div className="animate-fade-in space-y-5">
       <h1 className="text-lg font-semibold text-cd-text">生成报告</h1>
-
       {/* ─── 类型与模板选择 ─────────────────── */}
       <div className="card space-y-4">
         {/* 报告类型 */}
@@ -393,7 +337,6 @@ export default function Report() {
             ))}
           </div>
         </div>
-
         {/* 月报月份选择 */}
         {reportType === 'monthly' && (
           <div>
@@ -406,7 +349,6 @@ export default function Report() {
             />
           </div>
         )}
-
         {/* 模板类型（仅在日报时显示） */}
         {reportType === 'daily' && (
           <div>
@@ -429,7 +371,6 @@ export default function Report() {
             </div>
           </div>
         )}
-
         {/* 自定义模板选择（仅日报） */}
         {reportType === 'daily' && (
           <div>
@@ -446,7 +387,6 @@ export default function Report() {
             </select>
           </div>
         )}
-
         {/* 生成按钮 */}
         <button
           onClick={handleGenerate}
@@ -457,7 +397,6 @@ export default function Report() {
           {generating ? 'AI 生成中...' : '一键生成'}
         </button>
       </div>
-
       {/* ─── P0-3: 模板管理 ────────────────────────── */}
       <div className="card p-4">
         <div className="flex items-center justify-between mb-3">
@@ -506,7 +445,6 @@ export default function Report() {
           ))}
         </div>
       </div>
-
       {/* ─── 报告内容 ────────────────────────── */}
       {content && (
         <div className="card">
@@ -610,7 +548,6 @@ export default function Report() {
           </div>
         </div>
       )}
-
       {/* ─── 日报质量4维评分面板 ────────────── */}
       {qualityResult && (
         <div className="card p-5 mt-4">
@@ -629,7 +566,6 @@ export default function Report() {
               }`}>{qualityResult.grade}</span>
             </div>
           </div>
-
           {/* 4维评分条 */}
           <div className="space-y-3 mb-4">
             {[
@@ -658,14 +594,12 @@ export default function Report() {
               </div>
             ))}
           </div>
-
           {/* 综合建议 */}
           <div className="text-xs text-cd-text-secondary bg-cd-bg-secondary rounded-2xl p-3 border border-cd-border">
             {qualityResult.overall_suggestion}
           </div>
         </div>
       )}
-
       {/* ─── 周目标完成对比（仅周报时展示） ────────────── */}
       {reportType === 'weekly' && weeklyGoal && weeklyGoal.total > 0 && (
         <div className="card p-4">
@@ -693,7 +627,6 @@ export default function Report() {
           </div>
         </div>
       )}
-
       {/* ─── 番茄统计卡片（仅日报时展示） ────────────── */}
       {reportType === 'daily' && pomodoroStats && pomodoroStats.total > 0 && (
         <div className="card p-4">
@@ -718,7 +651,6 @@ export default function Report() {
           </div>
         </div>
       )}
-
       {/* ─── 数据可信度卡片（仅日报时展示） ────────────── */}
       {reportType === 'daily' && credibility && (
         <div className="card p-4">
@@ -751,7 +683,6 @@ export default function Report() {
           </p>
         </div>
       )}
-
       {/* ─── 我的模板列表 ────────────── */}
       {customTemplates.length > 0 && (
         <div className="card p-4">
@@ -776,7 +707,6 @@ export default function Report() {
           </div>
         </div>
       )}
-
       {/* ─── 保存模板弹窗 ────────────── */}
       {showSaveModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowSaveModal(false)}>
@@ -801,7 +731,6 @@ export default function Report() {
           </div>
         </div>
       )}
-
       {/* ─── P0-3: 模板编辑器弹窗 ────────────── */}
       {editorOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setEditorOpen(false)}>
@@ -810,7 +739,6 @@ export default function Report() {
               <h3 className="text-base font-medium text-cd-text">{editingId ? '编辑模板' : '新建模板'}</h3>
               <button onClick={() => setEditorOpen(false)} className="p-1 text-cd-text-tertiary hover:text-cd-text"><X size={16} /></button>
             </div>
-
             <div className="p-5 space-y-3 overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -830,7 +758,6 @@ export default function Report() {
                   className="bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl px-3 py-2 text-sm focus:outline-none focus:border-cd-green"
                 />
               </div>
-
               {/* 占位符提示 */}
               <div>
                 <div className="text-xs text-cd-text-secondary mb-1.5">可用占位符（点击插入）</div>
@@ -843,7 +770,6 @@ export default function Report() {
                   ))}
                 </div>
               </div>
-
               {/* 编辑 / 预览 双栏 */}
               <div className="grid grid-cols-2 gap-3" style={{ minHeight: 360 }}>
                 <div className="flex flex-col">
@@ -869,7 +795,6 @@ export default function Report() {
                 </div>
               </div>
             </div>
-
             <div className="flex items-center justify-end gap-3 px-5 py-3 border-t border-cd-border">
               <button onClick={() => setEditorOpen(false)}
                 className="px-4 py-2 text-sm text-cd-text-tertiary hover:text-cd-text">取消</button>

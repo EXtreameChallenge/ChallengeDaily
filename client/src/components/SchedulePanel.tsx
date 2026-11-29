@@ -8,11 +8,9 @@ interface ScheduleBlock {
   task: string
   type: string
 }
-
 interface Props {
   initialSchedule?: ScheduleBlock[]
 }
-
 const TYPE_ICONS: Record<string, string> = {
   focus: '🍅',
   meeting: '📅',
@@ -21,14 +19,12 @@ const TYPE_ICONS: Record<string, string> = {
   admin: '📋',
   default: '📌',
 }
-
 export default function SchedulePanel({ initialSchedule }: Props) {
   const [schedule, setSchedule] = useState<ScheduleBlock[]>(initialSchedule || [])
   const [loading, setLoading] = useState(false)
   const [adopted, setAdopted] = useState(false)
   const [error, setError] = useState('')
   const [hasFetched, setHasFetched] = useState(false)
-
   const fetchSchedule = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -42,7 +38,6 @@ export default function SchedulePanel({ initialSchedule }: Props) {
       setLoading(false)
     }
   }, [])
-
   const handleAdopt = async () => {
     setLoading(true)
     setError('')
@@ -58,7 +53,6 @@ export default function SchedulePanel({ initialSchedule }: Props) {
       setLoading(false)
     }
   }
-
   if (!schedule.length && !loading) {
     if (hasFetched) {
       return (
@@ -84,7 +78,6 @@ export default function SchedulePanel({ initialSchedule }: Props) {
       </div>
     )
   }
-
   return (
     <div className="space-y-2">
       {loading && (
@@ -93,7 +86,6 @@ export default function SchedulePanel({ initialSchedule }: Props) {
           加载中...
         </div>
       )}
-
       {!loading && schedule.map((block, idx) => (
         <div
           key={idx}
@@ -110,11 +102,9 @@ export default function SchedulePanel({ initialSchedule }: Props) {
           </div>
         </div>
       ))}
-
       {error && (
         <div className="text-xs text-red-400 py-1">{error}</div>
       )}
-
       {adopted ? (
         <div className="flex items-center gap-2 text-xs text-cd-green py-2 justify-center">
           <Check size={14} /> 已采纳排程

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Save, Calendar, Sparkles, Image as ImageIcon, Mic, Link2, X, CheckCircle, Flame, Timer, BarChart3, Trophy, ChevronDown, FileText } from 'lucide-react'
 import { getDiary, saveDiary, getDiaries, getDailyCard, getDailyCardText, getTodayStr, formatLocalDate, type Diary as DiaryType, type DiaryMedia, type DailyCardData } from '../api/client'
 import { useToast } from '../components/Toast'
@@ -13,16 +13,14 @@ const MOODS = [
   { emoji: '🥱', label: '无聊', color: 'text-gray-400' },
   { emoji: '🥳', label: '兴奋', color: 'text-pink-400' },
 ]
-
 function formatDate(d: string) {
   const date = new Date(d)
   const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
   return `${date.getFullYear()}年${date.getMonth()+1}月${date.getDate()}日 ${weekdays[date.getDay()]}`
 }
-
 export default function Diary() {
   const [currentDate, setCurrentDate] = useState(getTodayStr())
-  const [diary, setDiary] = useState<DiaryType | null>(null)
+  const [, setDiary] = useState<DiaryType | null>(null)
   const [mood, setMood] = useState('')
   const [weather, setWeather] = useState('')
   const [content, setContent] = useState('')
@@ -43,12 +41,10 @@ export default function Diary() {
   const toast = useToast()
   // 用于在组件卸载时清理 savedFlash 的 setTimeout
   const flashTimerRef = useRef<number | undefined>(undefined)
-
   // 「今日完成」自动卡片（借鉴 GoalDay 核心创新：数据自动关联）
   const [dailyCard, setDailyCard] = useState<DailyCardData | null>(null)
   const [cardExpanded, setCardExpanded] = useState(false)
   const [cardLoading, setCardLoading] = useState(false)
-
   const loadDailyCard = useCallback(async () => {
     setCardLoading(true)
     try {
@@ -60,9 +56,7 @@ export default function Diary() {
       setCardLoading(false)
     }
   }, [currentDate])
-
   useEffect(() => { loadDailyCard() }, [loadDailyCard])
-
   // 一键插入「今日完成」到日记正文
   const handleInsertCard = async () => {
     try {
@@ -76,7 +70,6 @@ export default function Diary() {
       toast.error('插入失败，请重试')
     }
   }
-
   const load = useCallback(async () => {
     try {
       const { diary: d } = await getDiary(currentDate)
@@ -90,22 +83,18 @@ export default function Diary() {
       try { setMedia(d?.media_json ? JSON.parse(d.media_json) : []) } catch { setMedia([]) }
     } catch { toast.error('加载日记失败') }
   }, [currentDate, toast])
-
   const loadDates = useCallback(async () => {
     try {
       const { dates } = await getDiaries(90)
       setDiaryDates(dates)
     } catch { toast.error('加载日期列表失败') }
   }, [toast])
-
   useEffect(() => { load() }, [load])
   useEffect(() => { loadDates() }, [loadDates])
-
   // 组件卸载时清理 flash 定时器
   useEffect(() => {
     return () => { if (flashTimerRef.current) clearTimeout(flashTimerRef.current) }
   }, [])
-
   const handleSave = async () => {
     setSaving(true)
     try {
@@ -120,19 +109,16 @@ export default function Diary() {
     } catch { toast.error('保存失败，请重试') }
     setSaving(false)
   }
-
   const goPrev = () => {
     const d = new Date(currentDate)
     d.setDate(d.getDate() - 1)
     setCurrentDate(formatLocalDate(d))
   }
-
   const goNext = () => {
     const d = new Date(currentDate)
     d.setDate(d.getDate() + 1)
     if (d <= new Date()) setCurrentDate(formatLocalDate(d))
   }
-
   // 图片上传：转 base64 存储（本地日记，不上云）
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -146,7 +132,6 @@ export default function Diary() {
     })
     e.target.value = ''
   }
-
   // 录音
   const handleRecordToggle = async () => {
     if (recording) {
@@ -175,9 +160,7 @@ export default function Diary() {
       } catch { toast.error('无法访问麦克风') }
     }
   }
-
   const hasDiary = diaryDates.includes(currentDate)
-
   return (
     <div className="min-h-screen p-6 max-w-3xl mx-auto">
       {/* 顶部导航 */}
@@ -194,7 +177,6 @@ export default function Diary() {
           <ChevronRight size={20} />
         </button>
       </div>
-
       {/* 心情选择 */}
       <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5 mb-4">
         <div className="text-sm text-cd-text-secondary mb-3">今天的心情</div>
@@ -209,7 +191,6 @@ export default function Diary() {
           ))}
         </div>
       </div>
-
       {/* 「今日完成」自动卡片 — 借鉴 GoalDay 数据自动关联 */}
       {dailyCard && (dailyCard.summary.total_tasks > 0 || dailyCard.summary.total_focus_min > 0 || dailyCard.summary.total_work_min > 0) && (
         <TodayCompleteCard
@@ -220,7 +201,6 @@ export default function Diary() {
           loading={cardLoading}
         />
       )}
-
       {/* 日记内容 */}
       <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5 mb-4">
         <div className="flex items-center justify-between mb-2">
@@ -243,7 +223,6 @@ export default function Diary() {
           <input ref={imageInputRef} type="file" accept="image/*" multiple className="hidden"
             onChange={handleImageUpload} />
         </div>
-
         {/* 链接输入框 */}
         {showLinkInput && (
           <div className="flex gap-2 mb-2">
@@ -256,7 +235,6 @@ export default function Diary() {
             </button>
           </div>
         )}
-
         {/* 媒体预览区 */}
         {media.length > 0 && (
           <div className="flex gap-2 flex-wrap mb-2">
@@ -285,12 +263,10 @@ export default function Diary() {
             ))}
           </div>
         )}
-
         <textarea value={content} onChange={e => setContent(e.target.value)}
           placeholder="写下今天的故事..."
           className="w-full bg-cd-bg-input border border-white/5 rounded-2xl p-3 text-cd-text placeholder:text-cd-text-secondary min-h-[200px] resize-y focus:outline-none focus:border-cd-accent/40 text-base leading-[1.8]" />
       </div>
-
       {/* 亮点和感恩 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5">
@@ -306,7 +282,6 @@ export default function Diary() {
             className="w-full bg-cd-bg-input border border-white/5 rounded-2xl px-3 py-2 text-cd-text text-sm focus:outline-none focus:border-cd-accent/40" />
         </div>
       </div>
-
       {/* 标签 */}
       <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5 mb-4">
         <div className="text-sm text-cd-text-secondary mb-2">标签（逗号分隔）</div>
@@ -314,13 +289,11 @@ export default function Diary() {
           placeholder="如：高效,开会,突破..."
           className="w-full bg-cd-bg-input border border-white/5 rounded-2xl px-3 py-2 text-cd-text text-sm focus:outline-none focus:border-cd-accent/40" />
       </div>
-
       {/* 保存按钮 */}
       <button onClick={handleSave} disabled={saving}
         className="w-full py-3 bg-cd-accent/20 text-cd-accent rounded-2xl border border-cd-accent/30 hover:bg-cd-accent/30 transition font-medium flex items-center justify-center gap-2 disabled:opacity-50">
         <Save size={18} /> {saving ? '保存中...' : savedFlash ? '已保存 ✓' : '保存日记'}
       </button>
-
       {/* 日记日历导航（GoalDay翻页体验） */}
       {diaryDates.length > 0 && (
         <div className="mt-6">
@@ -338,7 +311,6 @@ export default function Diary() {
     </div>
   )
 }
-
 /* ═══════════════════════════════════════════
    「今日完成」自动卡片组件（借鉴 GoalDay 核心创新）
    自动汇总当天待办/习惯/专注/活动/成就，一键插入日记
@@ -346,7 +318,6 @@ export default function Diary() {
 const GRADE_COLORS: Record<string, string> = {
   S: 'text-gold', A: 'text-cd-green', B: 'text-cd-accent', C: 'text-yellow-400', D: 'text-cd-text-tertiary',
 }
-
 function TodayCompleteCard({
   card, expanded, onToggle, onInsert, loading,
 }: {
@@ -358,7 +329,6 @@ function TodayCompleteCard({
 }) {
   const s = card.summary
   const gradeColor = GRADE_COLORS[s.grade] || 'text-cd-text'
-
   return (
     <div className="bg-gradient-to-br from-cd-bg-card to-cd-bg-card/80 rounded-2xl border border-cd-accent/20 mb-4 overflow-hidden">
       {/* 概览栏 */}
@@ -377,7 +347,6 @@ function TodayCompleteCard({
             <span className={`text-lg font-bold ${gradeColor}`}>{s.grade}</span>
           </div>
         </div>
-
         {/* 数据概览 */}
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-cd-text mb-1">今日完成</div>
@@ -391,7 +360,6 @@ function TodayCompleteCard({
             )}
           </div>
         </div>
-
         {/* 操作按钮 */}
         <div className="flex gap-1.5 shrink-0">
           <button onClick={onInsert} title="插入到日记"
@@ -404,7 +372,6 @@ function TodayCompleteCard({
           </button>
         </div>
       </div>
-
       {/* 展开详情 */}
       {expanded && !loading && (
         <div className="px-4 pb-4 space-y-3 animate-fade-in border-t border-white/5 pt-3">
@@ -425,7 +392,6 @@ function TodayCompleteCard({
               </div>
             </div>
           )}
-
           {/* 专注会话 */}
           {card.pomodoro_sessions.length > 0 && (
             <div>
@@ -445,7 +411,6 @@ function TodayCompleteCard({
               </div>
             </div>
           )}
-
           {/* 工作分布 */}
           {Object.keys(card.activity_categories).length > 0 && (
             <div>
@@ -461,7 +426,6 @@ function TodayCompleteCard({
               </div>
             </div>
           )}
-
           {/* 习惯打卡 */}
           {card.habits_logged.length > 0 && (
             <div>
@@ -475,7 +439,6 @@ function TodayCompleteCard({
               </div>
             </div>
           )}
-
           {/* 成就解锁 */}
           {card.achievements_unlocked.length > 0 && (
             <div>
@@ -491,7 +454,6 @@ function TodayCompleteCard({
               </div>
             </div>
           )}
-
           {/* 活动时间范围 */}
           {card.activity_first_ts && card.activity_last_ts && (
             <div className="text-[10px] text-cd-text-tertiary pt-1 border-t border-white/5">

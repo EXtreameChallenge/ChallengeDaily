@@ -1,12 +1,12 @@
-﻿/**
+import { useState, useEffect, useRef } from 'react'
+import { Timer, Target, RotateCw, ChevronDown, ChevronUp } from 'lucide-react'
+import { createTodo, getGoals, POMODORO_SIZES, type TaskLevel, formatLocalDate, getWeekStart, type Goal } from '../api/client'
+
+/**
  * TaskCreateModal — 统一任务创建弹窗
  * 基于 Modal 组件，保持全局弹窗风格一致
  */
-import { useState, useEffect, useRef } from 'react'
-import { Timer, Target, RotateCw, ChevronDown, ChevronUp } from 'lucide-react'
 import Modal from './Modal'
-import { createTodo, getGoals, POMODORO_SIZES, type TaskLevel, formatLocalDate, getWeekStart, type Goal } from '../api/client'
-
 const CATEGORIES: { value: string; emoji: string }[] = [
   { value: '开发', emoji: '💻' }, { value: '测试', emoji: '🧪' },
   { value: '运维', emoji: '🔧' }, { value: '数据分析', emoji: '📊' },
@@ -15,10 +15,8 @@ const CATEGORIES: { value: string; emoji: string }[] = [
   { value: '会议', emoji: '👥' }, { value: '沟通', emoji: '💬' },
   { value: '学习', emoji: '📖' }, { value: '生活', emoji: '🏠' },
 ]
-
 type PomodoroSize = 'big' | 'small'
 type TaskMode = 'timer' | 'goal' | 'habit'
-
 interface TaskCreateModalProps {
   open: boolean
   onClose: () => void
@@ -33,9 +31,10 @@ interface TaskCreateModalProps {
     task_level: TaskLevel
     parent_id: number
     month_key: string
+    plan_start_min: number
+    plan_end_min: number
   }>
 }
-
 export default function TaskCreateModal({ open, onClose, onCreated, defaults }: TaskCreateModalProps) {
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('开发')
@@ -54,7 +53,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
   const [goals, setGoals] = useState<Goal[]>([])
   const [goalId, setGoalId] = useState<number | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
-
   useEffect(() => {
     if (open) {
       setTitle(defaults?.title ?? '')
@@ -77,14 +75,12 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
       getGoals('active').then(r => setGoals(r.goals)).catch(() => setGoals([]))
     }
   }, [open, defaults])
-
   const sizeConfig = POMODORO_SIZES[pomodoroSize]
   const derivedMinutes = estimatedPomodoros * sizeConfig.work
   const totalMinutes = targetMinOverride > 0 ? targetMinOverride : derivedMinutes
   const breakMinutes = estimatedPomodoros > 1
     ? (Math.floor((estimatedPomodoros - 1) / 4) * 15 + (estimatedPomodoros - 1 - Math.floor((estimatedPomodoros - 1) / 4) * 4) * sizeConfig.short_break)
     : 0
-
   const handleCreate = async () => {
     if (!title.trim() || saving) return
     setSaving(true)
@@ -121,7 +117,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
       if (defaults?.parent_id) data.parent_id = defaults.parent_id
       if (defaults?.month_key) data.month_key = defaults.month_key
       if (goalId) data.goal_id = goalId
-
       const res = await createTodo(data as Parameters<typeof createTodo>[0])
       onCreated?.(res.id)
       onClose()
@@ -131,9 +126,7 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
       setSaving(false)
     }
   }
-
   const PRIORITY_COLORS = ['#ef4444', '#f59e0b', '#eab308', '#22c55e', '#6b7280']
-
   return (
     <Modal
       open={open}
@@ -170,7 +163,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
           className="w-full bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-sm text-cd-text placeholder:text-cd-text-tertiary focus:outline-none focus:border-cd-accent/50"
         />
       </div>
-
       {/* 模式选择 */}
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">模式</label>
@@ -195,7 +187,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
           ))}
         </div>
       </div>
-
       {/* 分类 */}
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">分类</label>
@@ -215,7 +206,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
           ))}
         </div>
       </div>
-
       {/* 优先级 */}
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">优先级</label>
@@ -236,7 +226,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
           ))}
         </div>
       </div>
-
       {/* 预估番茄数 + 番茄大小 */}
       <div className="flex gap-3">
         <div className="flex-1">
@@ -276,7 +265,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
           </div>
         </div>
       </div>
-
       {/* 时间预估摘要 */}
       <div className="rounded-2xl px-3 py-2 text-xs text-cd-text-secondary" style={{ background: 'var(--cd-bg-input)', border: '1px solid var(--cd-border)' }}>
         约 <span className="text-cd-accent font-bold">{totalMinutes}</span> 分钟专注
@@ -285,7 +273,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
         )}
         ，总计 <span className="text-cd-text font-bold">{totalMinutes + breakMinutes}</span> 分钟
       </div>
-
       {/* 高级选项 */}
       <button
         onClick={() => setShowAdvanced(!showAdvanced)}
@@ -294,7 +281,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
         {showAdvanced ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
         更多选项
       </button>
-
       {showAdvanced && (
         <div className="space-y-3 pt-1">
           {/* 任务层级 */}
@@ -321,7 +307,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
               ))}
             </div>
           </div>
-
           {/* 目标时长（直接输入，覆盖番茄派生值） */}
           <div>
             <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">
@@ -341,7 +326,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
               className="w-full bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-sm text-cd-text placeholder:text-cd-text-tertiary focus:outline-none focus:border-cd-accent/50"
             />
           </div>
-
           <div>
             <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">
               <Target size={11} className="inline mr-1 -mt-0.5" />关联长期目标（可选）
@@ -359,7 +343,6 @@ export default function TaskCreateModal({ open, onClose, onCreated, defaults }: 
               ))}
             </select>
           </div>
-
           <div>
             <label className="block text-xs font-medium text-cd-text-secondary mb-1">截止日期</label>
             <input

@@ -1,11 +1,10 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Trash2, Flame, Check, Zap, Link2, Lightbulb, X } from 'lucide-react'
 import { getHabits, logHabit, deleteHabit, updateHabit, autoCheckHabits, createHabit, getHabitRecommendations, getTodayStr, type Habit, type HabitLog, type HabitSuggestion } from '../api/client'
 import { useToast } from '../components/Toast'
+
 import HabitCreateModal from '../components/HabitCreateModal'
-
 const CATEGORIES = ['开发', '测试', '运维', '数据分析', '产品', '设计', '管理', '文档', '会议', '沟通', '学习', '生活']
-
 export default function Habits() {
   const [habits, setHabits] = useState<Habit[]>([])
   const [logs, setLogs] = useState<HabitLog[]>([])
@@ -17,7 +16,6 @@ export default function Habits() {
   const [suggestLoading, setSuggestLoading] = useState(false)
   const [adoptingName, setAdoptingName] = useState<string | null>(null)
   const toast = useToast()
-
   const load = useCallback(async () => {
     try {
       const { habits: h, logs: l } = await getHabits()
@@ -27,9 +25,7 @@ export default function Habits() {
       toast.error('加载习惯数据失败')
     }
   }, [toast])
-
   useEffect(() => { load() }, [load])
-
   const handleLog = async (habitId: number) => {
     try {
       await logHabit(habitId)
@@ -38,7 +34,6 @@ export default function Habits() {
       toast.error('打卡失败')
     }
   }
-
   const handleAutoCheck = async () => {
     setAutoChecking(true)
     try {
@@ -55,7 +50,6 @@ export default function Habits() {
       setAutoChecking(false)
     }
   }
-
   const handleSetAutoCategory = async (habitId: number, cat: string) => {
     try {
       await updateHabit(habitId, { auto_category: cat || null })
@@ -66,7 +60,6 @@ export default function Habits() {
       toast.error('更新失败')
     }
   }
-
   const handleDelete = async (id: number) => {
     if (!window.confirm('确定删除该习惯？相关打卡记录不会删除。')) return
     try {
@@ -77,7 +70,6 @@ export default function Habits() {
       toast.error('删除失败，请重试')
     }
   }
-
   // P14-2：加载智能推荐
   const handleLoadSuggestions = async () => {
     if (showSuggest) { setShowSuggest(false); return }
@@ -93,7 +85,6 @@ export default function Habits() {
       setSuggestLoading(false)
     }
   }
-
   // P14-2：采纳推荐 → 创建习惯
   const handleAdopt = async (s: HabitSuggestion) => {
     setAdoptingName(s.name)
@@ -108,11 +99,9 @@ export default function Habits() {
       setAdoptingName(null)
     }
   }
-
   const today = getTodayStr()
   const todayLogs = logs.filter(l => l.log_date === today)
   const todayLogMap = new Map(todayLogs.map(l => [l.habit_id, l.count]))
-
   // 计算连续天数
   const getStreak = (habitId: number) => {
     const habitLogs = logs.filter(l => l.habit_id === habitId).sort((a, b) => b.log_date.localeCompare(a.log_date))
@@ -128,7 +117,6 @@ export default function Habits() {
     }
     return streak
   }
-
   return (
     <div className="min-h-screen p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -154,9 +142,7 @@ export default function Habits() {
           </button>
         </div>
       </div>
-
       <HabitCreateModal open={modalOpen} onClose={() => setModalOpen(false)} onCreated={load} />
-
       {/* P14-2：智能推荐面板 */}
       {showSuggest && (
         <div className="mb-6 bg-gradient-to-br from-amber-500/10 to-orange-500/5 rounded-2xl border border-amber-500/20 p-4">
@@ -211,7 +197,6 @@ export default function Habits() {
           )}
         </div>
       )}
-
       {habits.length === 0 ? (
         <div className="text-center py-12 text-cd-text-secondary">
           <Flame size={48} className="mx-auto mb-3 opacity-30" />

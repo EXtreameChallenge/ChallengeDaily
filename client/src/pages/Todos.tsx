@@ -1,19 +1,17 @@
-﻿import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Plus, Check, Trash2, Clock, Target, Repeat, ListChecks, Play, Calendar, Flame, ChevronRight, GitBranch, Wand2, Loader2 } from 'lucide-react'
 import { getTodos, updateTodo, deleteTodo, getTodayTodos, CATEGORY_COLORS, type TodoV2, formatLocalDate } from '../api/client'
 import { useToast } from '../components/Toast'
-import TaskCreateModal from '../components/TaskCreateModal'
-import Modal from '../components/Modal'
 import { extractTodos, confirmExtractedTodos, type ExtractedTodo } from '../api/todoExtraction'
 
+import TaskCreateModal from '../components/TaskCreateModal'
+import Modal from '../components/Modal'
 const MODE_ICONS = { timer: Clock, goal: Target, habit: Repeat }
-
 /** 根据分类获取颜色 */
 function getCategoryColor(todo: TodoV2): string {
   if (todo.color) return todo.color
   return CATEGORY_COLORS[todo.category] || '#7B68EE'
 }
-
 /** 圆形进度环 */
 function ProgressRing({ progress, size = 44 }: { progress: number; size?: number }) {
   const radius = (size - 6) / 2
@@ -45,7 +43,6 @@ function ProgressRing({ progress, size = 44 }: { progress: number; size?: number
     </svg>
   )
 }
-
 export default function Todos() {
   const [todos, setTodos] = useState<TodoV2[]>([])
   const [todayTodos, setTodayTodos] = useState<TodoV2[]>([])
@@ -53,14 +50,12 @@ export default function Todos() {
   const [showCreate, setShowCreate] = useState(false)
   const [expandedParents, setExpandedParents] = useState<Set<number>>(new Set())
   const toast = useToast()
-
   // ── AI 提取待办 ──
   const [aiModalOpen, setAiModalOpen] = useState(false)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiTodos, setAiTodos] = useState<ExtractedTodo[]>([])
   const [selectedAiIdx, setSelectedAiIdx] = useState<Set<number>>(new Set())
   const [aiConfirming, setAiConfirming] = useState(false)
-
   const load = useCallback(async () => {
     try {
       const [allRes, todayRes] = await Promise.all([
@@ -73,9 +68,7 @@ export default function Todos() {
       toast.error('加载失败，请重试')
     }
   }, [filter, toast])
-
   useEffect(() => { load() }, [load])
-
   const handleToggle = async (todo: TodoV2) => {
     const newStatus = todo.status === 'completed' ? 'pending' : 'completed'
     try {
@@ -85,7 +78,6 @@ export default function Todos() {
       toast.error('更新失败，请重试')
     }
   }
-
   const handleDelete = async (todo: TodoV2) => {
     const pomCount = todo.pomodoro_count || 0
     const hasProgress = (todo.progress_min || 0) > 0
@@ -108,11 +100,9 @@ export default function Todos() {
       toast.error('删除失败，请重试')
     }
   }
-
   const startFocus = (todo: TodoV2) => {
     window.location.hash = `#/focus?todo_id=${todo.id}`
   }
-
   const toggleExpand = (id: number) => {
     setExpandedParents(prev => {
       const next = new Set(prev)
@@ -121,7 +111,6 @@ export default function Todos() {
       return next
     })
   }
-
   // ── AI 提取待办 ──
   const handleExtractTodos = async () => {
     setAiLoading(true)
@@ -141,7 +130,6 @@ export default function Todos() {
       setAiLoading(false)
     }
   }
-
   const toggleAiSelect = (idx: number) => {
     setSelectedAiIdx(prev => {
       const next = new Set(prev)
@@ -150,7 +138,6 @@ export default function Todos() {
       return next
     })
   }
-
   const handleConfirmAdd = async () => {
     const selected = aiTodos.filter((_, i) => selectedAiIdx.has(i))
     if (selected.length === 0) {
@@ -171,7 +158,6 @@ export default function Todos() {
       setAiConfirming(false)
     }
   }
-
   const PRIORITY_BADGE: Record<string, string> = {
     high: 'bg-red-500/15 text-red-400',
     medium: 'bg-yellow-500/15 text-yellow-400',
@@ -182,7 +168,6 @@ export default function Todos() {
     medium: '中',
     low: '低',
   }
-
   // 按 parent_id 建立子任务映射（Notion 式树形组织）
   const childrenMap = useMemo(() => {
     const map = new Map<number, TodoV2[]>()
@@ -195,16 +180,13 @@ export default function Todos() {
     }
     return map
   }, [todos])
-
   // 过滤掉作为子任务出现在其他组的任务（避免重复显示）
   const excludeChildren = (list: TodoV2[]) => list.filter(t => !t.parent_id)
-
   const todayStr = formatLocalDate(new Date())
   const todayPending = excludeChildren(todayTodos.filter(t => t.status !== 'completed'))
   const todayCompleted = excludeChildren(todayTodos.filter(t => t.status === 'completed'))
   const unassigned = excludeChildren(todos.filter(t => !t.assigned_date && t.status !== 'completed'))
   const otherPending = excludeChildren(todos.filter(t => t.assigned_date && t.assigned_date !== todayStr && t.status !== 'completed'))
-
   const renderTodoCard = (todo: TodoV2, showFocus = false, isChild = false) => {
     const Icon = MODE_ICONS[todo.mode] || Clock
     const progress = todo.target_min > 0 ? Math.min(100, (todo.progress_min / todo.target_min) * 100) : 0
@@ -215,7 +197,6 @@ export default function Todos() {
     const children = childrenMap.get(todo.id) || []
     const hasChildren = children.length > 0
     const isExpanded = expandedParents.has(todo.id)
-
     return (
       <div
         key={todo.id}
@@ -279,7 +260,6 @@ export default function Todos() {
             <Trash2 size={14} />
           </button>
         </div>
-
         {/* 卡片主体：进度环 + 番茄/时长/状态 */}
         <div className="flex items-center gap-3 px-3.5 pb-2">
           <ProgressRing progress={progress} size={44} />
@@ -311,7 +291,6 @@ export default function Todos() {
             </div>
           </div>
         </div>
-
         {/* 卡片底部：分类 + 日期 + 开始专注 */}
         <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-t border-white/5 bg-black/10">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -345,7 +324,6 @@ export default function Todos() {
             </button>
           )}
         </div>
-
         {/* 子任务列表（Notion 式缩进 + 树形连接线） */}
         {hasChildren && isExpanded && (
           <div className="px-3.5 pb-3 pt-1 space-y-2 bg-black/5">
@@ -353,7 +331,6 @@ export default function Todos() {
               <GitBranch size={10} /> 子任务（{children.length}）
             </div>
             {children.map(child => {
-              const childProgress = child.target_min > 0 ? Math.min(100, (child.progress_min / child.target_min) * 100) : 0
               const childCompleted = child.status === 'completed'
               const childCatColor = getCategoryColor(child)
               return (
@@ -408,7 +385,6 @@ export default function Todos() {
       </div>
     )
   }
-
   const renderGroup = (title: string, dotColor: string, items: TodoV2[], showFocus = false) => {
     if (items.length === 0) return null
     return (
@@ -423,13 +399,11 @@ export default function Todos() {
       </div>
     )
   }
-
   const isEmpty =
     todayPending.length === 0 &&
     unassigned.length === 0 &&
     otherPending.length === 0 &&
     todayCompleted.length === 0
-
   return (
     <div className="min-h-screen p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -467,25 +441,21 @@ export default function Todos() {
           </button>
         </div>
       </div>
-
       {renderGroup('今日待办', 'var(--cd-green)', todayPending, true)}
       {renderGroup('未分配', '#F0C040', unassigned, true)}
       {renderGroup('其他日期', '#5B8DEF', otherPending, true)}
       {renderGroup('今日已完成', '#22c55e', todayCompleted, false)}
-
       {isEmpty && (
         <div className="text-center py-12 text-cd-text-secondary">
           <ListChecks size={48} className="mx-auto mb-3 opacity-30" />
           <p>暂无待办，点击右上角新建</p>
         </div>
       )}
-
       <TaskCreateModal
         open={showCreate}
         onClose={() => setShowCreate(false)}
         onCreated={() => { setShowCreate(false); load() }}
       />
-
       {/* AI 提取待办确认 Modal */}
       <Modal
         open={aiModalOpen}

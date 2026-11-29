@@ -1,9 +1,5 @@
 import { useState, useEffect, useRef, lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom'
-import Sidebar from './components/Sidebar'
-import TitleBar from './components/TitleBar'
-import TopBar from './components/TopBar'
-import ThemeToggle from './components/ThemeToggle'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ToastProvider } from './components/Toast'
 import { ThemeProvider } from './components/ThemeContext'
@@ -12,10 +8,14 @@ import { getNotifications, startupHealthCheck } from './api/client'
 import { useAppLock, LockScreen } from './components/AppLock'
 import { CommandPalette, useCommandPaletteShortcut } from './components/CommandPalette'
 import { ShortcutHelp, useShortcutHelpShortcut } from './components/ShortcutHelp'
-import AIDock from './components/ai/AIDock'
 import { RelayEngineProvider } from './components/relay/RelayEngine'
 import { RelayCardContainer } from './components/relay/RelayCard'
 
+import Sidebar from './components/Sidebar'
+import TitleBar from './components/TitleBar'
+import TopBar from './components/TopBar'
+import ThemeToggle from './components/ThemeToggle'
+import AIDock from './components/ai/AIDock'
 // 懒加载页面组件 — 减少首屏加载体积
 const TodayPage = lazy(() => import('./pages/Today/TodayPage'))
 const Timeline = lazy(() => import('./pages/Timeline'))
@@ -55,10 +55,8 @@ const KeyboardHeatmap = lazy(() => import('./pages/KeyboardHeatmap'))
 const ToolsHub = lazy(() => import('./pages/ToolsHub'))
 const EnterpriseHub = lazy(() => import('./pages/EnterpriseHub'))
 const XiaoheiHub = lazy(() => import('./pages/XiaoheiHub'))
-
 // 首次启动流程：法律协议 → 新手引导 → 主界面
 type FirstLaunchPhase = 'legal' | 'onboarding' | 'done'
-
 export default function App() {
   const [backendReady, setBackendReady] = useState(false)
   const [checking, setChecking] = useState(true)
@@ -68,7 +66,6 @@ export default function App() {
   useCommandPaletteShortcut(() => setCmdPaletteOpen(true))
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false)
   useShortcutHelpShortcut(() => setShortcutHelpOpen(true))
-
   useEffect(() => {
     let isCancelled = false
     let attempts = 0
@@ -76,7 +73,6 @@ export default function App() {
     // E9: 启动阶段最大重试：30次1秒 + 30次3秒 ≈ 2分钟（从6分钟缩短）
     const PHASE1_ATTEMPTS = 30
     const MAX_ATTEMPTS = 60
-
     const scheduleNext = (delay: number) => {
       if (isCancelled) return
       if (timerId !== null) clearTimeout(timerId)
@@ -113,14 +109,12 @@ export default function App() {
         scheduleNext(currentDelay)
       }, delay)
     }
-
     scheduleNext(1000)
     return () => {
       isCancelled = true
       if (timerId !== null) clearTimeout(timerId)
     }
   }, [])
-
   useEffect(() => {
     if (backendReady) {
       const legalDone = localStorage.getItem('cd_legal_accepted')
@@ -134,7 +128,6 @@ export default function App() {
       }
     }
   }, [backendReady])
-
   const handleLegalAccepted = () => {
     localStorage.setItem('cd_legal_accepted', '1')
     const onboardingDone = localStorage.getItem('cd_onboarding_done')
@@ -144,18 +137,15 @@ export default function App() {
       setFirstLaunchPhase('done')
     }
   }
-
   const handleOnboardingComplete = () => {
     localStorage.setItem('cd_onboarding_done', '1')
     setFirstLaunchPhase('done')
   }
-
   // ── 自动更新状态 ──
   const [updateInfo, setUpdateInfo] = useState<{ version: string; releaseNotes?: string } | null>(null)
   const [updateProgress, setUpdateProgress] = useState<{ percent: number } | null>(null)
   const [updateDownloaded, setUpdateDownloaded] = useState(false)
   const [updateDismissed, setUpdateDismissed] = useState(false)
-
   useEffect(() => {
     if (!window.electronAPI) return
     // 用 cancelled 标志避免 StrictMode 重复注册导致的状态污染
@@ -178,11 +168,9 @@ export default function App() {
     window.electronAPI.togglePet(petVisible)
     return () => { cancelled = true }
   }, [])
-
   const handleInstallUpdate = () => {
     window.electronAPI?.installUpdate()
   }
-
   // ── 桌面通知轮询 ──
   const notifiedIds = useRef(new Set<number>())
   useEffect(() => {
@@ -216,7 +204,6 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [backendReady])
-
   return (
     <ThemeProvider>
       <ToastProvider>
@@ -352,7 +339,6 @@ export default function App() {
   </ThemeProvider>
   )
 }
-
 function PageSpinner() {
   return (
     <div className="flex items-center justify-center py-20">
@@ -360,7 +346,6 @@ function PageSpinner() {
     </div>
   )
 }
-
 /** P13-4：监听来自 Electron 主进程的导航/快捷键事件 */
 function ElectronNavigationBridge() {
   const navigate = useNavigate()
@@ -393,7 +378,6 @@ function ElectronNavigationBridge() {
   }, [navigate])
   return null
 }
-
 /** 绑定到当前路由的 ErrorBoundary：路由切换时自动清除错误状态 */
 function RouteErrorBoundary({ children }: { children: ReactNode }) {
   const location = useLocation()
@@ -403,14 +387,12 @@ function RouteErrorBoundary({ children }: { children: ReactNode }) {
     </ErrorBoundary>
   )
 }
-
 /** AI 对话页面隐藏底部悬浮坞；其余页面渲染固定浮层，不再占用布局高度 */
 function AIDockGate() {
   const location = useLocation()
   if (location.pathname === '/ai-chat') return null
   return <AIDock />
 }
-
 function LoadingScreen() {
   return (
     <div className="flex-1 flex items-center justify-center bg-cd-bg">
@@ -421,12 +403,10 @@ function LoadingScreen() {
     </div>
   )
 }
-
 function ErrorScreen() {
   const [retrying, setRetrying] = useState(false)
   const [autoRetries, setAutoRetries] = useState(0)
   const maxAutoRetries = 20
-
   // 自动重试：后端可能还在启动中，每3秒自动探测一次
   useEffect(() => {
     if (autoRetries >= maxAutoRetries) return
@@ -440,7 +420,6 @@ function ErrorScreen() {
     }, 3000)
     return () => clearTimeout(timer)
   }, [autoRetries])
-
   const handleRetry = async () => {
     setRetrying(true)
     try {
@@ -454,7 +433,6 @@ function ErrorScreen() {
       setRetrying(false)
     }
   }
-
   return (
     <div className="flex-1 flex items-center justify-center bg-cd-bg">
       <div className="text-center max-w-md">
@@ -479,7 +457,6 @@ function ErrorScreen() {
     </div>
   )
 }
-
 function NotFoundPage() {
   return (
     <div className="flex-1 flex items-center justify-center">

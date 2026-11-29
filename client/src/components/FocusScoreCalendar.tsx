@@ -7,14 +7,12 @@ interface CalendarDay {
   score: number
   grade: string
 }
-
 interface MonthStat {
   month: string
   avg_score: number
   best_score: number
   days_count: number
 }
-
 const GRADE_COLORS: Record<string, string> = {
   S: '#10b981',
   A: '#22c55e',
@@ -22,17 +20,7 @@ const GRADE_COLORS: Record<string, string> = {
   C: '#f59e0b',
   D: '#ef4444',
 }
-
-const GRADE_BG: Record<string, string> = {
-  S: 'bg-emerald-500/80',
-  A: 'bg-green-500/70',
-  B: 'bg-blue-400/60',
-  C: 'bg-amber-400/50',
-  D: 'bg-red-400/40',
-}
-
 const WEEKDAY_LABELS = ['一', '二', '三', '四', '五', '六', '日']
-
 function getGradeColor(score: number): string {
   if (score >= 90) return GRADE_COLORS.S
   if (score >= 75) return GRADE_COLORS.A
@@ -40,14 +28,12 @@ function getGradeColor(score: number): string {
   if (score >= 40) return GRADE_COLORS.C
   return GRADE_COLORS.D
 }
-
 export default function FocusScoreCalendar() {
   const [days, setDays] = useState<CalendarDay[]>([])
   const [monthStats, setMonthStats] = useState<MonthStat[]>([])
   const [loading, setLoading] = useState(true)
   const [hoveredDay, setHoveredDay] = useState<CalendarDay | null>(null)
   const [selectedMonth, setSelectedMonth] = useState<string>('')
-
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -65,7 +51,6 @@ export default function FocusScoreCalendar() {
     }
     fetchData()
   }, [])
-
   if (loading) {
     return (
       <div className="bg-cd-surface rounded-2xl p-5 border border-cd-border animate-pulse">
@@ -78,30 +63,23 @@ export default function FocusScoreCalendar() {
       </div>
     )
   }
-
   if (days.length === 0) return null
-
   // 筛选选中月份的数据
   const monthDays = days.filter(d => d.date.startsWith(selectedMonth))
   const todayStr = new Date().toISOString().slice(0, 10)
-
   // 计算日历网格起始位置（周一开始）
   const firstDay = monthDays.length > 0 ? new Date(monthDays[0].date + 'T00:00:00') : new Date()
   const startOffset = (firstDay.getDay() + 6) % 7 // 周一=0, 周日=6
-
   // 构建日历网格
   const calendarCells: (CalendarDay | null)[] = []
   for (let i = 0; i < startOffset; i++) calendarCells.push(null)
   monthDays.forEach(d => calendarCells.push(d))
   while (calendarCells.length % 7 !== 0) calendarCells.push(null)
-
   const currentMonthStat = monthStats.find(m => m.month === selectedMonth)
-
   // 月份导航
   const monthIdx = monthStats.findIndex(m => m.month === selectedMonth)
   const prevMonth = monthIdx > 0 ? monthStats[monthIdx - 1].month : null
   const nextMonth = monthIdx < monthStats.length - 1 ? monthStats[monthIdx + 1].month : null
-
   return (
     <div className="bg-cd-surface rounded-2xl p-5 border border-cd-border">
       {/* Header */}
@@ -137,14 +115,12 @@ export default function FocusScoreCalendar() {
           </button>
         </div>
       </div>
-
       {/* Weekday labels */}
       <div className="grid grid-cols-7 gap-1.5 mb-1.5">
         {WEEKDAY_LABELS.map(wd => (
           <div key={wd} className="text-center text-[10px] text-cd-text-tertiary font-medium">{wd}</div>
         ))}
       </div>
-
       {/* Calendar grid */}
       <div className="grid grid-cols-7 gap-1.5">
         {calendarCells.map((cell, i) => {
@@ -154,7 +130,6 @@ export default function FocusScoreCalendar() {
           const isToday = cell.date === todayStr
           const color = getGradeColor(cell.score)
           const opacity = cell.score === 0 ? 0.15 : Math.max(0.3, cell.score / 100)
-
           return (
             <div
               key={i}
@@ -185,7 +160,6 @@ export default function FocusScoreCalendar() {
           )
         })}
       </div>
-
       {/* Legend */}
       <div className="flex items-center justify-center gap-3 mt-4">
         <span className="text-[10px] text-cd-text-tertiary">等级</span>

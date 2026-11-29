@@ -1,10 +1,10 @@
+import { CATEGORY_COLORS } from '../api/client'
+
 /**
  * GanttBar — 甘特图横条组件（四视图复用）
  * 渲染一条带进度填充的圆角横条，支持点击、拖拽、紧凑模式
  */
 import React from 'react'
-import { CATEGORY_COLORS } from '../api/client'
-
 export interface GanttBarProps {
   /** 条的左偏移（px 或 %） */
   left: number | string
@@ -38,7 +38,6 @@ export interface GanttBarProps {
   draggable?: boolean
   style?: React.CSSProperties
 }
-
 const GanttBar: React.FC<GanttBarProps> = ({
   left,
   width,
@@ -62,7 +61,6 @@ const GanttBar: React.FC<GanttBarProps> = ({
   const barColor = color || (category ? CATEGORY_COLORS[category] : '#7B68EE') || '#7B68EE'
   const h = height ?? (compact ? 20 : 28)
   const clampedProgress = Math.min(1, Math.max(0, progress))
-
   return (
     <div
       draggable={draggable}
@@ -151,5 +149,4 @@ const GanttBar: React.FC<GanttBarProps> = ({
     </div>
   )
 }
-
 export default GanttBar

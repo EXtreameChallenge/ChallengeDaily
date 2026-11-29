@@ -1,10 +1,7 @@
 import { Search, Plus, Play, Target } from 'lucide-react'
 import { CATEGORY_COLORS, POMODORO_SIZES, type TodoV2, type WeekPlanData } from '../../api/client'
 import { TaskCard } from './weekPlanComponents'
-import {
-  DAILY_LIMIT, PRIORITY_COLORS, WEEKDAY_LABELS,
-  getTodayStr, fmtDate, isWeekend, dayMin, fmtHM,
-} from './weekPlanUtils'
+import { DAILY_LIMIT, PRIORITY_COLORS, WEEKDAY_LABELS, getTodayStr, fmtDate, isWeekend, dayMin, fmtHM } from './weekPlanUtils'
 
 interface WeekViewProps {
   weekPlan: WeekPlanData
@@ -26,7 +23,6 @@ interface WeekViewProps {
   setShowCreateModal: (v: boolean) => void
   toggleExpand: (id: number) => void
 }
-
 export default function WeekView({
   weekPlan, dates, unassigned, searchQuery, setSearchQuery,
   dragId, dragOverCol, expandedTaskId,
@@ -36,7 +32,6 @@ export default function WeekView({
   const filteredUnassigned = searchQuery.trim()
     ? unassigned.filter(t => t.title.toLowerCase().includes(searchQuery.toLowerCase()) || t.category.includes(searchQuery))
     : unassigned
-
   // 构建甘特行：按日期→优先级排序
   const ganttRows: { task: TodoV2; date: string }[] = []
   dates.forEach(date => {
@@ -48,7 +43,6 @@ export default function WeekView({
   const todayTasks = weekPlan.day_tasks[todayStr] || []
   const LABEL_W = 172
   const ROW_H = 42
-
   return (
     <div className="flex h-full gap-3">
       {/* 左侧：待分配清单 */}
@@ -106,7 +100,6 @@ export default function WeekView({
           </button>
         </div>
       </div>
-
       {/* 右侧：横向甘特图 */}
       <div className="flex-1 flex flex-col overflow-hidden bg-cd-card rounded-2xl">
         {/* 表头：日期列 + 7天负载 */}
@@ -154,7 +147,6 @@ export default function WeekView({
             })}
           </div>
         </div>
-
         {/* 甘特行 */}
         <div className="flex-1 overflow-hidden relative">
           <div className="h-full overflow-y-auto scrollbar-thin">
@@ -298,7 +290,6 @@ export default function WeekView({
             </div>
           )}
         </div>
-
         {/* 底栏：今日专注入口 */}
         {todayTasks.some(t => t.status !== 'completed') && (
           <div className="shrink-0 px-3 py-2 flex items-center gap-2" style={{ borderTop: '1px solid var(--cd-border)' }}>

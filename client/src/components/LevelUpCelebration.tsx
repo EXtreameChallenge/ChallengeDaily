@@ -1,21 +1,18 @@
 import { useEffect, useRef } from 'react'
-import confetti from 'canvas-confetti'
 
+import confetti from 'canvas-confetti'
 interface Props {
   newLevel: number
   onClose: () => void
 }
-
 export default function LevelUpCelebration({ newLevel, onClose }: Props) {
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
-
   useEffect(() => {
     confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
     const timer = setTimeout(() => onCloseRef.current(), 3000)
     return () => clearTimeout(timer)
   }, [])
-
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50" onClick={onClose}>
       <div className="bg-[var(--cd-card)] rounded-2xl p-8 text-center shadow-xl">

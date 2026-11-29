@@ -1,10 +1,9 @@
-import CalendarSubscriptionManager from '../../../components/CalendarSubscriptionManager'
 import { Calendar } from 'lucide-react'
 
+import CalendarSubscriptionManager from '../../../components/CalendarSubscriptionManager'
 interface CalendarSectionProps {
   highlighted: boolean
 }
-
 export function CalendarSection({ highlighted }: CalendarSectionProps) {
   return (
       <section
@@ -22,5 +21,3 @@ export function CalendarSection({ highlighted }: CalendarSectionProps) {
       </section>
   )
 }
-
-

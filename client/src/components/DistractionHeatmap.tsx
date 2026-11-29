@@ -5,7 +5,6 @@ import { getDistractionHeatmap, type DistractionHeatmapEntry } from '../api/clie
 export default function DistractionHeatmap() {
   const [data, setData] = useState<DistractionHeatmapEntry[]>([])
   const [loading, setLoading] = useState(true)
-
   useEffect(() => {
     let cancelled = false
     getDistractionHeatmap(7)
@@ -14,7 +13,6 @@ export default function DistractionHeatmap() {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [])
-
   return (
     <div className="p-4 bg-cd-card rounded-2xl border border-cd-border">
       <h3 className="text-sm font-medium text-cd-text mb-3">📊 分心热点图（近7天）</h3>

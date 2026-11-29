@@ -1,13 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- 小黑接口返回体为动态 JSON，局部断言即可 */
 import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { get, post, request, getEnterpriseConfig, saveEnterpriseConfig, getSurveyResults, submitSurvey } from '../api/client'
 import { AppLockSettings } from '../components/AppLock'
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- 小黑接口返回体为动态 JSON，局部断言即可 */
 // ═══ 小黑功能集成中心（真实 API + 规划中模块）═══
 // 数据来自后端 /api/xiaohei/*、/api/enterprise/*、/api/settings；
 // 问卷已接真实提交/回显；微信为凭证配置引导；MCP/效率节未接线部分明确标「规划中」，不伪造数据。
-
 interface Notif { id: string; title: string; body: string; read: boolean; timeStr: string }
 interface Todo { id: string; title: string; done: boolean; pinned: boolean }
 interface WorkRecord { id: number; title: string; content: string; category: string; date: string; app_name?: string; duration_sec?: number; created_at?: string }
@@ -16,12 +15,10 @@ interface Badge { id: string; name: string; icon: string; unlocked: boolean; des
 interface DedupEntry { id: number; event: string; similarity: number; detail: string; created_at: string }
 interface TokenRec { feature: string; total_tokens: number; cost_points: number; created_at: string }
 interface PointRec { id: number; type: string; amount: number; item: string; detail: string; created_at: string }
-
 const localToday = () => {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-
 const PRICING_LABELS: Record<string, string> = {
   ai_report: 'AI报告生成',
   word_cloud: '词云生成',
@@ -30,17 +27,14 @@ const PRICING_LABELS: Record<string, string> = {
   audio_transcribe: '音频转写',
   template: '模板使用',
 }
-
 const fmtDur = (sec?: number) => {
   if (!sec) return '0分钟'
   const m = Math.floor(sec / 60)
   const s = sec % 60
   return m > 0 ? `${m}分${s}秒` : `${s}秒`
 }
-
 export default function XiaoheiHub() {
   const [activeTab, setActiveTab] = useState('overview')
-
   // ── 真实数据状态 ──
   const [notifications, setNotifications] = useState<Notif[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -58,7 +52,6 @@ export default function XiaoheiHub() {
   const [workSummary, setWorkSummary] = useState<{ count: number; total_minutes: number; categories: { name: string; count: number }[] }>({ count: 0, total_minutes: 0, categories: [] })
   const [workCategories, setWorkCategories] = useState<string[]>(['其他'])
   const [recordDay, setRecordDay] = useState(localToday())
-
   // ── 原有功能状态（真实 tools/keyboard 接口） ──
   const [recording, setRecording] = useState(false)
   const [recordDuration, setRecordDuration] = useState(0)
@@ -77,7 +70,6 @@ export default function XiaoheiHub() {
   const [soundEnabled, setSoundEnabled] = useState(false)
   const [mcpEnabled, setMcpEnabled] = useState(false)
   const [telemetry, setTelemetry] = useState<{ enabled: boolean; events: Array<any> }>({ enabled: false, events: [] })
-
   // 契约 D：问卷（真实提交 + 回显）、微信凭证配置
   const [surveyResults, setSurveyResults] = useState<any[]>([])
   const [surveyAnswer, setSurveyAnswer] = useState('')
@@ -85,19 +77,16 @@ export default function XiaoheiHub() {
   const [entConfig, setEntConfig] = useState<Record<string, any>>({})
   const [wechatCred, setWechatCred] = useState<Record<string, string>>({})
   const [wechatMsg, setWechatMsg] = useState('')
-
   // ── 交互状态 ──
   const [editingId, setEditingId] = useState<number | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState({ title: '', category: '其他', app_name: '', duration_sec: 0, content: '' })
   const [expandedTpl, setExpandedTpl] = useState<number | null>(null)
   const [msg, setMsg] = useState('')
-
   const flash = (m: string) => {
     setMsg(m)
     window.setTimeout(() => setMsg(''), 5000)
   }
-
   const loadWorkRecords = useCallback(async (day?: string) => {
     const d = day || recordDay
     try {
@@ -107,7 +96,6 @@ export default function XiaoheiHub() {
       setWorkSummary(sum || { count: 0, total_minutes: 0, categories: [] })
     } catch { /* ignore */ }
   }, [recordDay])
-
   const fetchAll = useCallback(async () => {
     try {
       // 通知（tools 真实接口）
@@ -115,11 +103,9 @@ export default function XiaoheiHub() {
       setNotifications(n || [])
       const uc: any = await get('/api/tools/notifications/unread-count')
       setUnreadCount(uc?.count || 0)
-
       // 待办（后端 GET /api/todos 返回 {"todos":[...]}）
       const t: any = await get('/api/todos')
       setTodos((t?.todos || []).slice(0, 10))
-
       // 积分（xiaohei 真实账本）
       const p: any = await get('/api/xiaohei/points/balance')
       setPoints(p || { balance: 0, credits: 0 })
@@ -127,18 +113,15 @@ export default function XiaoheiHub() {
       setPricing(pr?.pricing || {})
       const pur: any = await get('/api/xiaohei/points/usage-records?page=1&page_size=15')
       setPointRecords((pur?.records || []).map((x: any) => ({ id: x.id, type: x.type, amount: x.amount, item: x.item, detail: x.detail, created_at: x.created_at })))
-
       // 账号
       const a: any = await get('/api/enterprise/auth/session')
       setAuthSession(a || { loggedIn: false, user: null })
-
       // 集成状态（真实开关）
       const s: any = await get('/api/settings')
       setMcpEnabled(!!s?.mcp_enabled)
       const ts: any = await get('/api/enterprise/telemetry/status')
       const te: any = await get('/api/enterprise/telemetry/events?limit=20')
       setTelemetry({ enabled: !!ts?.enabled, events: Array.isArray(te?.events) ? te.events : [] })
-
       // 问卷结果（真实）+ 企业模块配置（凭证掩码）
       try {
         const sr: any = await getSurveyResults()
@@ -148,61 +131,50 @@ export default function XiaoheiHub() {
         const cfg: any = await getEnterpriseConfig()
         setEntConfig(cfg?.modules ?? cfg?.config ?? {})
       } catch { setEntConfig({}) }
-
       // 键盘
       const k: any = await get('/api/keyboard/stats')
       setKeyboardStats(k?.stats || {})
-
       // 徽章（真实）
       const b: any = await get('/api/xiaohei/badges')
       setBadges((b?.badges || []).map((x: any) => ({
         id: x.id, name: x.name, icon: x.icon, unlocked: !!x.unlocked,
         desc: x.desc, progress: x.progress ?? 0, target: x.target ?? 1,
       })))
-
       // 模板市场（真实）
       const tp: any = await get('/api/xiaohei/templates')
       setTemplates((tp?.templates || []).map((x: any) => ({
         id: x.id, name: x.name, category: x.category, content: x.content,
         downloads: x.downloads, price: x.price,
       })))
-
       // 排行榜（真实计算）
       const lb: any = await get('/api/xiaohei/leaderboard')
       setLeaderboard(lb?.rankings || [])
-
       // Token 统计（真实）
       const tu: any = await get('/api/xiaohei/token-usage/summary')
       setTokenUsage({ total: tu?.total_tokens || 0, today: tu?.today_tokens || 0 })
       const tr: any = await get('/api/xiaohei/token-usage?limit=10')
       setTokenRecs((tr?.records || []).map((x: any) => ({ feature: x.feature, total_tokens: x.total_tokens, cost_points: x.cost_points, created_at: x.created_at })))
-
       // 帧去重日志（真实）
       const dl: any = await get('/api/xiaohei/frame-dedup-log?limit=30')
       setDedupLog(dl?.logs || [])
-
       // 工作记录分类 + 当日记录
       const wc: any = await get('/api/xiaohei/work-records/categories')
       if (wc?.categories?.length) setWorkCategories(wc.categories)
       loadWorkRecords()
     } catch { /* ignore */ }
   }, [loadWorkRecords])
-
   useEffect(() => {
     fetchAll()
     const timer = setInterval(fetchAll, 10000)
     return () => clearInterval(timer)
   }, [fetchAll])
-
   // 录音计时
   useEffect(() => {
     if (!recording) return
     const t = setInterval(() => setRecordDuration(d => d + 1), 1000)
     return () => clearInterval(t)
   }, [recording])
-
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
-
   // ── 问卷提交（契约 D 真功能） ──
   const sendSurvey = async () => {
     if (!surveyAnswer.trim()) { setSurveyMsg('请填写答案'); return }
@@ -223,14 +195,12 @@ export default function XiaoheiHub() {
       setSurveyMsg(e?.message || '提交失败（后端不可用）')
     }
   }
-
   // ── 微信凭证保存（契约 D 凭证类模块配置引导） ──
   const wechatFields: string[] = entConfig.wechat?.fields?.length
     ? entConfig.wechat.fields
     : entConfig.wechat?.missing_credentials?.length
       ? entConfig.wechat.missing_credentials
       : ['appid', 'secret', 'webhook']
-
   const saveWechatCreds = async () => {
     try {
       await saveEnterpriseConfig('wechat', wechatCred)
@@ -243,7 +213,6 @@ export default function XiaoheiHub() {
       setWechatMsg(e?.message || '保存失败')
     }
   }
-
   // ── 工作记录操作 ──
   const saveRecord = async () => {
     if (!form.title.trim()) { flash('请填写记录标题'); return }
@@ -263,7 +232,6 @@ export default function XiaoheiHub() {
       loadWorkRecords()
     } catch { flash('保存失败（后端不可用）') }
   }
-
   const delRecord = async (id: number) => {
     try {
       await request(`/api/xiaohei/work-records/${id}`, { method: 'DELETE' })
@@ -271,7 +239,6 @@ export default function XiaoheiHub() {
       loadWorkRecords()
     } catch { flash('删除失败') }
   }
-
   // 调用后端已注册的 /api/tools/recorder/transcribe 将最近录音转写为文本
   const transcribeLast = async () => {
     if (!lastRecordPath) { setTranscribeMsg('请先录音并停止，生成音频文件后再转写'); return }
@@ -292,13 +259,11 @@ export default function XiaoheiHub() {
       setTranscribing(false)
     }
   }
-
   const startEdit = (r: WorkRecord) => {
     setEditingId(r.id)
     setForm({ title: r.title, category: r.category, app_name: r.app_name || '', duration_sec: r.duration_sec || 0, content: r.content })
     setFormOpen(true)
   }
-
   const extractRecords = async () => {
     try {
       const r: any = await post('/api/xiaohei/work-records/extract', { date: recordDay })
@@ -307,7 +272,6 @@ export default function XiaoheiHub() {
       loadWorkRecords()
     } catch { flash('提取失败（后端不可用）') }
   }
-
   // ── 积分消费 ──
   const consumePoints = async (item: string) => {
     try {
@@ -320,9 +284,8 @@ export default function XiaoheiHub() {
       setPointRecords((pur?.records || []).map((x: any) => ({ id: x.id, type: x.type, amount: x.amount, item: x.item, detail: x.detail, created_at: x.created_at })))
     } catch { flash('消费失败（后端不可用）') }
   }
-
   // ── 模板使用 ──
-  const useTemplate = async (tid: number) => {
+  const applyTemplateUse = async (tid: number) => {
     try {
       const r: any = await post(`/api/xiaohei/templates/${tid}/use`)
       if (r?.ok) {
@@ -335,7 +298,6 @@ export default function XiaoheiHub() {
       } else flash(r?.error || '使用失败')
     } catch { flash('使用失败（后端不可用）') }
   }
-
   // ── 帧去重日志清空 ──
   const clearDedup = async () => {
     try {
@@ -344,7 +306,6 @@ export default function XiaoheiHub() {
       flash('已清空帧去重日志')
     } catch { flash('清空失败') }
   }
-
   const tabs: Array<{ id: string; label: string; demo?: boolean }> = [
     { id: 'overview', label: '📊 总览' },
     { id: 'todos', label: '✅ 待办' },
@@ -367,7 +328,6 @@ export default function XiaoheiHub() {
     { id: 'telemetry', label: '📡 遥测' },
     { id: 'debug', label: '🐛 调试日志' },
   ]
-
   const overviewCards = [
     { icon: '💎', label: '积分余额', value: points.balance },
     { icon: '👤', label: '登录状态', value: authSession.loggedIn ? '已登录' : '未登录' },
@@ -378,19 +338,16 @@ export default function XiaoheiHub() {
     { icon: '📊', label: 'Token使用', value: tokenUsage.total },
     { icon: '📋', label: '模板市场', value: `${templates.length}个` },
   ]
-
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="mb-6">
         <h1 className="text-xl font-bold">🐱 小黑集成中心</h1>
         <p className="text-sm text-gray-500 mt-1">本地真实功能 + 规划中模块；规划中项明确置灰，不返回假成功。</p>
       </div>
-
       {/* 提示消息 */}
       {msg && (
         <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm">{msg}</div>
       )}
-
       {/* Tab栏 - 可滚动 */}
       <div className="glass rounded-2xl p-1 mb-6 flex gap-1 overflow-x-auto">
         {tabs.map(tab => (
@@ -403,7 +360,6 @@ export default function XiaoheiHub() {
           </button>
         ))}
       </div>
-
       {/* 总览 */}
       {activeTab === 'overview' && (
         <div className="grid grid-cols-4 gap-4">
@@ -416,7 +372,6 @@ export default function XiaoheiHub() {
           ))}
         </div>
       )}
-
       {/* 待办 */}
       {activeTab === 'todos' && (
         <div className="glass rounded-2xl p-6">
@@ -436,7 +391,6 @@ export default function XiaoheiHub() {
           )}
         </div>
       )}
-
       {/* 工作记录（完整闭环：列表/新建/编辑/删除/一键提取/按日汇总） */}
       {activeTab === 'records' && (
         <div className="glass rounded-2xl p-6">
@@ -446,13 +400,11 @@ export default function XiaoheiHub() {
               onChange={e => { setRecordDay(e.target.value); loadWorkRecords(e.target.value) }}
               className="px-3 py-1.5 rounded-xl border bg-white/50 text-sm" />
           </div>
-
           <div className="flex gap-3 mb-4">
             <button onClick={extractRecords} className="px-4 py-2 bg-cd-accent text-white rounded-xl text-sm">⚡ 一键提取（从截图）</button>
             <button onClick={() => { setFormOpen(true); setEditingId(null); setForm({ title: '', category: '其他', app_name: '', duration_sec: 0, content: '' }) }}
               className="px-4 py-2 bg-blue-500 text-white rounded-xl text-sm">+ 新建记录</button>
           </div>
-
           {/* 当日汇总 */}
           <div className="flex flex-wrap gap-2 mb-4 text-xs">
             <span className="px-3 py-1 bg-white/60 rounded-full">共 {workSummary.count} 条</span>
@@ -461,7 +413,6 @@ export default function XiaoheiHub() {
               <span key={c.name} className="px-3 py-1 bg-blue-50 rounded-full">{c.name} ×{c.count}</span>
             ))}
           </div>
-
           {/* 新建/编辑表单 */}
           {formOpen && (
             <div className="mb-4 p-4 bg-white/40 rounded-xl space-y-2">
@@ -487,7 +438,6 @@ export default function XiaoheiHub() {
               </div>
             </div>
           )}
-
           {/* 记录列表 */}
           {workRecords.length === 0 ? (
             <div className="text-center py-10 text-gray-400">今日暂无工作记录，点「一键提取」可从截图自动生成</div>
@@ -511,7 +461,6 @@ export default function XiaoheiHub() {
           )}
         </div>
       )}
-
       {/* 通知中心 */}
       {activeTab === 'notifications' && (
         <div className="glass rounded-2xl p-6">
@@ -537,7 +486,6 @@ export default function XiaoheiHub() {
           )}
         </div>
       )}
-
       {/* 键盘热力图 */}
       {activeTab === 'keyboard' && (
         <div className="glass rounded-2xl p-6">
@@ -599,7 +547,6 @@ export default function XiaoheiHub() {
           </div>
         </div>
       )}
-
       {/* 录音器 */}
       {activeTab === 'recorder' && (
         <div className="glass rounded-2xl p-8 text-center">
@@ -644,7 +591,6 @@ export default function XiaoheiHub() {
           )}
         </div>
       )}
-
       {/* Markdown阅读器 */}
       {activeTab === 'markdown' && (
         <div className="glass rounded-2xl p-6">
@@ -667,7 +613,6 @@ export default function XiaoheiHub() {
             value={mdContent} onChange={e => setMdContent(e.target.value)} placeholder="Markdown内容..." />
         </div>
       )}
-
       {/* PDF工具：合并 / 拆分 / 压缩入口均在工具中心 */}
       {activeTab === 'pdf' && (
         <div className="glass rounded-2xl p-8 text-center">
@@ -679,7 +624,6 @@ export default function XiaoheiHub() {
           <Link to="/tools-hub" className="inline-block px-6 py-3 bg-cd-accent text-white rounded-xl">前往工具中心</Link>
         </div>
       )}
-
       {/* 积分（真实账本 + 定价消费） */}
       {activeTab === 'points' && (
         <div className="glass rounded-2xl p-6">
@@ -720,7 +664,6 @@ export default function XiaoheiHub() {
           </div>
         </div>
       )}
-
       {/* 徽章（真实进度） */}
       {activeTab === 'badges' && (
         <div className="glass rounded-2xl p-6">
@@ -746,7 +689,6 @@ export default function XiaoheiHub() {
           </div>
         </div>
       )}
-
       {/* 排行榜（真实计算） */}
       {activeTab === 'leaderboard' && (
         <div className="glass rounded-2xl p-6">
@@ -766,7 +708,6 @@ export default function XiaoheiHub() {
           )}
         </div>
       )}
-
       {/* 模板市场（真实） */}
       {activeTab === 'templates' && (
         <div className="glass rounded-2xl p-6">
@@ -782,7 +723,7 @@ export default function XiaoheiHub() {
                     <span className="font-medium">{t.name}</span>
                     <span className="text-xs px-2 py-0.5 bg-gray-100 rounded-full">{t.category}</span>
                     <span className="ml-auto text-sm text-gray-500">下载 {t.downloads} · {t.price > 0 ? `${t.price}积分` : '免费'}</span>
-                    <button onClick={() => useTemplate(t.id)} className="ml-2 px-3 py-1 bg-cd-accent text-white text-sm rounded-lg">使用</button>
+                    <button onClick={() => applyTemplateUse(t.id)} className="ml-2 px-3 py-1 bg-cd-accent text-white text-sm rounded-lg">使用</button>
                     <button onClick={async () => {
                       try {
                         const res: any = await post(`/api/xiaohei/templates/${t.id}/apply`)
@@ -801,7 +742,6 @@ export default function XiaoheiHub() {
           )}
         </div>
       )}
-
       {/* 账号 */}
       {activeTab === 'auth' && (
         <div className="glass rounded-2xl p-6">
@@ -817,7 +757,6 @@ export default function XiaoheiHub() {
           )}
         </div>
       )}
-
       {/* 应用锁 */}
       {activeTab === 'applock' && (
         <div>
@@ -825,7 +764,6 @@ export default function XiaoheiHub() {
           <AppLockSettings />
         </div>
       )}
-
       {/* 微信（凭证类：填入凭证即可用；绑定流程待后端补齐） */}
       {activeTab === 'wechat' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -853,7 +791,6 @@ export default function XiaoheiHub() {
           </div>
         </div>
       )}
-
       {/* MCP管理（规划中：真开关在设置 → 集成） */}
       {activeTab === 'mcp' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -873,7 +810,6 @@ export default function XiaoheiHub() {
           </Link>
         </div>
       )}
-
       {/* 效率节（规划中） */}
       {activeTab === 'festival' && (
         <div className="glass rounded-2xl p-6">
@@ -887,7 +823,6 @@ export default function XiaoheiHub() {
           <p className="text-xs text-gray-400">启用条件：需要运营侧提供活动规则、奖励配置与排名数据源的后端接口，当前均未提供。</p>
         </div>
       )}
-
       {/* 问卷（真实提交 + 结果回显） */}
       {activeTab === 'survey' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -913,7 +848,6 @@ export default function XiaoheiHub() {
           </div>
         </div>
       )}
-
       {/* 遥测（真实本地功能） */}
       {activeTab === 'telemetry' && (
         <div className="glass rounded-2xl p-6 space-y-4">
@@ -949,7 +883,6 @@ export default function XiaoheiHub() {
           </Link>
         </div>
       )}
-
       {/* 调试日志（真实帧去重 + Token） */}
       {activeTab === 'debug' && (
         <div className="glass rounded-2xl p-6">

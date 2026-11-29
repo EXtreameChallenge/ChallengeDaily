@@ -1,21 +1,19 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, X, Trash2, Save } from 'lucide-react'
-import Modal from './Modal'
 import { useToast } from './Toast'
 import { updateAppRule, deleteAppRule, CATEGORIES, CATEGORY_COLORS, type AppCategoryRule } from '../api/client'
 
+import Modal from './Modal'
 interface AppInfo {
   app_name: string
   rule?: AppCategoryRule
 }
-
 interface AppTagEditModalProps {
   open: boolean
   onClose: () => void
   app: AppInfo | null
   onSaved?: () => void
 }
-
 export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagEditModalProps) {
   const toast = useToast()
   const [draft, setDraft] = useState<Partial<AppCategoryRule>>({
@@ -25,7 +23,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
     window_rules: {},
   })
   const [saving, setSaving] = useState(false)
-
   useEffect(() => {
     if (open && app) {
       setDraft({
@@ -37,7 +34,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
       setSaving(false)
     }
   }, [open, app])
-
   const toggleTag = (cat: string) => {
     setDraft((prev) => {
       const current = prev.tags || []
@@ -46,7 +42,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
       return { ...prev, tags }
     })
   }
-
   const setPrimary = (cat: string) => {
     setDraft((prev) => ({
       ...prev,
@@ -54,14 +49,12 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
       tags: prev.tags?.includes(cat) ? prev.tags : [cat, ...(prev.tags || [])],
     }))
   }
-
   const addWindowRule = () => {
     setDraft((prev) => ({
       ...prev,
       window_rules: { ...(prev.window_rules || {}), '': '' },
     }))
   }
-
   const updateWindowRule = (oldKw: string, newKw: string, cat: string) => {
     setDraft((prev) => {
       const rules = { ...(prev.window_rules || {}) }
@@ -70,7 +63,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
       return { ...prev, window_rules: rules }
     })
   }
-
   const removeWindowRule = (kw: string) => {
     setDraft((prev) => {
       const rules = { ...(prev.window_rules || {}) }
@@ -78,7 +70,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
       return { ...prev, window_rules: rules }
     })
   }
-
   const handleSave = async () => {
     if (!app) return
     setSaving(true)
@@ -99,7 +90,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
       setSaving(false)
     }
   }
-
   const handleDelete = async () => {
     if (!app?.rule) return
     if (!window.confirm('确定删除该应用规则？')) return
@@ -115,9 +105,7 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
       setSaving(false)
     }
   }
-
   const title = app ? `编辑标签：${app.app_name.replace(/\.exe$/i, '')}` : '编辑标签'
-
   return (
     <Modal
       open={open}
@@ -174,7 +162,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
           })}
         </div>
       </div>
-
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">主分类（兜底）</label>
         <select
@@ -190,7 +177,6 @@ export default function AppTagEditModal({ open, onClose, app, onSaved }: AppTagE
           ))}
         </select>
       </div>
-
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <label className="text-xs font-medium text-cd-text-secondary">窗口标题关键词规则</label>

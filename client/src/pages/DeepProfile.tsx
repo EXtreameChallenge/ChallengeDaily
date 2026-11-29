@@ -1,34 +1,18 @@
-﻿/**
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ResponsiveContainer, Tooltip } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Cell } from 'recharts'
+import { getProfile, getDistilledProfile, getAppIconUrl, deleteCorrection, getDeepInsight, saveProfile, getProfileAnalyses, triggerProfileAnalysis, type ProfileData, type DistilledProfile, type DeepInsightFramework, type ProfileAnalysisItem } from '../api/client'
+import { useAsyncData, formatDuration } from '../components/shared'
+import { useToast } from '../components/Toast'
+import { Brain, User, Briefcase, Zap, Clock, Sunrise, Activity, Monitor, Tag, Wrench, Trash2, RefreshCw, Loader2, AlertCircle, Sparkles, BookOpen, Heart, Target, Layers, Users, Repeat, Shield, TrendingUp, TrendingDown, Minus, Award, Info, ChevronDown, ChevronUp, Save, Fingerprint, Eye, Lightbulb } from 'lucide-react'
+
+/**
  * DeepProfile — 深度画像统一页面
  * 整合原个人画像 + 深度洞察 + 个人习惯配置
  * 5个区块：基础画像 → 行为画像 → AI自我认知 → 学术框架分析 → 个人习惯配置
  */
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
-import {
-  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
-  ResponsiveContainer, Tooltip,
-} from 'recharts'
-import { BarChart, Bar, XAxis, YAxis, Cell } from 'recharts'
-import {
-  getProfile, getDistilledProfile, getAppIconUrl, deleteCorrection,
-  getDeepInsight, saveProfile, getProfileAnalyses, triggerProfileAnalysis,
-  type ProfileData, type DistilledProfile, type DeepInsightFramework,
-  type DeepInsightSummary, type ProfileAnalysisItem,
-} from '../api/client'
-import { useAsyncData, formatDuration } from '../components/shared'
 import WordCloud from '../components/WordCloud'
-import { useToast } from '../components/Toast'
-import {
-  Brain, User, Briefcase, Zap, Clock, Sunrise, Activity, Monitor,
-  Tag, Wrench, Trash2, RefreshCw, Loader2, AlertCircle, Sparkles,
-  BookOpen, Heart, Target, Layers, Users, Repeat, Shield,
-  TrendingUp, TrendingDown, Minus, Award, Info, ChevronDown,
-  ChevronUp, Save, Fingerprint, Eye, Lightbulb,
-} from 'lucide-react'
-
 const DEFAULT_ICON = import.meta.env.DEV ? '/icon.png' : './icon.png'
-
 // ── 框架图标映射 ──
 const FW_ICONS: Record<string, React.ElementType> = {
   flow_theory: Zap, deliberate_practice: Target, bloom_taxonomy: BookOpen,
@@ -38,7 +22,6 @@ const FW_ICONS: Record<string, React.ElementType> = {
   mbti_inference: Fingerprint, jungian_functions: Eye,
   big_five: Sparkles, cognitive_style: Lightbulb,
 }
-
 const FW_COLORS: Record<string, string> = {
   flow_theory: '#00B894', deliberate_practice: '#6C5CE7', bloom_taxonomy: '#A29BFE',
   self_determination: '#E54D42', ultradian_rhythm: '#00CEC9', deep_work: '#5B8DEF',
@@ -47,7 +30,6 @@ const FW_COLORS: Record<string, string> = {
   mbti_inference: '#6C5CE7', jungian_functions: '#00B894',
   big_five: '#FD79A8', cognitive_style: '#5B8DEF',
 }
-
 const RADAR_METRIC_KEYS: Record<string, string> = {
   flow_theory: 'flow_index', deliberate_practice: 'deliberate_ratio',
   bloom_taxonomy: 'cognitive_depth', self_determination: 'intrinsic_motivation_index',
@@ -57,7 +39,6 @@ const RADAR_METRIC_KEYS: Record<string, string> = {
   mbti_inference: 'confidence', jungian_functions: 'dominant_score',
   big_five: 'openness_score', cognitive_style: 'wholist_analytic_score',
 }
-
 // ── 效率相关 ──
 function productivityValue(p: string): number {
   const s = String(p || '').trim().toLowerCase()
@@ -66,14 +47,12 @@ function productivityValue(p: string): number {
   if (/^(低|c|差|较差|低效|不好)/.test(s)) return 1
   return 0
 }
-
 function productivityLabel(v: number): string {
   if (v >= 3) return '高'
   if (v >= 2) return '中'
   if (v >= 1) return '低'
   return '未评级'
 }
-
 function EfficiencyTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: { date: string; value: number; raw: string } }> }) {
   if (!active || !payload?.length) return null
   const item = payload[0].payload
@@ -84,7 +63,6 @@ function EfficiencyTooltip({ active, payload }: { active?: boolean; payload?: Ar
     </div>
   )
 }
-
 // ── JSON 对象 ↔ "key = value" 行文本 转换 ──
 function textToObj(text: string): Record<string, string> {
   if (!text.trim()) return {}
@@ -99,7 +77,6 @@ function textToObj(text: string): Record<string, string> {
   })
   return obj
 }
-
 function objToText(obj: unknown): string {
   if (!obj) return ''
   if (typeof obj === 'string') return obj
@@ -111,7 +88,6 @@ function objToText(obj: unknown): string {
   }
   return String(obj)
 }
-
 // ── 指标名称映射 ──
 const METRIC_LABELS: Record<string, string> = {
   flow_index: '心流指数', focus_continuity: '专注连续性', context_switch_cost: '切换代价',
@@ -151,9 +127,7 @@ const METRIC_LABELS: Record<string, string> = {
   reflective_impulsive_score: '反思-冲动',
   wa_label: '整体/分析型', vi_label: '言语/表象型', ri_label: '反思/冲动型',
 }
-
 function _metricLabel(key: string): string { return METRIC_LABELS[key] || key }
-
 function _formatVal(key: string, val: unknown): string {
   if (typeof val !== 'number' && typeof val !== 'string') return String(val)
   const v = Number(val)
@@ -167,7 +141,6 @@ function _formatVal(key: string, val: unknown): string {
   if (key === 'years_to_expert') return v ? `${v}年` : '—'
   return String(v)
 }
-
 // ── AI 自我认知格式化函数 ──
 function formatMbtiContent(analysis?: ProfileAnalysisItem): string | null {
   if (!analysis?.result_json) return null
@@ -180,7 +153,6 @@ function formatMbtiContent(analysis?: ProfileAnalysisItem): string | null {
   const conf = typeof r.confidence === 'number' ? `${(r.confidence * 100).toFixed(0)}%` : ''
   return `推断类型：${type}（${ei} · ${sn} · ${tf} · ${jp}）${conf ? ` · 置信度 ${conf}` : ''}`
 }
-
 function formatJungianContent(analysis?: ProfileAnalysisItem): string | null {
   if (!analysis?.result_json) return null
   const r = analysis.result_json
@@ -188,7 +160,6 @@ function formatJungianContent(analysis?: ProfileAnalysisItem): string | null {
   const stack = Array.isArray(r.function_stack) ? (r.function_stack as string[]).slice(0, 3).join(' > ') : ''
   return dominant ? `主导功能：${dominant}${stack ? ` · 功能栈：${stack}` : ''}` : null
 }
-
 function formatCognitiveStyleContent(analysis?: ProfileAnalysisItem): string | null {
   if (!analysis?.result_json) return null
   const r = analysis.result_json
@@ -197,7 +168,6 @@ function formatCognitiveStyleContent(analysis?: ProfileAnalysisItem): string | n
   const ri = String(r.ri_label || '')
   return `${wa} · ${vi} · ${ri}`
 }
-
 function formatBigFiveContent(analysis?: ProfileAnalysisItem): string | null {
   if (!analysis?.result_json) return null
   const r = analysis.result_json
@@ -208,36 +178,29 @@ function formatBigFiveContent(analysis?: ProfileAnalysisItem): string | null {
   const n = typeof r.neuroticism_score === 'number' ? r.neuroticism_score : 0
   return `O:${o} · C:${c} · E:${e} · A:${a} · N:${n}`
 }
-
 // ══════════════════════════════════════════════════════════════
 // 主组件
 // ══════════════════════════════════════════════════════════════
 export default function DeepProfile() {
   const toast = useToast()
-  const navigate = useNavigate()
   const [expandedFw, setExpandedFw] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState(0)
-
   // ── 个人画像数据 ──
   const {
     data: profileData, loading: profileLoading, error: profileError, refresh: refreshProfile,
   } = useAsyncData<ProfileData>(() => getProfile(), [])
-
   const {
     data: distilled, loading: distilledLoading, error: distilledError, refresh: refreshDistilled,
   } = useAsyncData<DistilledProfile>(() => getDistilledProfile(), [])
-
   // ── 深度洞察数据 ──
-  const { data: insight, loading: insightLoading, error: insightError, refresh: refreshInsight } = useAsyncData(
+  const { data: insight, loading: insightLoading, refresh: refreshInsight } = useAsyncData(
     () => getDeepInsight(), []
   )
-
   // ── AI 自我认知数据 ──
-  const { data: analysesData, loading: analysesLoading, refresh: refreshAnalyses } = useAsyncData(
+  const { data: analysesData, refresh: refreshAnalyses } = useAsyncData(
     () => getProfileAnalyses(), []
   )
   const [analysisTriggering, setAnalysisTriggering] = useState(false)
-
   // ── 将 analyses 数组转为 type → result 的映射 ──
   const analysisMap = useMemo(() => {
     const map: Record<string, ProfileAnalysisItem> = {}
@@ -246,7 +209,6 @@ export default function DeepProfile() {
     }
     return map
   }, [analysesData])
-
   // ── 触发分析 ──
   const handleTriggerAnalysis = useCallback(async () => {
     setAnalysisTriggering(true)
@@ -260,7 +222,6 @@ export default function DeepProfile() {
       setAnalysisTriggering(false)
     }
   }, [refreshAnalyses, toast])
-
   // ── 个人习惯配置 ──
   const [roleDesc, setRoleDesc] = useState('')
   const [workStyle, setWorkStyle] = useState('')
@@ -269,13 +230,10 @@ export default function DeepProfile() {
   const [customRules, setCustomRules] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
-
   // ── 删除纠正中的 ID ──
   const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set())
-
   // ── 应用图标 ──
   const [iconUrls, setIconUrls] = useState<Record<string, string>>({})
-
   // ── 从 profileData 加载习惯配置 ──
   useEffect(() => {
     if (!profileData?.profile) return
@@ -285,11 +243,9 @@ export default function DeepProfile() {
     setHabits(objToText(profileData.profile.habits || ''))
     setCustomRules(profileData.profile.custom_rules || '')
   }, [profileData])
-
   // ── 加载应用图标 ──
   const commonSoftware = distilled?.common_software || []
   const commonSoftwareKey = useMemo(() => commonSoftware.map(a => a.app_name).join('|'), [commonSoftware])
-
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -304,7 +260,6 @@ export default function DeepProfile() {
     })()
     return () => { cancelled = true }
   }, [commonSoftwareKey])
-
   // ── 删除纠正 ──
   const handleDeleteCorrection = useCallback(async (id: number) => {
     setDeletingIds(prev => new Set(prev).add(id))
@@ -318,7 +273,6 @@ export default function DeepProfile() {
       setDeletingIds(prev => { const next = new Set(prev); next.delete(id); return next })
     }
   }, [refreshProfile, toast])
-
   // ── 保存习惯配置 ──
   const handleSaveHabits = async () => {
     setProfileSaving(true)
@@ -339,7 +293,6 @@ export default function DeepProfile() {
       setProfileSaving(false)
     }
   }
-
   // ── 刷新所有 ──
   const refreshAll = useCallback(() => {
     refreshProfile()
@@ -347,27 +300,21 @@ export default function DeepProfile() {
     refreshInsight()
     refreshAnalyses()
   }, [refreshProfile, refreshDistilled, refreshInsight, refreshAnalyses])
-
   // ── 派生数据 ──
   const loading = profileLoading || distilledLoading || insightLoading
   const error = profileError || distilledError
-
   const workHabits = distilled?.work_habits
   const contentTypes = distilled?.work_content?.content_types || []
   const behaviorTags = distilled?.behavior_patterns?.behavior_tags || []
   const efficiencyTrend = (distilled?.efficiency_trend || []).slice().reverse()
   const corrections = profileData?.corrections || []
-
   const frameworks = insight?.frameworks || {}
   const summary = insight?.summary
   const fwEntries = Object.entries(frameworks) as [string, DeepInsightFramework][]
-
   const chartData = efficiencyTrend.map(d => ({
     date: d.date, value: productivityValue(d.productivity), raw: d.productivity,
   }))
-
   const maxDuration = Math.max(...commonSoftware.map(a => a.duration_min), 1)
-
   // ── 雷达图数据 ──
   const radarData = fwEntries.map(([id, fw]) => {
     const key = RADAR_METRIC_KEYS[id]
@@ -382,7 +329,6 @@ export default function DeepProfile() {
     }
     return { name: fw.name?.replace(/理论|分类|节律|洞|资本/g, '').trim() || id, value, id }
   }).filter(d => d.value > 0)
-
   // ── 区块导航标签 ──
   const SECTIONS = [
     { label: '基础画像', icon: User },
@@ -391,7 +337,6 @@ export default function DeepProfile() {
     { label: '学术框架', icon: Brain },
     { label: '习惯配置', icon: Wrench },
   ]
-
   // ── 加载态 ──
   if (loading && !profileData && !distilled && !insight) {
     return (
@@ -400,7 +345,6 @@ export default function DeepProfile() {
       </div>
     )
   }
-
   // ── 错误态 ──
   if (error) {
     return (
@@ -416,7 +360,6 @@ export default function DeepProfile() {
       </div>
     )
   }
-
   return (
     <div className="animate-fade-in max-w-6xl mx-auto space-y-6">
       {/* ── 标题栏 ── */}
@@ -438,7 +381,6 @@ export default function DeepProfile() {
           刷新
         </button>
       </div>
-
       {/* ── 区块导航 ── */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {SECTIONS.map((sec, i) => (
@@ -459,19 +401,16 @@ export default function DeepProfile() {
           </button>
         ))}
       </div>
-
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
           区块 1：基础画像
           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <div id="section-0" className="space-y-4">
         <SectionHeader icon={User} title="基础画像" subtitle="角色、风格、效率与作息" />
-
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <SummaryCard icon={User} label="角色 / 岗位" value={workHabits?.role_desc || '未设置'} />
           <SummaryCard icon={Briefcase} label="工作风格" value={workHabits?.work_style || '未设置'} />
           <SummaryCard icon={Zap} label="效率模式" value={workHabits?.efficiency_pattern || '暂无数据'} />
         </div>
-
         <section className="bg-cd-card border border-cd-border rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-cd-text mb-4 flex items-center gap-2">
             <Clock size={16} className="text-cd-green" /> 工作习惯
@@ -506,13 +445,11 @@ export default function DeepProfile() {
           </div>
         </section>
       </div>
-
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
           区块 2：行为画像
           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <div id="section-1" className="space-y-4">
         <SectionHeader icon={Activity} title="行为画像" subtitle="软件、内容与行为模式" />
-
         {/* 常用软件 */}
         <section className="bg-cd-card border border-cd-border rounded-2xl p-3.5">
           <h3 className="text-sm font-semibold text-cd-text mb-2.5 flex items-center gap-2">
@@ -538,10 +475,8 @@ export default function DeepProfile() {
             </div>
           )}
         </section>
-
         {/* 工作关键词词云（最近 30 天真实工作记录） */}
         <WordCloud />
-
         {/* 工作内容类型 + 行为模式 双栏 */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <section className="bg-cd-card border border-cd-border rounded-2xl p-5">
@@ -558,7 +493,6 @@ export default function DeepProfile() {
               </div>
             )}
           </section>
-
           <section className="bg-cd-card border border-cd-border rounded-2xl p-5">
             <h3 className="text-sm font-semibold text-cd-text mb-3 flex items-center gap-2">
               <Activity size={16} className="text-cd-green" /> 行为模式特征
@@ -577,7 +511,6 @@ export default function DeepProfile() {
             )}
           </section>
         </div>
-
         {/* 分类纠正 */}
         <section className="bg-cd-card border border-cd-border rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-cd-text mb-3 flex items-center gap-2">
@@ -602,13 +535,11 @@ export default function DeepProfile() {
           )}
         </section>
       </div>
-
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
           区块 3：AI 自我认知
           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <div id="section-2" className="space-y-4">
         <SectionHeader icon={Fingerprint} title="AI 自我认知" subtitle="基于累积数据的心理学推断，越用越懂你" />
-
         <div className="bg-gradient-to-br from-purple-500/10 via-indigo-500/10 to-blue-500/10 dark:from-[#1E1E2E] dark:to-[#252538] border border-cd-border rounded-2xl p-6">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-2xl bg-purple-500/20 flex items-center justify-center shrink-0">
@@ -619,7 +550,7 @@ export default function DeepProfile() {
               <p className="text-sm text-cd-text-secondary leading-relaxed">
                 AI 会从不远之处开始理解你——而非每次从零开始。基于你的工作行为数据、习惯配置和历史分析，
                 系统会逐步构建对你 MBTI 人格类型、荣格认知功能、大五人格维度和认知风格的推断。
-                每次分析都会在前次理解基础上加深，形成真正的"认知积累"。
+                每次分析都会在前次理解基础上加深，形成真正的“认知积累”。
               </p>
             </div>
             <button
@@ -632,7 +563,6 @@ export default function DeepProfile() {
               {analysisTriggering ? '分析中...' : '触发分析'}
             </button>
           </div>
-
           {/* 四维度卡片 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
             <CognitionCard
@@ -676,7 +606,6 @@ export default function DeepProfile() {
               updatedAt={analysisMap.big_five?.updated_at}
             />
           </div>
-
           <div className="mt-4 text-center">
             <p className="text-xs text-cd-text-tertiary">
               {analysesData?.analyses?.length
@@ -686,13 +615,11 @@ export default function DeepProfile() {
           </div>
         </div>
       </div>
-
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
           区块 4：学术框架分析
           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <div id="section-3" className="space-y-4">
         <SectionHeader icon={Brain} title="学术框架分析" subtitle="14 大心理学/教育学/社会学框架量化指标" />
-
         {insight?.status === 'no_data' ? (
           <div className="bg-cd-card border border-cd-border rounded-2xl p-8 text-center">
             <Brain size={40} className="text-cd-text-tertiary mx-auto mb-3" />
@@ -725,7 +652,6 @@ export default function DeepProfile() {
                 </div>
               </div>
             )}
-
             {/* 雷达图 */}
             {radarData.length >= 3 && (
               <div className="bg-cd-card rounded-2xl border border-cd-border p-5">
@@ -748,7 +674,6 @@ export default function DeepProfile() {
                 </div>
               </div>
             )}
-
             {/* 框架卡片 */}
             <div className="space-y-3">
               {fwEntries.map(([id, fw]) => {
@@ -757,7 +682,6 @@ export default function DeepProfile() {
                 const isExpanded = expandedFw === id
                 const metrics = fw.metrics || {}
                 const metricEntries = Object.entries(metrics).filter(([, v]) => typeof v === 'number' || typeof v === 'string')
-
                 return (
                   <div key={id} className="bg-cd-card rounded-2xl border border-cd-border overflow-hidden transition-all">
                     <button
@@ -781,7 +705,6 @@ export default function DeepProfile() {
                       </div>
                       {isExpanded ? <ChevronUp size={16} className="text-cd-text-tertiary" /> : <ChevronDown size={16} className="text-cd-text-tertiary" />}
                     </button>
-
                     {isExpanded && (
                       <div className="px-4 pb-4 border-t border-cd-border pt-3">
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -839,7 +762,6 @@ export default function DeepProfile() {
                 )
               })}
             </div>
-
             {/* 学术引用 */}
             <div className="bg-cd-card rounded-2xl border border-cd-border p-5">
               <h3 className="text-sm font-semibold text-cd-text mb-3 flex items-center gap-2">
@@ -857,13 +779,11 @@ export default function DeepProfile() {
           </>
         )}
       </div>
-
       {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
           区块 5：个人习惯配置
           ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
       <div id="section-4" className="space-y-4">
         <SectionHeader icon={Wrench} title="个人习惯配置" subtitle="帮助 AI 更理解你的工作方式，仅保存在本地" />
-
         <div className="bg-cd-card border border-cd-border rounded-2xl p-5 space-y-4">
           <div>
             <label className="text-xs text-cd-text-secondary block mb-1">角色 / 岗位描述</label>
@@ -902,13 +822,11 @@ export default function DeepProfile() {
               className="w-full bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl px-3 py-2 text-sm focus:outline-none focus:border-cd-green transition-colors resize-none"
             />
           </div>
-
           <div className="text-xs text-cd-text-tertiary space-y-1">
             <p>• 这些信息会作为 AI 分析上下文的补充，提升分类和日报的准确度</p>
             <p>• 内容仅保存在本地数据库，不会上传到任何服务器</p>
             <p>• 配置会被累积理解系统使用，帮助 AI 更准确地判断你的工作模式</p>
           </div>
-
           <button
             onClick={handleSaveHabits}
             disabled={profileSaving}
@@ -927,9 +845,7 @@ export default function DeepProfile() {
     </div>
   )
 }
-
 // ── 子组件 ──
-
 function SectionHeader({ icon: Icon, title, subtitle }: { icon: React.ElementType<{ size?: number | string; className?: string }>; title: string; subtitle: string }) {
   return (
     <div className="flex items-center gap-2 pt-2">
@@ -941,7 +857,6 @@ function SectionHeader({ icon: Icon, title, subtitle }: { icon: React.ElementTyp
     </div>
   )
 }
-
 function SummaryCard({ icon: Icon, label, value }: { icon: React.ElementType<{ size?: number | string; className?: string }>; label: string; value: string }) {
   return (
     <div className="bg-cd-card border border-cd-border rounded-2xl p-4">
@@ -953,7 +868,6 @@ function SummaryCard({ icon: Icon, label, value }: { icon: React.ElementType<{ s
     </div>
   )
 }
-
 function InfoBlock({ icon: Icon, label, value }: { icon: React.ElementType<{ size?: number | string; className?: string }>; label: string; value: string }) {
   return (
     <div className="bg-cd-bg-secondary rounded-2xl p-3 border border-cd-border/50">
@@ -965,7 +879,6 @@ function InfoBlock({ icon: Icon, label, value }: { icon: React.ElementType<{ siz
     </div>
   )
 }
-
 function MetricCard({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div className="bg-cd-bg-secondary rounded-2xl p-2.5 border border-cd-border/50">
@@ -974,7 +887,6 @@ function MetricCard({ label, value, color }: { label: string; value: string; col
     </div>
   )
 }
-
 function CognitionCard({ icon: Icon, title, color, placeholder, content, confidence, dataPoints, updatedAt }: {
   icon: React.ElementType<{ size?: number | string; className?: string }>; title: string; color: string; placeholder: string; content: string | null;
   confidence?: number; dataPoints?: number; updatedAt?: string;

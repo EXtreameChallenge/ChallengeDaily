@@ -1,9 +1,9 @@
-﻿import { useState, useEffect, useCallback, useRef } from 'react'
-import { Trophy, Lock, Sparkles, Crown, Calendar, History, Share2, Download, X } from 'lucide-react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { Trophy, Sparkles, Crown, Calendar, History, Share2, Download, X } from 'lucide-react'
 import { getAchievements, checkAchievements, getQuote, getSeason, getSeasonHistory, type Achievement, type SeasonData, type SeasonHistoryItem } from '../api/client'
-import SeasonLeaderboard from '../components/SeasonLeaderboard'
 import { useToast } from '../components/Toast'
 
+import SeasonLeaderboard from '../components/SeasonLeaderboard'
 const ALL_BADGES = [
   { code: 'first_pomodoro', name: '初心者', desc: '完成第一个番茄钟', icon: '🌱', hidden: false, group: '专注' },
   { code: 'pomodoro_100', name: '百斩', desc: '累计完成100个番茄钟', icon: '💯', hidden: false, group: '专注' },
@@ -24,9 +24,7 @@ const ALL_BADGES = [
   { code: 'habit_master', name: '习惯养成大师', desc: '连续30天打卡任意习惯', icon: '⭐', hidden: true, group: '彩蛋' },
   { code: 'ai_explorer', name: 'AI 探索者', desc: '累计与 AI 对话 100 次', icon: '🤖', hidden: true, group: '彩蛋' },
 ]
-
 const BADGE_GROUPS = ['专注', '深度', '效率', '彩蛋']
-
 export default function Achievements() {
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [quote, setQuote] = useState('')
@@ -40,11 +38,9 @@ export default function Achievements() {
   const [generating, setGenerating] = useState(false)
   const toast = useToast()
   const unlockTimerRef = useRef<number | undefined>(undefined)
-
   useEffect(() => {
     return () => { if (unlockTimerRef.current) clearTimeout(unlockTimerRef.current) }
   }, [])
-
   const load = useCallback(async () => {
     try {
       const [aRes, qRes, sRes] = await Promise.all([
@@ -57,7 +53,6 @@ export default function Achievements() {
       if (sRes) setSeason(sRes)
     } catch { toast.error('加载成就数据失败') }
   }, [toast])
-
   // P13-3：加载赛季历史
   const loadHistory = useCallback(async () => {
     try {
@@ -66,9 +61,7 @@ export default function Achievements() {
     } catch { /* 静默失败 */ }
   }, [])
   useEffect(() => { loadHistory() }, [loadHistory])
-
   useEffect(() => { load() }, [load])
-
   // P15-2：生成分享卡片（Canvas 绘制，无需外部依赖）
   const handleShare = async () => {
     setShareModal(true)
@@ -83,12 +76,10 @@ export default function Achievements() {
       canvas.height = H
       const ctx = canvas.getContext('2d')
       if (!ctx) throw new Error('Canvas 不可用')
-
       const unlocked = achievements.filter(a => a.unlocked_at)
       const unlockedCount = unlocked.length
       const totalCount = ALL_BADGES.length
       const completionRate = totalCount > 0 ? Math.round(unlockedCount / totalCount * 100) : 0
-
       // 背景渐变
       const bg = ctx.createLinearGradient(0, 0, W, H)
       bg.addColorStop(0, '#1a1330')
@@ -96,24 +87,20 @@ export default function Achievements() {
       bg.addColorStop(1, '#1a1330')
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, W, H)
-
       // 装饰光晕
       const glow = ctx.createRadialGradient(W / 2, 380, 50, W / 2, 380, 400)
       glow.addColorStop(0, 'rgba(240, 160, 48, 0.3)')
       glow.addColorStop(1, 'rgba(240, 160, 48, 0)')
       ctx.fillStyle = glow
       ctx.fillRect(0, 0, W, H)
-
       // 标题
       ctx.textAlign = 'center'
       ctx.fillStyle = '#fbbf24'
       ctx.font = 'bold 56px "PingFang SC", "Microsoft YaHei", sans-serif'
       ctx.fillText('🏆 我的成就墙', W / 2, 180)
-
       ctx.fillStyle = '#a78bfa'
       ctx.font = '28px "PingFang SC", "Microsoft YaHei", sans-serif'
       ctx.fillText('ChallengeDaily · 时间见证坚持', W / 2, 230)
-
       // 主数据圆环
       const cx = W / 2, cy = 520, r = 180
       ctx.strokeStyle = 'rgba(255,255,255,0.1)'
@@ -121,21 +108,18 @@ export default function Achievements() {
       ctx.beginPath()
       ctx.arc(cx, cy, r, 0, Math.PI * 2)
       ctx.stroke()
-
       ctx.strokeStyle = '#fbbf24'
       ctx.lineWidth = 28
       ctx.lineCap = 'round'
       ctx.beginPath()
       ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (completionRate / 100) * Math.PI * 2)
       ctx.stroke()
-
       ctx.fillStyle = '#fff'
       ctx.font = 'bold 96px "PingFang SC", "Microsoft YaHei", sans-serif'
       ctx.fillText(`${completionRate}%`, cx, cy + 20)
       ctx.fillStyle = '#a78bfa'
       ctx.font = '26px "PingFang SC", "Microsoft YaHei", sans-serif'
       ctx.fillText('成就完成率', cx, cy + 60)
-
       // 统计行
       ctx.fillStyle = '#fff'
       ctx.font = 'bold 42px "PingFang SC", "Microsoft YaHei", sans-serif'
@@ -143,11 +127,9 @@ export default function Achievements() {
       ctx.fillStyle = '#9ca3af'
       ctx.font = '22px "PingFang SC", "Microsoft YaHei", sans-serif'
       ctx.fillText('已解锁徽章', W / 2, 860)
-
       // 已解锁徽章网格（最多展示 12 个）
       const showBadges = unlocked.slice(0, 12)
       const cols = 6
-      const rows = Math.ceil(showBadges.length / cols)
       const badgeSize = 80
       const gapX = 24
       const gapY = 24
@@ -170,14 +152,12 @@ export default function Achievements() {
         ctx.fillText(a.icon || '🏆', x, y)
       })
       ctx.textBaseline = 'alphabetic'
-
       // 底部签名
       ctx.fillStyle = '#6b7280'
       ctx.font = '22px "PingFang SC", "Microsoft YaHei", sans-serif'
       ctx.textAlign = 'center'
       const dateStr = new Date().toISOString().slice(0, 10)
       ctx.fillText(`${dateStr} · 每一付认真都值得被记录`, W / 2, H - 60)
-
       // 转为图片
       const dataUrl = canvas.toDataURL('image/png')
       setShareImg(dataUrl)
@@ -189,7 +169,6 @@ export default function Achievements() {
       setGenerating(false)
     }
   }
-
   const handleDownloadShare = () => {
     if (!shareImg) return
     const a = document.createElement('a')
@@ -200,7 +179,6 @@ export default function Achievements() {
     document.body.removeChild(a)
     toast.success('已保存到下载目录')
   }
-
   const handleCheck = async () => {
     try {
       const { unlocked } = await checkAchievements()
@@ -212,11 +190,8 @@ export default function Achievements() {
       }
     } catch { toast.error('检查成就失败') }
   }
-
   useEffect(() => { const t = setTimeout(handleCheck, 2000); return () => clearTimeout(t) }, [])
-
   const unlockedCodes = new Set(achievements.map(a => a.code))
-
   return (
     <div className="min-h-screen p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -233,14 +208,12 @@ export default function Achievements() {
           <span className="text-sm text-cd-text-secondary">{achievements.length}/{ALL_BADGES.length} 已解锁</span>
         </div>
       </div>
-
       {/* 格言 */}
       {quote && (
         <div className="bg-gradient-to-r from-cd-accent/10 to-gold/10 rounded-2xl p-4 border border-cd-accent/20 mb-6">
           <p className="text-base text-cd-text italic leading-relaxed">{quote}</p>
         </div>
       )}
-
       {/* 新解锁通知 */}
       {newlyUnlocked.length > 0 && (
         <div className="bg-green-500/10 border border-green-500/30 rounded-2xl p-4 mb-6">
@@ -250,7 +223,6 @@ export default function Achievements() {
           {newlyUnlocked.map((u, i) => <div key={i} className="text-cd-text">{u}</div>)}
         </div>
       )}
-
       {/* 徽章网格 — P13-3：按分组展示 */}
       {BADGE_GROUPS.map(group => {
         const groupBadges = ALL_BADGES.filter(b => b.group === group)
@@ -281,7 +253,6 @@ export default function Achievements() {
           </div>
         )
       })}
-
       {/* P10-4：本月赛季成就 */}
       {season && (
         <div className="mt-8 bg-gradient-to-br from-purple-500/10 to-gold/5 rounded-2xl p-5 border border-purple-400/20">
@@ -317,7 +288,6 @@ export default function Achievements() {
               )}
             </div>
           </div>
-
           {/* P13-3：赛季历史展示 */}
           {showHistory && seasonHistory.length > 0 && (
             <div className="mb-4 bg-cd-bg-input/50 rounded-2xl p-3 border border-white/5">
@@ -333,7 +303,6 @@ export default function Achievements() {
               </div>
             </div>
           )}
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {season.achievements.map(a => (
               <div key={a.key} className={`rounded-2xl p-3 border transition ${
@@ -379,10 +348,8 @@ export default function Achievements() {
           </div>
         </div>
       )}
-
       {/* 赛季排行榜（匿名群组对比） */}
       <SeasonLeaderboard open={showLeaderboard} onClose={() => setShowLeaderboard(false)} />
-
       {/* P15-2：分享卡片模态框 */}
       {shareModal && (
         <div

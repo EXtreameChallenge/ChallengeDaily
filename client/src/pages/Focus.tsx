@@ -1,21 +1,18 @@
-﻿import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Play, Square, SkipForward, Brain, X, Sparkles, BarChart3, ChevronLeft, ChevronRight, CheckSquare, Plus, ListTodo, Clock, Target } from 'lucide-react'
-import { startPomodoro, stopPomodoro, getPomodoroStats, getPomodoroQuality, getTodayTodos, checkPomodoroDistraction, formatLocalTimestamp, getSmartDuration, getPomodoroReport, getRecentHeatmap, getPomodoroSessions, getPomodoroSessionReport, type TodoV2, type RecentHeatmapDay, type PomodoroSession, type PomodoroSessionReport, POMODORO_SIZES, LONG_BREAK_INTERVAL, type SmartDurationResult, type PomodoroReport } from '../api/client'
+import { Play, Square, SkipForward, Brain, X, Sparkles, BarChart3, Plus, ListTodo, Clock, Target } from 'lucide-react'
+import { startPomodoro, stopPomodoro, getPomodoroStats, getPomodoroQuality, getTodayTodos, checkPomodoroDistraction, getSmartDuration, getPomodoroReport, getRecentHeatmap, getPomodoroSessions, type TodoV2, type RecentHeatmapDay, type PomodoroSession, POMODORO_SIZES, LONG_BREAK_INTERVAL, type SmartDurationResult, type PomodoroReport } from '../api/client'
 import { request } from '../api/core'
+import { useEventStream } from '../hooks/useEventStream'
+import { useGrowthStore } from '../stores/growthStore'
 import WhiteNoise from '../components/WhiteNoise'
 import FocusScoreCalendar from '../components/FocusScoreCalendar'
 import LevelUpCelebration from '../components/LevelUpCelebration'
-import { useEventStream } from '../hooks/useEventStream'
-import { useGrowthStore } from '../stores/growthStore'
-
 type Phase = 'idle' | 'working' | 'short_break' | 'long_break'
 type PomodoroSize = 'big' | 'small'
-
 // ── 番茄钟状态持久化 ──
 const POMODORO_STORAGE_KEY = 'cd_pomodoro_state_v2'
-
 interface PersistedPomodoro {
   phase: Phase
   startTimestamp: number
@@ -29,11 +26,9 @@ interface PersistedPomodoro {
   pomodoroSize: PomodoroSize // 大/小番茄
   completedPomodoros: number // 本次连续执行中已完成的番茄数
 }
-
 function savePomodoroState(state: PersistedPomodoro) {
   try { localStorage.setItem(POMODORO_STORAGE_KEY, JSON.stringify(state)) } catch {}
 }
-
 function loadPomodoroState(): PersistedPomodoro | null {
   try {
     const raw = localStorage.getItem(POMODORO_STORAGE_KEY)
@@ -46,18 +41,15 @@ function loadPomodoroState(): PersistedPomodoro | null {
     return data
   } catch { return null }
 }
-
 function clearPomodoroState() {
   try { localStorage.removeItem(POMODORO_STORAGE_KEY) } catch {}
 }
-
 export default function Focus() {
   const _initState = useRef<PersistedPomodoro | null>(null)
   if (_initState.current === null) {
     _initState.current = loadPomodoroState()
   }
   const _ps = _initState.current
-
   const [phase, setPhase] = useState<Phase>(() => {
     if (!_ps || _ps.phase === 'idle') return 'idle'
     const elapsed = Math.floor((Date.now() - _ps.startTimestamp) / 1000)
@@ -101,9 +93,7 @@ export default function Focus() {
   const [todayStats, setTodayStats] = useState<{ top_apps: Array<{ app_name: string; duration_min: number }>; total_duration_min: number } | null>(null)
   const [heatmapData, setHeatmapData] = useState<RecentHeatmapDay[]>([])
   const [pomodoroSessions, setPomodoroSessions] = useState<PomodoroSession[]>([])
-  const [distractionEvents, setDistractionEvents] = useState<Array<{ time: string; app: string; type: 'distracted' | 'suspected' }>>([])
-  const [sessionReport, setSessionReport] = useState<PomodoroSessionReport | null>(null)
-  const [sessionReportOpen, setSessionReportOpen] = useState(false)
+  const [distractionEvents] = useState<Array<{ time: string; app: string; type: 'distracted' | 'suspected' }>>([])
   const [levelUp, setLevelUp] = useState<number | null>(null)
   const [searchParams] = useSearchParams()
   const timerRef = useRef<NodeJS.Timeout | null>(null)
@@ -113,9 +103,7 @@ export default function Focus() {
   const completingRef = useRef(false)
   const remainingRef = useRef(remaining)
   remainingRef.current = remaining
-
   const sizeConfig = POMODORO_SIZES[pomodoroSize]
-
   const loadStats = useCallback(async () => {
     try {
       const data = await getPomodoroStats('week')
@@ -127,15 +115,12 @@ export default function Focus() {
       setQuality(q)
     } catch {}
   }, [])
-
   useEffect(() => { loadStats() }, [loadStats])
-
   // P9-3：加载智能时长建议（仅 idle 时加载一次）
   useEffect(() => {
     if (phase !== 'idle') return
     getSmartDuration().then(setSmartDuration).catch(() => {})
   }, [phase])
-
   // P9-3：加载番茄报告
   const loadReport = useCallback(async (days: number) => {
     setReportLoading(true)
@@ -145,11 +130,9 @@ export default function Focus() {
     } catch { setReportData(null) }
     finally { setReportLoading(false) }
   }, [])
-
   useEffect(() => {
     if (reportOpen) loadReport(reportDays)
   }, [reportOpen, reportDays, loadReport])
-
   // 根据智能建议自动切换番茄大小
   const applySmartDuration = () => {
     if (!smartDuration) return
@@ -158,7 +141,6 @@ export default function Focus() {
     if (rec <= 20) setPomodoroSize('small')
     else setPomodoroSize('big')
   }
-
   // 恢复持久化状态
   useEffect(() => {
     const ps = loadPomodoroState()
@@ -168,7 +150,6 @@ export default function Focus() {
       setRemaining(0)
     }
   }, [])
-
   // T5: 检测到未完成番茄时弹窗提示（state 已自动恢复，此处仅做提示）
   useEffect(() => {
     const ps = _initState.current
@@ -179,7 +160,6 @@ export default function Focus() {
       setResumePrompt({ remaining: left, phase: ps.phase })
     }
   }, [])
-
   // T2: 番茄运行中每 15 秒调用后端分心检测
   const handleStopRef = useRef<() => void>(() => {})
   const lastAlertTimeRef = useRef(0)  // 防骚扰：60秒内不重复弹窗
@@ -194,7 +174,6 @@ export default function Focus() {
         const judgment = (data as any).judgment || 'focused'
         const now = Date.now()
         const canAlert = distractionAlertCountRef.current < MAX_DISTRACTION_ALERTS
-
         if (data.is_distraction) {
           setDistractionCount(data.distraction_count)
           setInterruptedCount(data.distraction_count)
@@ -226,7 +205,6 @@ export default function Focus() {
       if (distractionAutoCloseRef.current) clearTimeout(distractionAutoCloseRef.current)
     }
   }, [phase, sessionId, strictMode])
-
   // 加载今日任务
   const loadTodos = useCallback(async () => {
     try {
@@ -234,9 +212,7 @@ export default function Focus() {
       setTodayTodos(todos.filter(t => t.status !== 'completed' && t.status !== 'archived'))
     } catch {}
   }, [])
-
   useEffect(() => { loadTodos() }, [loadTodos])
-
   // 右栏：加载今日统计（应用分布）和热力图
   const loadRightPanel = useCallback(async () => {
     try {
@@ -252,7 +228,6 @@ export default function Focus() {
     } catch { /* 静默失败，右栏显示空状态 */ }
   }, [])
   useEffect(() => { loadRightPanel() }, [loadRightPanel, phase])
-
   // 从 URL 参数 ?todo_id=xxx 自动选中对应任务
   useEffect(() => {
     if (autoSelectedRef.current) return
@@ -272,7 +247,6 @@ export default function Focus() {
       }
     }
   }, [todayTodos, searchParams])
-
   // ── SSE：监听 growth_update 事件，刷新成长数据并弹出 +EXP 动画 ──
   const { event } = useEventStream()
   useEffect(() => {
@@ -288,14 +262,12 @@ export default function Focus() {
       setExpPopup({ id: Date.now(), amount: gained })
     }
   }, [event])
-
   // expPopup 自动消失
   useEffect(() => {
     if (!expPopup) return
     const t = setTimeout(() => setExpPopup(null), 1800)
     return () => clearTimeout(t)
   }, [expPopup])
-
   // ── ?autostart=1：从命令面板/洞察卡片直达并自动开始番茄 ──
   const autoStartedRef = useRef(false)
   useEffect(() => {
@@ -306,7 +278,6 @@ export default function Focus() {
     handleStart()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, phase])
-
   // ── 番茄钟悬浮窗同步 ──
   const syncWidget = useCallback((override?: Partial<{ phase: Phase; remaining: number; totalSec: number; task: string; duration: number }>) => {
     const ph = override?.phase ?? phase
@@ -328,7 +299,6 @@ export default function Focus() {
     }
     window.electronAPI?.pomodoroWidgetUpdate?.(data)
   }, [phase, task, sizeConfig, completedPomodoros, totalPomodoros, pomodoroIndex, distractionCount])
-
   // 倒计时
   useEffect(() => {
     if (phase === 'idle') return
@@ -342,13 +312,11 @@ export default function Focus() {
     }, 1000)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
   }, [phase, syncWidget])
-
   // remaining 变化时同步悬浮窗
   useEffect(() => {
     if (phase === 'idle') return
     syncWidget()
   }, [remaining, phase, syncWidget])
-
   // remaining 归零时触发完成回调
   useEffect(() => {
     if (remaining > 0 || phase === 'idle') {
@@ -363,7 +331,6 @@ export default function Focus() {
       handleBreakCompleteRef.current()
     }
   }, [remaining, phase])
-
   // 切换应用时记录中断
   useEffect(() => {
     if (phase !== 'working') return
@@ -371,7 +338,6 @@ export default function Focus() {
     document.addEventListener('visibilitychange', handler)
     return () => document.removeEventListener('visibilitychange', handler)
   }, [phase])
-
   // ── 核心逻辑：开始一个任务的连续番茄执行 ──
   const handleStart = async () => {
     const workSec = sizeConfig.work * 60
@@ -387,7 +353,6 @@ export default function Focus() {
     const totalPomo = todo?.estimated_pomodoros || 1
     setTotalPomodoros(totalPomo)
     setPhase('working')
-
     savePomodoroState({
       phase: 'working',
       startTimestamp: Date.now(),
@@ -402,7 +367,6 @@ export default function Focus() {
       completedPomodoros: 0,
     })
     syncWidget({ phase: 'working', remaining: workSec, totalSec: workSec, task })
-
     try {
       const category = todo?.category || '开发'
       const res = await startPomodoro({
@@ -427,7 +391,6 @@ export default function Focus() {
       if (ps) savePomodoroState({ ...ps, sessionId: res.id, totalPomodoros: res.total_pomodoros || totalPomo })
     } catch {}
   }
-
   // ── 工作番茄完成 → 判断进入短休息还是长休息 ──
   const handleWorkComplete = async () => {
     if (sessionId) {
@@ -437,14 +400,11 @@ export default function Focus() {
     setCompletedPomodoros(newCompleted)
     setTodayCount(c => c + 1)
     setTodayMin(m => m + sizeConfig.work)
-
     // 即时 +EXP 反馈（SSE growth_update 会再刷新真实成长数据）
     setExpPopup({ id: Date.now(), amount: sizeConfig.work })
     useGrowthStore.getState().fetchGrowth()
-
     // 判断：是否所有预估番茄都已完成？
     const allDone = newCompleted >= totalPomodoros
-
     if (allDone) {
       // 全部完成 → 长休息
       const breakSec = sizeConfig.long_break * 60
@@ -495,11 +455,9 @@ export default function Focus() {
     }
     setSessionId(null)
   }
-
   // ── 休息完成 → 自动进入下一个工作番茄（或全部结束回到 idle） ──
   const handleBreakComplete = () => {
     const allDone = completedPomodoros >= totalPomodoros
-
     if (allDone) {
       // 所有番茄完成 → 回到 idle
       setPhase('idle')
@@ -509,7 +467,6 @@ export default function Focus() {
       window.electronAPI?.pomodoroWidgetHide?.()
       return
     }
-
     // 还有番茄 → 自动开始下一个工作番茄
     const nextIndex = completedPomodoros + 1
     const workSec = sizeConfig.work * 60
@@ -517,7 +474,6 @@ export default function Focus() {
     setRemaining(workSec)
     setInterruptedCount(0)
     setPhase('working')
-
     savePomodoroState({
       phase: 'working',
       startTimestamp: Date.now(),
@@ -532,7 +488,6 @@ export default function Focus() {
       completedPomodoros,
     })
     syncWidget({ phase: 'working', remaining: workSec, totalSec: workSec, task })
-
     // 异步记录到后端
     startPomodoro({
       task,
@@ -548,10 +503,8 @@ export default function Focus() {
       if (ps) savePomodoroState({ ...ps, sessionId: res.id })
     }).catch(() => {})
   }
-
   useEffect(() => { handleWorkCompleteRef.current = handleWorkComplete }, [handleWorkComplete])
   useEffect(() => { handleBreakCompleteRef.current = handleBreakComplete }, [handleBreakComplete])
-
   const handleStop = async () => {
     if (!sessionId) {
       setPhase('idle')
@@ -570,16 +523,13 @@ export default function Focus() {
     loadStats()
     window.electronAPI?.pomodoroWidgetHide?.()
   }
-
   useEffect(() => { handleStopRef.current = handleStop }, [handleStop])
-
   const handleSkip = () => {
     if (completingRef.current) return
     completingRef.current = true
     if (phase === 'working') handleWorkComplete()
     else handleBreakComplete()
   }
-
   const mins = Math.floor(remaining / 60)
   const secs = remaining % 60
   const currentPhaseTotalSec = phase === 'working'
@@ -592,16 +542,13 @@ export default function Focus() {
   const progress = phase === 'idle' ? 0 : ((currentPhaseTotalSec - remaining) / currentPhaseTotalSec) * 100
   const circumference = 2 * Math.PI * 120
   const offset = circumference - (progress / 100) * circumference
-
   const phaseLabel = phase === 'working' ? '专注中'
     : phase === 'short_break' ? '短休息'
     : phase === 'long_break' ? '长休息'
     : '准备开始'
-
   const phaseColor = phase === 'working' ? 'var(--cd-accent)'
     : (phase === 'short_break' || phase === 'long_break') ? '#22c55e'
     : '#2D2D2D'
-
   // 番茄进度指示器
   const pomodoroProgressDots = () => {
     const dots = []
@@ -616,7 +563,6 @@ export default function Focus() {
     }
     return dots
   }
-
   // 沉浸模式
   if (immersive && phase !== 'idle') {
     return (
@@ -642,7 +588,6 @@ export default function Focus() {
       </div>
     )
   }
-
   return (
     <div className="flex h-screen overflow-hidden bg-cd-bg">
       {/* 左栏：今日待办 */}
@@ -708,7 +653,6 @@ export default function Focus() {
           </button>
         </div>
       </aside>
-
       {/* 中栏：番茄钟主体 */}
       <main className="flex-1 overflow-y-auto">
         <div className="max-w-4xl mx-auto p-6">
@@ -719,7 +663,6 @@ export default function Focus() {
           <BarChart3 size={16} /> 番茄报告
         </button>
       </div>
-
       {/* 番茄钟主体 */}
       <div className="flex flex-col items-center mb-8">
         <div className="relative w-[280px] h-[280px] mb-4">
@@ -761,7 +704,6 @@ export default function Focus() {
             )}
           </AnimatePresence>
         </div>
-
         {/* 番茄进度指示 */}
         {phase !== 'idle' && totalPomodoros > 1 && (
           <div className="flex items-center gap-1.5 mb-4">
@@ -771,7 +713,6 @@ export default function Focus() {
             </span>
           </div>
         )}
-
         {/* 任务输入区（idle 时显示） */}
         {phase === 'idle' && (
           <div className="w-full max-w-md space-y-3">
@@ -893,7 +834,6 @@ export default function Focus() {
             </div>
           </div>
         )}
-
         {/* 控制按钮 */}
         <div className="flex gap-3 mt-6">
           {phase === 'idle' && (
@@ -920,12 +860,10 @@ export default function Focus() {
           )}
         </div>
       </div>
-
       {/* 白噪音 */}
       <div className="mb-8">
         <WhiteNoise autoPlay={false} />
       </div>
-
       {/* 今日统计 */}
       <div className="grid grid-cols-3 gap-4 mb-4">
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5">
@@ -941,7 +879,6 @@ export default function Focus() {
           <div className="text-sm text-cd-text-secondary mt-1">连续天数</div>
         </div>
       </div>
-
       {/* 专注质量评分 — 破解番茄TODO时长陷阱 */}
       {quality.score > 0 && (
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5 mb-8">
@@ -973,7 +910,6 @@ export default function Focus() {
           </div>
         </div>
       )}
-
       {/* 本周趋势 */}
       {weekStats.length > 0 && (
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5">
@@ -993,7 +929,6 @@ export default function Focus() {
           </div>
         </div>
       )}
-
       {/* T2: 分心检测温和提醒（非模态，不抢焦点，自动消失） */}
       {distractionAlert && (
         <div
@@ -1041,7 +976,6 @@ export default function Focus() {
           </div>
         </div>
       )}
-
       {/* 工作时间线 + 分心事件流 */}
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* 今日工作时间线 */}
@@ -1056,7 +990,7 @@ export default function Focus() {
             </div>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto">
-              {pomodoroSessions.slice(0, 10).map((s, i) => {
+              {pomodoroSessions.slice(0, 10).map((s, _i) => {
                 const start = new Date(s.start_time)
                 const end = s.end_time ? new Date(s.end_time) : null
                 const timeStr = `${start.getHours().toString().padStart(2, '0')}:${start.getMinutes().toString().padStart(2, '0')}` +
@@ -1083,7 +1017,6 @@ export default function Focus() {
             </div>
           )}
         </div>
-
         {/* 分心事件流 */}
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-cd-border">
           <h3 className="text-xs font-semibold text-cd-text-secondary uppercase tracking-wider mb-3 flex items-center gap-1.5">
@@ -1110,7 +1043,6 @@ export default function Focus() {
           )}
         </div>
       </div>
-
       {/* T5: 番茄中断恢复提示 */}
       {resumePrompt && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -1129,7 +1061,6 @@ export default function Focus() {
           </div>
         </div>
       )}
-
       {/* P9-3：番茄报告弹窗 */}
       {reportOpen && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setReportOpen(false)}>
@@ -1156,7 +1087,6 @@ export default function Focus() {
                   </button>
                 ))}
               </div>
-
               {reportLoading ? (
                 <div className="text-center py-10 text-cd-text-secondary text-sm">加载中…</div>
               ) : !reportData ? (
@@ -1186,7 +1116,6 @@ export default function Focus() {
                       <div className="text-[10px] text-cd-text-tertiary mt-0.5">专注小时</div>
                     </div>
                   </div>
-
                   {/* 最佳时段 */}
                   {reportData.best_period && (
                     <div className="bg-purple-500/10 border border-purple-400/20 rounded-2xl p-3 text-sm">
@@ -1196,7 +1125,6 @@ export default function Focus() {
                       </span>
                     </div>
                   )}
-
                   {/* 时段分析 */}
                   {reportData.period_stats && Object.keys(reportData.period_stats).length > 0 && (
                     <div>
@@ -1218,7 +1146,6 @@ export default function Focus() {
                       </div>
                     </div>
                   )}
-
                   {/* 每日趋势 */}
                   {reportData.daily_trend && reportData.daily_trend.length > 0 && (
                     <div>
@@ -1237,7 +1164,6 @@ export default function Focus() {
                       </div>
                     </div>
                   )}
-
                   {/* 任务关联 */}
                   {reportData.total_sessions && reportData.total_sessions > 0 && (
                     <div className="bg-cd-bg-input rounded-2xl p-3 text-sm flex items-center justify-between">
@@ -1250,7 +1176,6 @@ export default function Focus() {
                       </span>
                     </div>
                   )}
-
                   {/* 改进建议 */}
                   {reportData.suggestions && reportData.suggestions.length > 0 && (
                     <div>
@@ -1271,19 +1196,16 @@ export default function Focus() {
           </div>
         </div>
       )}
-
       {/* 升级庆祝 */}
       {levelUp !== null && (
         <LevelUpCelebration newLevel={levelUp} onClose={() => setLevelUp(null)} />
       )}
-
       {/* 默认窗口宽度也能看到专注评分日历；xl 以上由右栏承载 */}
       <div className="xl:hidden mt-4">
         <FocusScoreCalendar />
       </div>
         </div>
       </main>
-
       {/* 右栏：数据预览区 */}
       <aside className="w-80 flex-shrink-0 border-l border-cd-border overflow-y-auto bg-cd-bg-card/30 p-4 space-y-4 hidden xl:block">
         {/* 今日专注统计 */}
@@ -1313,20 +1235,20 @@ export default function Focus() {
             </div>
           )}
         </div>
-
         {/* 专注热力图（最近12周） */}
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-cd-border">
           <h3 className="text-xs font-semibold text-cd-text-secondary uppercase tracking-wider mb-3">专注热力图</h3>
           {heatmapData.length > 0 ? (
             <div className="grid grid-cols-12 gap-0.5">
               {heatmapData.slice(-84).map((day, i) => {
-                const level = day.count > 0 ? Math.min(4, Math.ceil(day.count / 2)) : 0
+                const count = day.count ?? 0
+                const level = count > 0 ? Math.min(4, Math.ceil(count / 2)) : 0
                 const colors = ['bg-cd-bg-input', 'bg-cd-accent/20', 'bg-cd-accent/40', 'bg-cd-accent/60', 'bg-cd-accent/80']
                 return (
                   <div
                     key={i}
                     className={`aspect-square rounded-lg ${colors[level]} hover:ring-1 hover:ring-cd-accent/50 transition`}
-                    title={`${day.date}: ${day.count}个番茄, ${day.duration_min || 0}分钟`}
+                    title={`${day.date}: ${count}个番茄, ${day.duration_min ?? 0}分钟`}
                   />
                 )
               })}
@@ -1344,10 +1266,8 @@ export default function Focus() {
             <span>多</span>
           </div>
         </div>
-
         {/* 专注质量日历（按日聚合番茄质量分） */}
         <FocusScoreCalendar />
-
         {/* 应用使用分布 TOP5 */}
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-cd-border">
           <h3 className="text-xs font-semibold text-cd-text-secondary uppercase tracking-wider mb-3">应用分布 TOP5</h3>
@@ -1376,7 +1296,6 @@ export default function Focus() {
             <div className="text-center text-cd-text-tertiary text-xs py-4">今日暂无应用记录</div>
           )}
         </div>
-
         {/* 查看完整报告入口 */}
         <button
           onClick={() => setReportOpen(true)}

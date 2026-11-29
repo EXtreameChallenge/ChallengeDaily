@@ -1,25 +1,12 @@
-﻿import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Calendar, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
-import {
-  BarChart, Bar, XAxis, Cell as RechartsCell, ResponsiveContainer, Tooltip,
-} from 'recharts'
-import {
-  getWeekPlan, getUnassignedTodos, getWeekPlanStats, getMonthPlan, getMonthPlanStats,
-  assignTodo, unassignTodo, createTodo, request, updatePlanMeta, getPlanMeta,
-  getWeekStart, getWeekDates, getMonthKey, getGoals,
-  type TodoV2, type WeekPlanData, type WeekPlanStats, type MonthPlanData, type MonthPlanStats,
-} from '../api/client'
+import { BarChart, Bar, XAxis, Cell as RechartsCell, ResponsiveContainer, Tooltip } from 'recharts'
+import { getWeekPlan, getUnassignedTodos, getWeekPlanStats, getMonthPlan, getMonthPlanStats, assignTodo, unassignTodo, createTodo, request, updatePlanMeta, getPlanMeta, getWeekStart, getWeekDates, getMonthKey, getGoals, type TodoV2, type WeekPlanData, type WeekPlanStats, type MonthPlanData, type MonthPlanStats } from '../api/client'
 import { useToast } from '../components/Toast'
+import { YearView, MonthView, WeekView, DayView, SprintView, StatBlock, VIEW_TABS, type ViewMode, getTodayStr, formatLocalDate, formatLocalMonth, fmtDate, getISOWeek, getYearWeekStarts, DAILY_LIMIT } from './plan-views'
+
 import TaskDetailModal from '../components/TaskDetailModal'
 import TaskCreateModal from '../components/TaskCreateModal'
-import {
-  YearView, MonthView, WeekView, DayView, SprintView,
-  StatBlock,
-  VIEW_TABS, type ViewMode,
-  getTodayStr, formatLocalDate, formatLocalMonth, fmtDate, getISOWeek,
-  getYearWeekStarts, DAILY_LIMIT,
-} from './plan-views'
-
 // AI 拆解草案任务类型
 interface SplitDraftTask {
   title: string
@@ -28,7 +15,6 @@ interface SplitDraftTask {
   day?: number
   _checked?: boolean
 }
-
 export default function WeekPlan() {
   const { success, error } = useToast()
   const [viewMode, setViewMode] = useState<ViewMode>('week')
@@ -59,10 +45,8 @@ export default function WeekPlan() {
   const [searchQuery, setSearchQuery] = useState('')
   const [expandedTaskId, setExpandedTaskId] = useState<number | null>(null)
   const [yearGoals, setYearGoals] = useState<any[]>([])
-
   // ── getYearWeekStarts wrapper（适配旧接口）──
-  const _getYearWeekStarts = useCallback((year: number) => getYearWeekStarts(year, getWeekStart), [getWeekStart])
-
+  const _getYearWeekStarts = useCallback((year: number) => getYearWeekStarts(year, getWeekStart), [])
   const loadWeek = useCallback(async (ws: string) => {
     try {
       const [wp, un, st] = await Promise.all([getWeekPlan(ws), getUnassignedTodos(), getWeekPlanStats(ws)])
@@ -73,7 +57,6 @@ export default function WeekPlan() {
       error('加载周计划失败')
     }
   }, [error])
-
   const loadMonth = useCallback(async (mk: string) => {
     try {
       const [mp, st] = await Promise.all([getMonthPlan(mk), getMonthPlanStats(mk)])
@@ -84,7 +67,6 @@ export default function WeekPlan() {
       error('加载月计划失败')
     }
   }, [error])
-
   const loadYear = useCallback(async (year: number) => {
     setYearLoading(true)
     try {
@@ -116,13 +98,11 @@ export default function WeekPlan() {
       setYearLoading(false)
     }
   }, [error, _getYearWeekStarts])
-
   useEffect(() => {
     if (viewMode === 'month') loadMonth(monthKey)
     else if (viewMode === 'year') loadYear(yearKey)
     else loadWeek(weekStart)
   }, [viewMode, weekStart, monthKey, yearKey, loadWeek, loadMonth, loadYear])
-
   // ── 导航 ──
   const shiftWeek = (delta: number) => {
     const d = new Date(weekStart + 'T00:00:00')
@@ -141,7 +121,6 @@ export default function WeekPlan() {
     setYearKey(new Date().getFullYear())
     setSelectedDate(today)
   }
-
   // ── 拖拽处理 ──
   const handleDragStart = (todo: TodoV2) => (e: React.DragEvent) => {
     setDragId(todo.id)
@@ -188,7 +167,6 @@ export default function WeekPlan() {
     } catch { error('取消分配失败') }
     setDragId(null)
   }
-
   // ── 新建任务 ──
   const handleTaskCreated = (_id: number) => {
     success('任务已创建')
@@ -196,7 +174,6 @@ export default function WeekPlan() {
     else if (viewMode === 'year') loadYear(yearKey)
     else loadWeek(weekStart)
   }
-
   const openDetail = (todo: TodoV2) => setModalTodo(todo)
   const refreshAfterModal = () => {
     if (viewMode === 'month') loadMonth(monthKey)
@@ -205,9 +182,7 @@ export default function WeekPlan() {
   }
   const startFocus = (id: number) => { window.location.hash = '#/focus?todo_id=' + id }
   const dates = weekPlan?.dates || getWeekDates(weekStart)
-
   const toggleExpand = (id: number) => setExpandedTaskId(prev => prev === id ? null : id)
-
   // 月目标保存
   const saveMonthGoal = async () => {
     if (!monthPlan) return
@@ -218,7 +193,6 @@ export default function WeekPlan() {
       loadMonth(monthKey)
     } catch { error('保存月目标失败') }
   }
-
   // 年度目标保存（依赖后端 be2 补丁放开 plan_type=year；失败保留错误态，不弹假成功）
   const saveYearGoal = async () => {
     setYearGoalError(null)
@@ -232,7 +206,6 @@ export default function WeekPlan() {
       setYearGoalSaving(false)
     }
   }
-
   // ── AI 拆解目标 ──
   const handleAutoSplit = async () => {
     if (!splitGoalTitle.trim()) { error('请先输入目标标题'); return }
@@ -298,7 +271,6 @@ export default function WeekPlan() {
     setSplitDraft(null); setSplitGoalTitle(''); setSplitGoalDesc('')
     if (viewMode === 'month') loadMonth(monthKey); else loadWeek(weekStart)
   }
-
   // ── 当前视图时间范围标签 ──
   const rangeLabel = useMemo(() => {
     if (viewMode === 'year') return `${yearKey}年`
@@ -317,7 +289,6 @@ export default function WeekPlan() {
     const wd = (d.getDay() + 6) % 7
     return `${fmtDate(selectedDate)} ${['周一', '周二', '周三', '周四', '周五', '周六', '周日'][wd]}`
   }, [viewMode, yearKey, monthKey, weekStart, selectedDate, dates])
-
   // ── 底部数据条（Recharts 柱状图 + 统计）──
   function renderBottomBar() {
     if (!weekStats) return null
@@ -350,7 +321,6 @@ export default function WeekPlan() {
       </div>
     )
   }
-
   return (
     <div className="flex flex-col h-full">
       {/* ── 顶部导航栏 ── */}
@@ -404,7 +374,6 @@ export default function WeekPlan() {
           {viewMode === 'day' && `✅ 日计划 · ${rangeLabel}`}
         </div>
       </div>
-
       {/* 主视图区 */}
       <div className="flex-1 overflow-hidden">
         {viewMode === 'year' && weekPlan !== undefined && (
@@ -475,13 +444,10 @@ export default function WeekPlan() {
           />
         )}
       </div>
-
       {/* 底部数据条（仅周/日视图显示）*/}
       {viewMode !== 'month' && viewMode !== 'year' && renderBottomBar()}
-
       {/* 任务详情浮层 */}
       <TaskDetailModal todo={modalTodo} onClose={() => setModalTodo(null)} onUpdate={refreshAfterModal} />
-
       {/* 统一任务创建弹窗 */}
       <TaskCreateModal
         open={showCreateModal}
@@ -489,7 +455,6 @@ export default function WeekPlan() {
         onCreated={handleTaskCreated}
         defaults={{ week_start: weekStart, assigned_date: viewMode === 'day' ? selectedDate : '' }}
       />
-
       {/* AI 拆解草案弹窗 */}
       {splitDraft !== null && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -500,7 +465,6 @@ export default function WeekPlan() {
                 <X size={16} />
               </button>
             </div>
-
             {/* 目标输入区（草案为空时显示） */}
             {splitDraft.length === 0 && (
               <div className="p-5 space-y-3">
@@ -543,7 +507,6 @@ export default function WeekPlan() {
                 </div>
               </div>
             )}
-
             {/* 草案列表（有任务时显示） */}
             {splitDraft.length > 0 && (
               <>

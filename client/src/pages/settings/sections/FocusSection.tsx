@@ -1,14 +1,11 @@
-
 interface FocusSectionProps {
   focusStrictness: 'relaxed' | 'standard' | 'strict'
   setFocusStrictness: (v: 'relaxed' | 'standard' | 'strict') => void
 }
-
 export function FocusSection({ focusStrictness, setFocusStrictness }: FocusSectionProps) {
   return (
       <div className="mb-8">
         <h2 className="text-sm font-semibold text-cd-text mb-3">专注监督</h2>
-
         <div className="space-y-4">
           {/* 三档严格度 */}
           <div>
@@ -43,5 +40,3 @@ export function FocusSection({ focusStrictness, setFocusStrictness }: FocusSecti
       </div>
   )
 }
-
-

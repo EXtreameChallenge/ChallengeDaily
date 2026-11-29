@@ -8,18 +8,14 @@ import { useState, useEffect } from 'react'
 export default function TopBar() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [currentPath, setCurrentPath] = useState(() => window.location.hash.replace('#', '') || '/')
-
   useEffect(() => {
     const onHashChange = () => setCurrentPath(window.location.hash.replace('#', '') || '/')
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
-
   const goBack = () => window.history.back()
   const goForward = () => window.history.forward()
-
   const showViewToggle = ['/dashboard', '/todos', '/apps', '/timeline'].some(p => currentPath.startsWith(p))
-
   return (
     <div
       className="titlebar fixed top-0 left-[248px] right-[136px] z-40 flex h-16 items-center gap-3 select-none pt-3 pr-4"
@@ -55,7 +51,6 @@ export default function TopBar() {
           <ChevronRight size={16} />
         </button>
       </div>
-
       {/* 搜索框（独立玻璃胶囊） */}
       <div className="no-drag glass-pill topbar-search flex items-center gap-2 px-3 h-10 min-h-10 max-h-10 w-52 transition-all">
         <Search size={15} className="text-cd-text-tertiary shrink-0" />
@@ -71,7 +66,6 @@ export default function TopBar() {
           }}
         />
       </div>
-
       {/* 刷新 + 视图切换（数据页显示） */}
       {showViewToggle && (
         <>
@@ -104,7 +98,6 @@ export default function TopBar() {
           </div>
         </>
       )}
-
       {/* 空白拖拽区：填满到窗口控制按钮左侧 */}
       <div className="flex-1 h-10" aria-hidden="true" />
     </div>

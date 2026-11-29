@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Sparkles, RefreshCw, Loader2, TrendingUp, Clock, X } from 'lucide-react'
 import { getChronotype, getSmartSuggestions, type Chronotype, type SmartSuggestion } from '../api/client'
 
@@ -12,7 +12,6 @@ export default function SmartCoachPanel() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
-
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
     else setRefreshing(true)
@@ -30,17 +29,14 @@ export default function SmartCoachPanel() {
       setRefreshing(false)
     }
   }, [])
-
   useEffect(() => {
     loadData()
     const timer = setInterval(() => loadData(true), 600000) // 10 分钟刷新
     return () => clearInterval(timer)
   }, [loadData])
-
   const handleDismiss = (type: string) => {
     setDismissed(prev => new Set(prev).add(type))
   }
-
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-sm text-cd-text-tertiary py-3">
@@ -49,9 +45,7 @@ export default function SmartCoachPanel() {
       </div>
     )
   }
-
   const visibleSuggestions = suggestions.filter(s => !dismissed.has(s.type))
-
   return (
     <div className="space-y-3">
       {/* 生物钟卡片 */}
@@ -89,7 +83,6 @@ export default function SmartCoachPanel() {
           </div>
         </div>
       )}
-
       {/* 智能建议列表 */}
       {visibleSuggestions.length > 0 && (
         <div className="space-y-2">

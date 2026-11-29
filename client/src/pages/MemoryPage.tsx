@@ -1,32 +1,10 @@
 import { useState, useCallback } from 'react'
-import dayjs from 'dayjs'
-import {
-  Brain,
-  Search,
-  Loader2,
-  RefreshCw,
-  Trash2,
-  Database,
-  Sparkles,
-  ListOrdered,
-  AlertCircle,
-  FileText,
-  Tag,
-} from 'lucide-react'
-import {
-  searchMemory,
-  getMemoryStatus,
-  getMemoryList,
-  deleteMemory,
-  triggerIndexing,
-  triggerExtraction,
-  type MemoryItem,
-  type MemorySearchResult,
-  type MemoryStatus,
-} from '../api/client'
+import { Brain, Search, Loader2, RefreshCw, Trash2, Database, Sparkles, ListOrdered, AlertCircle, FileText, Tag } from 'lucide-react'
+import { searchMemory, getMemoryStatus, getMemoryList, deleteMemory, triggerIndexing, triggerExtraction, type MemoryItem, type MemorySearchResult, type MemoryStatus } from '../api/client'
 import { useAsyncData, ApiErrorDisplay } from '../components/shared'
 import { useToast } from '../components/Toast'
 
+import dayjs from 'dayjs'
 // ── 来源类型中文映射 ──
 const SOURCE_TYPE_LABEL: Record<string, string> = {
   mubu: '幕布文档',
@@ -39,12 +17,10 @@ const SOURCE_TYPE_LABEL: Record<string, string> = {
   manual: '手动录入',
   opml: 'OPML 导入',
 }
-
 function sourceTypeLabel(t?: string): string {
   if (!t) return '未知来源'
   return SOURCE_TYPE_LABEL[t] || t
 }
-
 /** 高亮关键词的文本片段 */
 function HighlightText({ text, query }: { text: string; query: string }) {
   if (!query.trim()) return <>{text}</>
@@ -70,7 +46,6 @@ function HighlightText({ text, query }: { text: string; query: string }) {
     </>
   )
 }
-
 export default function MemoryPage() {
   const toast = useToast()
   // 搜索状态
@@ -84,7 +59,6 @@ export default function MemoryPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   // 用于触发列表刷新的 nonce
   const [refreshNonce, setRefreshNonce] = useState(0)
-
   // 加载向量化状态 + 记忆列表（合并到一次 useAsyncData，避免重复 loading）
   const { data, loading, error, refresh } = useAsyncData<{
     status: MemoryStatus | null
@@ -106,10 +80,8 @@ export default function MemoryPage() {
     [refreshNonce],
     60 * 1000, // 1 分钟自动刷新
   )
-
   const status = data?.status ?? null
   const memories = data?.memories ?? []
-
   // ── 搜索 ──
   const handleSearch = useCallback(async () => {
     const q = searchQuery.trim()
@@ -134,13 +106,11 @@ export default function MemoryPage() {
       setSearching(false)
     }
   }, [searchQuery, toast])
-
   const handleClearSearch = useCallback(() => {
     setSearchQuery('')
     setSearchResults([])
     setHasSearched(false)
   }, [])
-
   // ── 触发向量化索引 ──
   const handleIndex = useCallback(async () => {
     setIndexing(true)
@@ -155,7 +125,6 @@ export default function MemoryPage() {
       setIndexing(false)
     }
   }, [refresh, toast])
-
   // ── 触发事实抽取 ──
   const handleExtract = useCallback(async () => {
     setExtracting(true)
@@ -170,7 +139,6 @@ export default function MemoryPage() {
       setExtracting(false)
     }
   }, [refresh, toast])
-
   // ── 删除记忆 ──
   const handleDelete = useCallback(
     async (id: string) => {
@@ -191,7 +159,6 @@ export default function MemoryPage() {
     },
     [toast],
   )
-
   // ── 进度条百分比 ──
   const total = status?.total ?? 0
   const indexed = status?.indexed ?? 0
@@ -202,7 +169,6 @@ export default function MemoryPage() {
       : total > 0
         ? Math.min(100, Math.round((indexed / total) * 100))
         : 0
-
   return (
     <div className="animate-fade-in space-y-5">
       {/* ─── 标题 ──────────────────────────── */}
@@ -225,7 +191,6 @@ export default function MemoryPage() {
           刷新
         </button>
       </div>
-
       {/* ─── 向量化状态卡片 ──────────────────── */}
       <section className="card space-y-3">
         <div className="flex items-center gap-2">
@@ -238,7 +203,6 @@ export default function MemoryPage() {
             </span>
           )}
         </div>
-
         {loading && !status ? (
           <div className="text-xs text-cd-text-tertiary animate-pulse py-3 text-center">
             正在加载向量化状态...
@@ -264,7 +228,6 @@ export default function MemoryPage() {
                 <div className="text-[10px] text-cd-text-tertiary mt-0.5">总数</div>
               </div>
             </div>
-
             {/* 进度条 */}
             <div>
               <div className="flex items-center justify-between text-[11px] text-cd-text-secondary mb-1">
@@ -285,7 +248,6 @@ export default function MemoryPage() {
             </div>
           </>
         )}
-
         {/* 操作按钮 */}
         <div className="flex flex-wrap gap-3 pt-1">
           <button
@@ -310,17 +272,14 @@ export default function MemoryPage() {
           • 事实抽取：从已同步的文档中抽取关键事实写入记忆库
         </div>
       </section>
-
       {/* ─── 错误展示 ──────────────────── */}
       {error && !loading && <ApiErrorDisplay error={error} onRetry={refresh} />}
-
       {/* ─── 语义搜索 ──────────────────── */}
       <section className="card space-y-3">
         <div className="flex items-center gap-2">
           <Search size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">语义搜索</h2>
         </div>
-
         <div className="flex gap-2">
           <div className="relative flex-1">
             <input
@@ -356,7 +315,6 @@ export default function MemoryPage() {
             </button>
           )}
         </div>
-
         {/* 搜索结果 */}
         {hasSearched && (
           <div className="space-y-2">
@@ -384,7 +342,6 @@ export default function MemoryPage() {
           </div>
         )}
       </section>
-
       {/* ─── 记忆列表 ──────────────────── */}
       <section className="card space-y-3">
         <div className="flex items-center justify-between">
@@ -396,7 +353,6 @@ export default function MemoryPage() {
             </span>
           </div>
         </div>
-
         {loading && memories.length === 0 ? (
           <div className="text-xs text-cd-text-tertiary animate-pulse py-6 text-center">
             正在加载记忆列表...
@@ -422,7 +378,6 @@ export default function MemoryPage() {
     </div>
   )
 }
-
 // ── 搜索结果条目 ──
 function SearchResultItem({
   result,
@@ -478,7 +433,6 @@ function SearchResultItem({
     </div>
   )
 }
-
 // ── 记忆列表条目 ──
 function MemoryListItem({
   memory,

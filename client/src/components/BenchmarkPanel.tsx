@@ -1,17 +1,12 @@
+import { useState, useEffect, useCallback } from 'react'
+import { listBenchmarkOccupations, getBenchmarkProfile, updateBenchmarkProfile, compareBenchmark, createBenchmarkGroup, joinBenchmarkGroup, getBenchmarkGroupLeaderboard, type BenchmarkResult, type BenchmarkProfile } from '../api/client'
+import { useToast } from './Toast'
+import { Trophy, Users, TrendingUp, Loader2, Plus } from 'lucide-react'
+
 /**
  * P19-3: 行业基准对比面板
  * 显示用户与同业用户的百分位对比，支持职业切换与群组排行
  */
-import { useState, useEffect, useCallback } from 'react'
-import {
-  listBenchmarkOccupations, getBenchmarkProfile, updateBenchmarkProfile,
-  compareBenchmark, listBenchmarkGroups, createBenchmarkGroup, joinBenchmarkGroup,
-  getBenchmarkGroupLeaderboard,
-  type BenchmarkResult, type BenchmarkProfile,
-} from '../api/client'
-import { useToast } from './Toast'
-import { Trophy, Users, TrendingUp, Loader2, Plus } from 'lucide-react'
-
 export default function BenchmarkPanel() {
   const toast = useToast()
   const [profile, setProfile] = useState<BenchmarkProfile | null>(null)
@@ -19,22 +14,18 @@ export default function BenchmarkPanel() {
   const [result, setResult] = useState<BenchmarkResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [comparing, setComparing] = useState(false)
-  const [groups, setGroups] = useState<any[]>([])
   const [leaderboard, setLeaderboard] = useState<any>(null)
   const [showCreateGroup, setShowCreateGroup] = useState(false)
   const [newGroupName, setNewGroupName] = useState('')
   const [joinCode, setJoinCode] = useState('')
-
   const refresh = useCallback(async () => {
     try {
-      const [occRes, profRes, groupsRes] = await Promise.all([
+      const [occRes, profRes] = await Promise.all([
         listBenchmarkOccupations(),
         getBenchmarkProfile(),
-        listBenchmarkGroups().catch(() => ({ groups: [] })),
       ])
       setOccupations(occRes.occupations || [])
       setProfile(profRes)
-      setGroups(groupsRes.groups || [])
       if (profRes.group_code) {
         try {
           const lb = await getBenchmarkGroupLeaderboard(profRes.group_code)
@@ -47,9 +38,7 @@ export default function BenchmarkPanel() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => { refresh() }, [refresh])
-
   const handleCompare = async () => {
     setComparing(true)
     try {
@@ -61,7 +50,6 @@ export default function BenchmarkPanel() {
       setComparing(false)
     }
   }
-
   const handleOccupationChange = async (occ: string) => {
     try {
       const updated = await updateBenchmarkProfile({ occupation: occ })
@@ -73,7 +61,6 @@ export default function BenchmarkPanel() {
       toast.error(err.message || '切换失败')
     }
   }
-
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) {
       toast.warning('请输入群组名称')
@@ -89,7 +76,6 @@ export default function BenchmarkPanel() {
       toast.error(err.message || '创建失败')
     }
   }
-
   const handleJoinGroup = async () => {
     if (!joinCode.trim()) {
       toast.warning('请输入群组代码')
@@ -104,16 +90,13 @@ export default function BenchmarkPanel() {
       toast.error(err.message || '加入失败')
     }
   }
-
   if (loading) {
     return <div className="text-xs text-cd-text-tertiary flex items-center gap-1">
       <Loader2 size={11} className="animate-spin" /> 加载基准数据...
     </div>
   }
-
   const fmtPct = (v: number) => `${Math.round(v * 100)}%`
   const fmtPctile = (v: number) => `超过 ${Math.round(v)}%`
-
   return (
     <div className="space-y-2">
       {/* 职业类型选择 */}
@@ -137,7 +120,6 @@ export default function BenchmarkPanel() {
           对比
         </button>
       </div>
-
       {/* 对比结果 */}
       {result && (
         <div className="space-y-2">
@@ -164,7 +146,6 @@ export default function BenchmarkPanel() {
               />
             </div>
           </div>
-
           {/* 各指标明细 - 2列紧凑布局 */}
           <div className="grid grid-cols-2 gap-1">
             {result.metrics.map(m => (
@@ -188,14 +169,12 @@ export default function BenchmarkPanel() {
           </div>
         </div>
       )}
-
       {/* 群组排行 */}
       <div className="pt-1.5 border-t border-cd-border space-y-1.5">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-cd-text">
           <Users size={10} className="text-cd-green" />
           专注群组
         </div>
-
         {profile?.group_code && leaderboard ? (
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[10px]">

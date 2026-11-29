@@ -1,8 +1,10 @@
-﻿import { useEffect, useReducer, useCallback, useRef, type CSSProperties } from 'react'
+import { useEffect, useReducer, useCallback, useRef, type CSSProperties } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useEventStream } from '../hooks/useEventStream'
-import { useGrowthStore, type ItemRarity, type PetStage } from '../stores/growthStore'
 
+// ─── 稀有度 / 宠物阶段（UI 本地枚举，growthStore 未暴露背包同步接口） ──
+type ItemRarity = 'common' | 'rare' | 'epic' | 'legendary'
+type PetStage = 'egg' | 'hatchling' | 'junior' | 'adult'
 // ─── 稀有度视觉配置 ──────────────────────────────
 const RARITY_STYLE: Record<ItemRarity, { color: string; border: string; glow: string; label: string; pulse?: boolean }> = {
   common: { color: '#9CA3AF', border: 'rgba(156,163,175,0.5)', glow: '0 0 0 rgba(156,163,175,0)', label: '普通' },
@@ -10,9 +12,7 @@ const RARITY_STYLE: Record<ItemRarity, { color: string; border: string; glow: st
   epic: { color: '#C084FC', border: 'rgba(192,132,252,0.7)', glow: '0 0 16px rgba(192,132,252,0.5)', label: '史诗' },
   legendary: { color: '#FBBF24', border: 'rgba(251,191,36,0.8)', glow: '0 0 24px rgba(251,191,36,0.6)', label: '传说', pulse: true },
 }
-
 type NotificationKind = 'item_drop' | 'level_up' | 'pet_evolution'
-
 interface NotificationItem {
   id: number
   kind: NotificationKind
@@ -30,16 +30,13 @@ interface NotificationItem {
   newStage?: PetStage
   message?: string
 }
-
 type ReducerAction =
   | { type: 'add'; item: NotificationItem }
   | { type: 'remove'; id: number }
   | { type: 'clear' }
-
 interface NotificationState {
   items: NotificationItem[]
 }
-
 function notificationReducer(state: NotificationState, action: ReducerAction): NotificationState {
   switch (action.type) {
     case 'add': {
@@ -56,16 +53,12 @@ function notificationReducer(state: NotificationState, action: ReducerAction): N
       return state
   }
 }
-
 const AUTO_DISMISS_MS = 3000
-
 export default function DropNotification() {
   const { event } = useEventStream()
-  const applySseEvent = useGrowthStore(s => s.applySseEvent)
   const [state, dispatch] = useReducer(notificationReducer, { items: [] })
   const idCounter = useRef(0)
   const timersRef = useRef(new Map<number, number>())
-
   // 清理所有定时器
   useEffect(() => {
     const timers = timersRef.current
@@ -74,7 +67,6 @@ export default function DropNotification() {
       timers.clear()
     }
   }, [])
-
   const dismiss = useCallback((id: number) => {
     dispatch({ type: 'remove', id })
     const t = timersRef.current.get(id)
@@ -83,22 +75,18 @@ export default function DropNotification() {
       timersRef.current.delete(id)
     }
   }, [])
-
   const enqueue = useCallback((item: Omit<NotificationItem, 'id'>) => {
     const id = ++idCounter.current
     dispatch({ type: 'add', item: { ...item, id } })
     const timer = window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS)
     timersRef.current.set(id, timer)
   }, [dismiss])
-
   // 监听 SSE 事件
   useEffect(() => {
     if (!event || !event.type) return
     const data = event.data || {}
     switch (event.type) {
       case 'item_drop':
-        // 同步更新 store（背包）
-        applySseEvent('item_drop', data)
         enqueue({
           kind: 'item_drop',
           itemKey: (data.item_key as string) || '',
@@ -109,7 +97,6 @@ export default function DropNotification() {
         })
         break
       case 'level_up':
-        applySseEvent('level_up', data)
         enqueue({
           kind: 'level_up',
           newLevel: (data.new_level as number) || 0,
@@ -117,7 +104,6 @@ export default function DropNotification() {
         })
         break
       case 'pet_evolution':
-        applySseEvent('pet_evolution', data)
         enqueue({
           kind: 'pet_evolution',
           oldStage: (data.old_stage as PetStage) || 'egg',
@@ -128,8 +114,7 @@ export default function DropNotification() {
       default:
         break
     }
-  }, [event, applySseEvent, enqueue])
-
+  }, [event, enqueue])
   return (
     <div
       className="fixed top-16 right-4 z-[100] flex flex-col gap-2 pointer-events-none"
@@ -145,17 +130,14 @@ export default function DropNotification() {
     </div>
   )
 }
-
 // ─── 单条通知卡片 ──────────────────────────────────
 interface CardProps {
   item: NotificationItem
   onDismiss: () => void
 }
-
 function NotificationCard({ item, onDismiss }: CardProps) {
   // 关闭按钮可点击
   const isLegendary = item.kind === 'item_drop' && item.rarity === 'legendary'
-
   return (
     <motion.div
       layout
@@ -179,7 +161,6 @@ function NotificationCard({ item, onDismiss }: CardProps) {
           transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         />
       )}
-
       <div className="relative flex items-center gap-2.5 p-3">
         {item.kind === 'item_drop' && (
           <>
@@ -211,7 +192,6 @@ function NotificationCard({ item, onDismiss }: CardProps) {
             </div>
           </>
         )}
-
         {item.kind === 'level_up' && (
           <>
             <motion.span
@@ -232,7 +212,6 @@ function NotificationCard({ item, onDismiss }: CardProps) {
             </div>
           </>
         )}
-
         {item.kind === 'pet_evolution' && (
           <>
             <motion.span
@@ -250,7 +229,6 @@ function NotificationCard({ item, onDismiss }: CardProps) {
             </div>
           </>
         )}
-
         {/* 关闭按钮 */}
         <button
           onClick={(e) => { e.stopPropagation(); onDismiss() }}
@@ -265,14 +243,12 @@ function NotificationCard({ item, onDismiss }: CardProps) {
     </motion.div>
   )
 }
-
 function getAccentColor(item: NotificationItem): string {
   if (item.kind === 'item_drop' && item.rarity) return RARITY_STYLE[item.rarity].color
   if (item.kind === 'level_up') return '#FBBF24'
   if (item.kind === 'pet_evolution') return '#af52de'
   return '#9CA3AF'
 }
-
 function getCardStyle(item: NotificationItem): CSSProperties {
   const base: CSSProperties = {
     background: 'var(--cd-card)',

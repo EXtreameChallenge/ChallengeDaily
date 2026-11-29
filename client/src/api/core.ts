@@ -1,8 +1,6 @@
 // ── API 核心基础设施：BASE_URL、请求层、Token 管理、后端状态 ──
-
 // 后端 API 基础 URL：优先从 Electron 主进程获取端口，兼容非 Electron 环境
 let BASE_URL = 'http://127.0.0.1:59300'
-
 // 异步初始化 BASE_URL 的 Promise（避免启动初期竞态：模块加载时端口尚未就绪）
 let _baseUrlPromise: Promise<void> | null = null
 function ensureBaseUrl(): Promise<void> {
@@ -19,23 +17,18 @@ function ensureBaseUrl(): Promise<void> {
   })()
   return _baseUrlPromise
 }
-
 // 启动时也立即触发一次（兼容现有调用模式）
 ensureBaseUrl()
-
 // 导出供 SSE 等场景使用
 export function getBaseUrl(): string { return BASE_URL }
 export { getApiToken, ensureBaseUrl }
-
 // ── 后端连接状态管理（企业级断线重连机制） ──
 type BackendState = 'connected' | 'disconnected' | 'connecting'
 let _backendState: BackendState = 'connecting'
 const _stateListeners = new Set<(s: BackendState) => void>()
-
 // 连续失败计数：只有连续多次失败才标记disconnected，避免单次超时误判
 let _consecutiveFailures = 0
 const _DISCONNECT_THRESHOLD = 3  // 连续3次失败才标记断连（从2提升到3，减少偶发超时误判）
-
 export function getBackendState(): BackendState { return _backendState }
 export function onBackendStateChange(cb: (s: BackendState) => void): () => void {
   _stateListeners.add(cb)
@@ -56,11 +49,9 @@ function markRequestFailure() {
     setBackendState('disconnected')
   }
 }
-
 // ── API Token 管理 ──
 let _apiToken = ''
 let _tokenPromise: Promise<string> | null = null
-
 async function _fetchTokenOnce(): Promise<string> {
   if (!window.electronAPI?.getApiToken) return ''
   try {
@@ -70,11 +61,9 @@ async function _fetchTokenOnce(): Promise<string> {
     return ''
   }
 }
-
 async function getApiToken(): Promise<string> {
   // 有有效缓存时直接返回；空缓存不返回，继续尝试读取
   if (_apiToken) return _apiToken
-
   // 避免并发重复请求：但空结果不缓存，下次调用仍会重试
   if (!_tokenPromise) {
     _tokenPromise = (async () => {
@@ -94,13 +83,11 @@ async function getApiToken(): Promise<string> {
   }
   return _tokenPromise
 }
-
 /** 清除 API Token 缓存（401 时调用，强制下次重新从磁盘读取） */
 function invalidateToken() {
   _apiToken = ''
   _tokenPromise = null
 }
-
 /** 带指数退避重试的 fetch（参考 resilience4j / Polly 模式）
  * @param timeoutMs - 自定义超时时间（毫秒），默认 10000ms
  * 如果调用方在 options.signal 中传入外部 signal（如 AbortController），
@@ -108,7 +95,6 @@ function invalidateToken() {
  */
 // P22: GET 请求去重 — 并发相同 GET 共享 Promise，避免重复请求
 const _inflightGets = new Map<string, Promise<unknown>>()
-
 export async function request(endpoint: string, options?: RequestInit, timeoutMs = 10000, _retryCount = 0): Promise<unknown> {
   // P22: GET 请求去重 — 同一 endpoint 的并发 GET 共享同一个 Promise
   const isGet = !options?.method || options.method === 'GET'
@@ -126,7 +112,6 @@ export async function request(endpoint: string, options?: RequestInit, timeoutMs
   }
   return _requestImpl(endpoint, options, timeoutMs, _retryCount)
 }
-
 async function _requestImpl(endpoint: string, options?: RequestInit, timeoutMs = 10000, _retryCount = 0): Promise<unknown> {
   // 确保 BASE_URL 已初始化（避免启动初期端口尚未就绪导致请求失败）
   await ensureBaseUrl()
@@ -197,12 +182,10 @@ async function _requestImpl(endpoint: string, options?: RequestInit, timeoutMs =
     clearTimeout(timeoutId)
   }
 }
-
 /** GET 快捷方法：无请求体，供页面直接调用 */
 export async function get(endpoint: string, timeoutMs = 10000): Promise<unknown> {
   return request(endpoint, undefined, timeoutMs)
 }
-
 /** POST 快捷方法：自动 JSON 序列化请求体，body 缺省时不发送请求体 */
 export async function post(endpoint: string, body?: unknown, timeoutMs = 10000): Promise<unknown> {
   return request(
@@ -211,7 +194,6 @@ export async function post(endpoint: string, body?: unknown, timeoutMs = 10000):
     timeoutMs,
   )
 }
-
 /** 通用 Blob 下载触发器 */
 export function _triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)

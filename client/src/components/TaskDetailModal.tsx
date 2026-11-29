@@ -1,20 +1,18 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Play, Check, Trash2, Calendar, Target, Clock, Timer, Flame } from 'lucide-react'
-import Modal from './Modal'
 import { updateTodo, deleteTodo, assignTodo, unassignTodo, updateTaskTime, getGoals, type TodoV2, type Goal } from '../api/client'
 import { useToast } from './Toast'
 
+import Modal from './Modal'
 const PRIORITY_COLORS = ['#ef4444', '#f59e0b', '#F0C040', '#10b981', '#6b7280']
 const PRIORITY_LABELS = ['P1 紧急', 'P2 高', 'P3 中', 'P4 低', 'P5 最低']
 const CATEGORIES = ['开发', '会议', '沟通', '文档', '测试', '设计', '运维', '数据分析', '学习', '管理', '产品', '生活']
 const MODE_LABELS: Record<string, string> = { timer: '计时', goal: '目标', habit: '习惯' }
-
 interface Props {
   todo: TodoV2 | null
   onClose: () => void
   onUpdate: () => void
 }
-
 export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
   const { success, error } = useToast()
   const [title, setTitle] = useState('')
@@ -24,7 +22,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
   const [moveDate, setMoveDate] = useState('')
   const [goals, setGoals] = useState<Goal[]>([])
   const [goalId, setGoalId] = useState<number | null>(null)
-
   useEffect(() => {
     if (todo) {
       setTitle(todo.title)
@@ -35,21 +32,17 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
       setGoalId(todo.goal_id ?? null)
     }
   }, [todo])
-
   // 拉取活跃目标列表（仅在弹窗打开时拉取一次）
   useEffect(() => {
     if (todo) {
       getGoals('active').then(r => setGoals(r.goals)).catch(() => setGoals([]))
     }
   }, [todo])
-
   if (!todo) return null
-
   const radius = 22
   const circumference = 2 * Math.PI * radius
   const progressPct = todo.target_min > 0 ? Math.min(100, (todo.progress_min / todo.target_min) * 100) : 0
   const offset = circumference - (progressPct / 100) * circumference
-
   const saveField = async (field: string, value: string | number | null) => {
     try {
       await updateTodo(todo.id, { [field]: value } as Partial<TodoV2>)
@@ -72,7 +65,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
       success('已取消目标关联')
     }
   }
-
   const handleComplete = async () => {
     try {
       await updateTodo(todo.id, { status: 'completed' })
@@ -103,10 +95,8 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
     window.location.hash = '#/focus?todo_id=' + todo.id
     onClose()
   }
-
   // 通用 select 样式
   const selectCls = "flex-1 appearance-none bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-xs text-cd-text focus:outline-none focus:border-cd-accent/60 focus:ring-1 focus:ring-cd-accent/30 transition cursor-pointer"
-
   return (
     <Modal
       open={!!todo}
@@ -146,7 +136,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
         className="w-full bg-transparent border-b-2 border-cd-border focus:border-cd-accent outline-none text-lg font-bold text-cd-text pb-2 mb-1 transition-colors"
         placeholder="任务标题..."
       />
-
       {/* ===== 进度概览卡片 ===== */}
       <div className="glass-card p-4 mb-1">
         <div className="flex items-center gap-4">
@@ -170,7 +159,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
                 className="text-[8px]" fill="var(--cd-text-tertiary)">完成度</text>
             </svg>
           </div>
-
           {/* 统计数据 */}
           <div className="flex-1 space-y-2.5">
             <div className="flex items-center justify-between">
@@ -203,7 +191,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
           </div>
         </div>
       </div>
-
       {/* ===== 优先级选择 ===== */}
       <div>
         <div className="text-[10px] font-semibold text-cd-text-tertiary uppercase tracking-wider mb-1.5 px-0.5">优先级</div>
@@ -220,7 +207,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
           ))}
         </div>
       </div>
-
       {/* ===== 分类与模式 ===== */}
       <div>
         <div className="text-[10px] font-semibold text-cd-text-tertiary uppercase tracking-wider mb-1.5 px-0.5">任务属性</div>
@@ -234,7 +220,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
           </select>
         </div>
       </div>
-
       {/* ===== 目标关联 ===== */}
       <div>
         <div className="text-[10px] font-semibold text-cd-text-tertiary uppercase tracking-wider mb-1.5 px-0.5">关联目标</div>
@@ -254,7 +239,6 @@ export default function TaskDetailModal({ todo, onClose, onUpdate }: Props) {
           </select>
         </div>
       </div>
-
       {/* ===== 时间安排 ===== */}
       <div>
         <div className="text-[10px] font-semibold text-cd-text-tertiary uppercase tracking-wider mb-1.5 px-0.5">时间安排</div>

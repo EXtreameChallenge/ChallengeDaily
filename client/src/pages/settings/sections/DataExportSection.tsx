@@ -10,7 +10,6 @@ interface DataExportSectionProps {
   setExportEnd: (v: string) => void
   toast: ReturnType<typeof useToast>
 }
-
 export function DataExportSection({ highlighted, exportStart, setExportStart, exportEnd, setExportEnd, toast }: DataExportSectionProps) {
   return (
       <section
@@ -21,7 +20,6 @@ export function DataExportSection({ highlighted, exportStart, setExportStart, ex
           <Download size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">数据导出</h2>
         </div>
-
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="text-xs text-cd-text-secondary block mb-1">开始日期</label>
@@ -42,7 +40,6 @@ export function DataExportSection({ highlighted, exportStart, setExportStart, ex
             />
           </div>
         </div>
-
         <div className="flex gap-3">
           <a
             onClick={async (e) => { e.preventDefault(); try { await downloadExportActivities(exportStart, exportEnd) } catch (err) { toast.error('导出失败') } }}
@@ -69,5 +66,3 @@ export function DataExportSection({ highlighted, exportStart, setExportStart, ex
       </section>
   )
 }
-
-

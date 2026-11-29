@@ -1,8 +1,8 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { request } from '../api/client'
 import { Sunrise, ChevronDown, ChevronUp, Check, X } from 'lucide-react'
-import SchedulePanel from './SchedulePanel'
 
+import SchedulePanel from './SchedulePanel'
 interface PendingTask {
   id: number
   title: string
@@ -10,7 +10,6 @@ interface PendingTask {
   category?: string
   estimated_pomodoros?: number
 }
-
 interface MorningData {
   status: string
   date: string
@@ -20,7 +19,6 @@ interface MorningData {
   ai_suggestion: string | null
   existing_plan: Record<string, unknown> | null
 }
-
 export default function MorningRitual() {
   const [data, setData] = useState<MorningData | null>(null)
   const [collapsed, setCollapsed] = useState(false)
@@ -30,10 +28,8 @@ export default function MorningRitual() {
   const [taskActions, setTaskActions] = useState<Record<number, 'carry' | 'drop'>>({})
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
-
   const hour = new Date().getHours()
   const inWindow = hour >= 6 && hour < 12
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -46,11 +42,9 @@ export default function MorningRitual() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => {
     if (inWindow) load()
   }, [inWindow, load])
-
   if (!inWindow) return null
   if (loading) {
     return (
@@ -60,11 +54,9 @@ export default function MorningRitual() {
     )
   }
   if (!data || done) return null
-
   const setTaskAction = (id: number, action: 'carry' | 'drop') => {
     setTaskActions((prev) => ({ ...prev, [id]: action }))
   }
-
   const handleSubmit = async (adopt: boolean) => {
     setSubmitting(true)
     try {
@@ -86,7 +78,6 @@ export default function MorningRitual() {
       setSubmitting(false)
     }
   }
-
   return (
     <div className="bg-cd-bg-card border border-cd-border rounded-2xl overflow-hidden">
       <button
@@ -103,7 +94,6 @@ export default function MorningRitual() {
           <ChevronUp size={16} className="text-cd-text-tertiary" />
         )}
       </button>
-
       {!collapsed && (
         <div className="px-4 pb-4 space-y-4">
           {data.yesterday && (
@@ -131,7 +121,6 @@ export default function MorningRitual() {
               </div>
             </div>
           )}
-
           {data.pending_tasks.length > 0 && (
             <div>
               <div className="text-xs text-cd-text-secondary mb-2">未完成任务</div>
@@ -173,7 +162,6 @@ export default function MorningRitual() {
               </div>
             </div>
           )}
-
           <div>
             <div className="text-xs text-cd-text-secondary mb-2">AI 建议</div>
             {data.ai_suggestion ? (
@@ -184,7 +172,6 @@ export default function MorningRitual() {
               <SchedulePanel />
             )}
           </div>
-
           <div>
             <div className="text-xs text-cd-text-secondary mb-2">今日意图</div>
             <input
@@ -195,7 +182,6 @@ export default function MorningRitual() {
               className="w-full bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-xs text-cd-text placeholder:text-cd-text-tertiary focus:outline-none focus:border-cd-green/50"
             />
           </div>
-
           <div>
             <div className="text-xs text-cd-text-secondary mb-2">
               专注目标：{focusGoal} 个番茄
@@ -220,7 +206,6 @@ export default function MorningRitual() {
               </button>
             </div>
           </div>
-
           <div className="flex gap-2 pt-1">
             <button
               onClick={() => handleSubmit(true)}

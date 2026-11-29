@@ -2,7 +2,6 @@ import { createContext, useContext, useState, useEffect, useCallback, type React
 
 type Theme = 'light' | 'dark' | 'auto'
 type EffectiveTheme = 'light' | 'dark'
-
 // 预设主题色
 export const ACCENT_PRESETS = [
   { name: '经典紫', light: '#7B68EE', lightBg: '#F3F0FF', dark: '#937CFF', darkBg: 'rgba(123,104,238,0.15)' },
@@ -14,7 +13,6 @@ export const ACCENT_PRESETS = [
   { name: '靛青', light: '#00BCD4', lightBg: '#E0F7FA', dark: '#4DD0E1', darkBg: 'rgba(0,188,212,0.15)' },
   { name: '石墨灰', light: '#607D8B', lightBg: '#ECEFF1', dark: '#90A4AE', darkBg: 'rgba(96,125,139,0.15)' },
 ]
-
 export const FONT_PRESETS = [
   { name: 'Golden Time (默认)', value: "'Anthropic Sans', 'Fraunces', 'FZQingKeBenYueSong', 'Microsoft YaHei', 'PingFang SC', ui-serif, serif" },
   { name: '苹方', value: "'Anthropic Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif" },
@@ -22,35 +20,30 @@ export const FONT_PRESETS = [
   { name: '思源黑体', value: "'Anthropic Sans', 'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif" },
   { name: '等宽极客', value: "'Anthropic Mono', 'JetBrains Mono', 'Fira Code', Consolas, monospace" },
 ]
-
 export const RADIUS_PRESETS = [
   { name: '小', value: '0.375rem' },
   { name: '中', value: '0.5rem' },
   { name: '大', value: '0.75rem' },
   { name: '超大', value: '1rem' },
 ]
-
 export const SHADOW_PRESETS = [
   { name: '无', value: 'none' },
   { name: '弱', value: '0 1px 2px 0 rgba(0, 0, 0, 0.05)' },
   { name: '中', value: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)' },
   { name: '强', value: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)' },
 ]
-
 export const OPACITY_PRESETS = [
   { name: '100%', value: 1 },
   { name: '92%', value: 0.92 },
   { name: '84%', value: 0.84 },
   { name: '76%', value: 0.76 },
 ]
-
 // ── 皮肤预设：经典（中性灰白）vs 翰墨（宣纸墨韵）──
 // 皮肤改变表面/文字/边框的色温，强调色仍由 accent 独立控制
 export const SKIN_PRESETS = [
   { name: '经典', value: 'classic', desc: '中性灰白 · 清爽现代', lightBg: '#FFFFFF', darkBg: '#121212' },
   { name: '翰墨', value: 'hanmo', desc: '宣纸墨韵 · 古典温润', lightBg: '#F7F3ED', darkBg: '#1A1714' },
 ]
-
 interface ThemeCtx {
   theme: Theme
   effectiveTheme: EffectiveTheme
@@ -77,7 +70,6 @@ interface ThemeCtx {
   fontScale: number
   setFontScale: (n: number) => void
 }
-
 const ThemeContext = createContext<ThemeCtx>({
   theme: 'light', effectiveTheme: 'light', toggleTheme: () => {}, setThemeExplicit: () => {},
   accentIndex: 0, setAccentIndex: () => {},
@@ -90,11 +82,9 @@ const ThemeContext = createContext<ThemeCtx>({
   customAccent: null, setCustomAccent: () => {},
   fontScale: 1, setFontScale: () => {},
 })
-
 export function useTheme() {
   return useContext(ThemeContext)
 }
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('cd_theme')
@@ -155,7 +145,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const saved = parseFloat(localStorage.getItem('cd_font_scale') || '1')
     return isNaN(saved) ? 1 : Math.max(0.85, Math.min(1.25, saved))
   })
-
   // 同步主题和 CSS 变量
   useEffect(() => {
     const root = document.documentElement
@@ -166,7 +155,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     localStorage.setItem('cd_theme', theme)
   }, [theme, effectiveTheme])
-
   // 同步主题色
   useEffect(() => {
     const preset = ACCENT_PRESETS[accentIndex]
@@ -187,7 +175,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--cd-purple-light', effectiveTheme === 'dark' ? preset.darkBg : preset.lightBg)
     localStorage.setItem('cd_accent', String(accentIndex))
   }, [accentIndex, effectiveTheme, customAccent])
-
   // P17-2: 同步字号缩放
   useEffect(() => {
     const root = document.documentElement
@@ -195,7 +182,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.fontSize = `${100 * fontScale}%`
     localStorage.setItem('cd_font_scale', String(fontScale))
   }, [fontScale])
-
   // P17-2: 自定义主色 setter（带持久化）
   const setCustomAccent = useCallback((c: string | null) => {
     setCustomAccentState(c)
@@ -206,35 +192,30 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const clamped = Math.max(0.85, Math.min(1.25, n))
     setFontScaleState(clamped)
   }, [])
-
   // 同步字体
   useEffect(() => {
     const root = document.documentElement
     root.style.setProperty('--cd-font', FONT_PRESETS[fontIndex].value)
     localStorage.setItem('cd_font', String(fontIndex))
   }, [fontIndex])
-
   // 同步圆角
   useEffect(() => {
     const root = document.documentElement
     root.style.setProperty('--cd-radius', RADIUS_PRESETS[radiusIndex].value)
     localStorage.setItem('cd_radius', String(radiusIndex))
   }, [radiusIndex])
-
   // 同步阴影
   useEffect(() => {
     const root = document.documentElement
     root.style.setProperty('--cd-shadow', SHADOW_PRESETS[shadowIndex].value)
     localStorage.setItem('cd_shadow', String(shadowIndex))
   }, [shadowIndex])
-
   // 同步界面透明度
   useEffect(() => {
     const root = document.documentElement
     root.style.setProperty('--cd-opacity', String(OPACITY_PRESETS[opacityIndex].value))
     localStorage.setItem('cd_opacity', String(opacityIndex))
   }, [opacityIndex])
-
   // 同步侧边栏毛玻璃
   useEffect(() => {
     const root = document.documentElement
@@ -253,7 +234,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     localStorage.setItem('cd_sidebar_translucent', sidebarTranslucent ? '1' : '0')
   }, [sidebarTranslucent, effectiveTheme, opacityIndex, skinIndex])
-
   // 同步皮肤（经典 / 翰墨）
   useEffect(() => {
     const root = document.documentElement
@@ -264,11 +244,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     localStorage.setItem('cd_skin', String(skinIndex))
   }, [skinIndex])
-
   // P14-1：三态循环 light → dark → auto → light
   const toggleTheme = useCallback(() => setTheme(prev => prev === 'light' ? 'dark' : prev === 'dark' ? 'auto' : 'light'), [])
   const setThemeExplicit = useCallback((t: Theme) => setTheme(t), [])
-
   return (
     <ThemeContext.Provider value={{
       theme, effectiveTheme, toggleTheme, setThemeExplicit,

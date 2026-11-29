@@ -1,20 +1,13 @@
 import { useState, useEffect, useRef, useCallback, useMemo, Children, type ReactElement } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import {
-  Send, Plus, Trash2, Bot, Sparkles, RefreshCw,
-  Check, Copy, X, ChevronDown, ArrowDown, Brain,
-  BarChart3, ListTodo, Timer, FileText, TrendingUp, UserCircle,
-  Loader2, PanelLeftClose, PanelLeftOpen, Square, Settings,
-  Search, Globe, ChevronRight,
-} from 'lucide-react'
+import { Send, Plus, Bot, Sparkles, Check, Copy, X, ChevronDown, ArrowDown, Brain, BarChart3, ListTodo, Timer, FileText, TrendingUp, UserCircle, Loader2, PanelLeftClose, PanelLeftOpen, Square, Settings, Search, Globe, ChevronRight } from 'lucide-react'
+import { aiChatStream, getChatHistory, clearChatHistory, executeChatAction, getSettings, type ChatStreamEvent, type ActionConfirmation, type ChatSource, type ThinkingStep } from '../api/client'
+
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { aiChatStream, getChatHistory, clearChatHistory, executeChatAction, getSettings, type ChatMessage, type ChatStreamEvent, type ActionConfirmation, type ChatSource, type ThinkingStep } from '../api/client'
-
 // ════════════════════════════════════════════════════════════
 //  常量
 // ════════════════════════════════════════════════════════════
-
 // 工具名 → 中文标签
 const TOOL_LABELS: Record<string, { label: string; emoji: string }> = {
   get_activities:      { label: '查询活动记录', emoji: '🔍' },
@@ -27,7 +20,6 @@ const TOOL_LABELS: Record<string, { label: string; emoji: string }> = {
   start_pomodoro:      { label: '启动番茄钟',   emoji: '🍅' },
   save_diary:          { label: '保存日记',     emoji: '📝' },
 }
-
 // 对话场景（请求体 scene 字段；依赖后端 be2 补丁 SCENE_PROMPTS 匹配场景提示词）
 // 场景键与后端 services/chat_scenes.SCENE_KEYS 白名单逐字对齐（非法 scene 后端 400）
 const SCENES: Array<{ key: string; label: string }> = [
@@ -36,7 +28,6 @@ const SCENES: Array<{ key: string; label: string }> = [
   { key: 'journal_reflection', label: '日记复盘' },
   { key: 'study_tutor', label: '学习教练' },
 ]
-
 // 欢迎页快捷建议卡片
 const QUICK_SUGGESTIONS = [
   { icon: BarChart3,   title: '今日工作概览', desc: '快速了解今天的整体情况', prompt: '我今天的工作情况怎么样？请给我一个概览' },
@@ -46,10 +37,8 @@ const QUICK_SUGGESTIONS = [
   { icon: FileText,    title: '生成本周复盘', desc: '包含数据和分析的总结',       prompt: '帮我生成本周的工作复盘总结，包含数据和分析' },
   { icon: UserCircle,  title: '深度画像',     desc: '了解我的工作特征',         prompt: '介绍一下我的工作画像和特征' },
 ]
-
 // 工具调用状态
 type ToolStatus = 'pending' | 'running' | 'success' | 'error'
-
 interface ToolCall {
   id: string
   name: string
@@ -58,7 +47,6 @@ interface ToolCall {
   startedAt: number
   finishedAt?: number
 }
-
 interface DisplayMessage {
   id: number
   role: 'user' | 'assistant'
@@ -76,7 +64,6 @@ interface DisplayMessage {
   actionResults?: Record<number, 'confirmed' | 'rejected'>
   isStreaming?: boolean
 }
-
 /** 解析历史消息回显的 JSON 字段（sources_json / thinking_json），非法内容回退空数组 */
 function parseJsonArray<T>(raw: unknown): T[] {
   if (!raw) return []
@@ -89,13 +76,11 @@ function parseJsonArray<T>(raw: unknown): T[] {
     return []
   }
 }
-
 const SEARCH_PHASE_LABEL: Record<string, string> = {
   searching: '联网检索中…',
   reading: '正在阅读来源…',
   done: '检索完成',
 }
-
 // ════════════════════════════════════════════════════════════
 //  日期分组辅助
 // ════════════════════════════════════════════════════════════
@@ -121,7 +106,6 @@ function fmtMs(ms: number): string {
   if (ms < 1000) return `${ms}ms`
   return `${(ms / 1000).toFixed(1)}s`
 }
-
 // ════════════════════════════════════════════════════════════
 //  操作确认 JSON 提取
 // ════════════════════════════════════════════════════════════
@@ -141,7 +125,6 @@ function extractActionConfirmations(content: string): { text: string; actions: A
   }
   return { text: text.trim(), actions }
 }
-
 // ════════════════════════════════════════════════════════════
 //  代码块（16px 圆角 + sticky banner + 复制）
 // ════════════════════════════════════════════════════════════
@@ -167,7 +150,6 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
     </div>
   )
 }
-
 // ════════════════════════════════════════════════════════════
 //  思考过程折叠行（DeepSeek 风格 24px 单行）
 // ════════════════════════════════════════════════════════════
@@ -195,18 +177,15 @@ function ReasoningRow({ text, running, elapsedMs }: { text: string; running?: bo
     </div>
   )
 }
-
 // ════════════════════════════════════════════════════════════
 //  工具调用行（四态：pending / running / success / error）
 // ════════════════════════════════════════════════════════════
 function ToolRow({ tool }: { tool: ToolCall }) {
   const [open, setOpen] = useState(false)
   const meta = TOOL_LABELS[tool.name] || { label: tool.name, emoji: '🔧' }
-
   const elapsed = tool.finishedAt
     ? tool.finishedAt - tool.startedAt
     : Date.now() - tool.startedAt
-
   const stateIcon = () => {
     switch (tool.status) {
       case 'pending':
@@ -219,7 +198,6 @@ function ToolRow({ tool }: { tool: ToolCall }) {
         return <X size={13} className="text-cd-red shrink-0" />
     }
   }
-
   const statusText = () => {
     switch (tool.status) {
       case 'pending':  return '等待中'
@@ -228,7 +206,6 @@ function ToolRow({ tool }: { tool: ToolCall }) {
       case 'error':    return '失败'
     }
   }
-
   return (
     <div className="aic-tool">
       <button className="aic-tool-row" onClick={() => setOpen(o => !o)}>
@@ -252,7 +229,6 @@ function ToolRow({ tool }: { tool: ToolCall }) {
     </div>
   )
 }
-
 // ════════════════════════════════════════════════════════════
 //  编排模式分步思考（可折叠）
 // ════════════════════════════════════════════════════════════
@@ -278,7 +254,6 @@ function ThinkingSteps({ steps }: { steps: ThinkingStep[] }) {
     </div>
   )
 }
-
 // ════════════════════════════════════════════════════════════
 //  联网来源卡片（新窗口打开）
 // ════════════════════════════════════════════════════════════
@@ -300,7 +275,6 @@ function SourceCards({ sources }: { sources: ChatSource[] }) {
     </div>
   )
 }
-
 // ════════════════════════════════════════════════════════════
 //  主页面
 // ════════════════════════════════════════════════════════════
@@ -325,10 +299,8 @@ export default function AIChat() {
   const nearBottomRef = useRef(true)
   const sentFromUrlRef = useRef(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-
   // ── 加载历史 ──
   const load = useCallback(async () => {
     try {
@@ -347,9 +319,7 @@ export default function AIChat() {
       setCurrentModel(s.ai_text_model || s.ai_model || '')
     } catch { /* 模型名读取失败不阻断对话 */ }
   }, [])
-
   useEffect(() => { load() }, [load])
-
   // ── 从 AIDock 跳转携带的 ?msg ──
   useEffect(() => {
     const m = searchParams.get('msg')
@@ -360,7 +330,6 @@ export default function AIChat() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
   // ── 智能滚动：用户上滚后停止跟随 ──
   const onScroll = useCallback(() => {
     const el = scrollRef.current
@@ -369,19 +338,16 @@ export default function AIChat() {
     nearBottomRef.current = near
     setShowJump(!near)
   }, [])
-
   useEffect(() => {
     if (nearBottomRef.current && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
   }, [messages])
-
   const jumpToBottom = () => {
     nearBottomRef.current = true
     setShowJump(false)
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }
-
   // ── 自动增高 textarea（最多 200px） ──
   const autoGrow = useCallback(() => {
     const el = textareaRef.current
@@ -389,7 +355,6 @@ export default function AIChat() {
     el.style.height = 'auto'
     el.style.height = Math.min(el.scrollHeight, 200) + 'px'
   }, [])
-
   // ── 发送 ──
   const handleSend = async (text?: string) => {
     const msg = (text || input).trim()
@@ -401,12 +366,10 @@ export default function AIChat() {
     streamingStepsRef.current = []
     streamingSourcesRef.current = []
     reasoningStartRef.current = Date.now()
-
     // 重置 textarea 高度
     requestAnimationFrame(() => {
       if (textareaRef.current) textareaRef.current.style.height = 'auto'
     })
-
     const userMsg: DisplayMessage = {
       id: Date.now(),
       role: 'user',
@@ -426,11 +389,9 @@ export default function AIChat() {
     }
     nearBottomRef.current = true
     setMessages(prev => [...prev, userMsg, assistantMsg])
-
     if (abortRef.current) abortRef.current.abort()
     const controller = new AbortController()
     abortRef.current = controller
-
     try {
       await aiChatStream(
         msg,
@@ -568,19 +529,10 @@ export default function AIChat() {
       if (abortRef.current === controller) setLoading(false)
     }
   }
-
-  const handleRegenerate = () => {
-    const lastUserMsg = [...messages].reverse().find(m => m.role === 'user')
-    if (!lastUserMsg || loading) return
-    setMessages(prev => prev.slice(0, -1))
-    handleSend(lastUserMsg.content)
-  }
-
   const handleNewChat = async () => {
     await clearChatHistory()
     setMessages([])
   }
-
   const handleActionConfirm = async (action: ActionConfirmation, msgId: number, idx: number) => {
     try {
       await executeChatAction(action.action, action.data)
@@ -593,7 +545,6 @@ export default function AIChat() {
       ))
     }
   }
-
   // ── 侧栏：按日期分组历史 ──
   const historyGroups = useMemo(() => {
     const filtered = messages.filter(m => {
@@ -616,16 +567,11 @@ export default function AIChat() {
     }
     return [...map.entries()].reverse().map(([key, v]) => ({ key, ...v }))
   }, [messages, sidebarSearch])
-
   const scrollToDate = (dateKeyStr: string) => {
     const el = scrollRef.current?.querySelector(`[data-date="${dateKeyStr}"]`)
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-
-  const lastMsg = messages[messages.length - 1]
-  const canRegenerate = !loading && lastMsg?.role === 'assistant' && !lastMsg.isStreaming
   const isEmpty = messages.length === 0
-
   return (
     <div className="aic-chat flex h-full min-h-0">
       {/* ═══════ 左栏：会话列表（glass，可折叠 56px 图标轨） ═══════ */}
@@ -643,7 +589,6 @@ export default function AIChat() {
             </button>
           )}
         </div>
-
         {/* 搜索框 */}
         {sidebarOpen && (
           <div className="aic-side-search-wrap">
@@ -658,7 +603,6 @@ export default function AIChat() {
             </div>
           </div>
         )}
-
         {/* 会话列表：按日期分组 */}
         {sidebarOpen && (
           <div className="flex-1 overflow-y-auto pb-2 scrollbar-thin aic-side-list">
@@ -682,7 +626,6 @@ export default function AIChat() {
             )}
           </div>
         )}
-
         {/* 底部：设置 + 折叠 */}
         <div className="aic-side-bottom">
           {sidebarOpen && (
@@ -703,7 +646,6 @@ export default function AIChat() {
           </button>
         </div>
       </aside>
-
       {/* ═══════ 中栏：对话区 ═══════ */}
       <section className="flex-1 flex flex-col min-w-0 relative">
         {/* 消息列表 */}
@@ -756,7 +698,6 @@ export default function AIChat() {
                           <Bot size={16} className="text-cd-accent shrink-0" />
                           <span className="aic-assistant-name">AI 助手</span>
                         </div>
-
                         {/* 思考过程 */}
                         {msg.reasoning && (
                           <ReasoningRow
@@ -765,19 +706,16 @@ export default function AIChat() {
                             elapsedMs={msg.reasoningMs}
                           />
                         )}
-
                         {/* 工具调用卡片 */}
                         {msg.toolCalls && msg.toolCalls.length > 0 && (
                           <div className="aic-tool-list">
                             {msg.toolCalls.map(tc => <ToolRow key={tc.id} tool={tc} />)}
                           </div>
                         )}
-
                         {/* 检索错误横幅：明确告知检索失败，不装作有结果 */}
                         {msg.searchError && (
                           <div className="aic-search-error">⚠️ 联网检索失败：{msg.searchError}</div>
                         )}
-
                         {/* 检索进度 */}
                         {msg.searchStatus && msg.searchStatus.phase !== 'done' && (
                           <div className="aic-search-status">
@@ -785,17 +723,14 @@ export default function AIChat() {
                             <span>{SEARCH_PHASE_LABEL[msg.searchStatus.phase]}{msg.searchStatus.query ? `：${msg.searchStatus.query}` : ''}</span>
                           </div>
                         )}
-
                         {/* 编排模式分步思考（可折叠） */}
                         {msg.thinkingSteps && msg.thinkingSteps.length > 0 && (
                           <ThinkingSteps steps={msg.thinkingSteps} />
                         )}
-
                         {/* 联网来源卡片（新窗口打开） */}
                         {msg.sources && msg.sources.length > 0 && (
                           <SourceCards sources={msg.sources} />
                         )}
-
                         {/* 正文 Markdown */}
                         {msg.content && (
                           <ReactMarkdown
@@ -813,14 +748,12 @@ export default function AIChat() {
                             {msg.content}
                           </ReactMarkdown>
                         )}
-
                         {/* 流式占位（三点跳动） */}
                         {msg.isStreaming && !msg.content && !(msg.toolCalls?.length) && !msg.reasoning && (
                           <div className="aic-typing">
                             <span /><span /><span />
                           </div>
                         )}
-
                         {/* 操作确认卡片 */}
                         {msg.actions && msg.actions.map((action, i) => {
                           const result = msg.actionResults?.[i]
@@ -867,14 +800,12 @@ export default function AIChat() {
             </div>
           )}
         </div>
-
         {/* 回到底部浮钮 */}
         {showJump && (
           <button onClick={jumpToBottom} className="aic-to-bottom aic-to-bottom-float" title="回到底部">
             <ArrowDown size={15} />
           </button>
         )}
-
         {/* ═══════ 底部 Composer ═══════ */}
         <div className="aic-composer-wrap">
           {/* composer 卡片 */}
@@ -894,7 +825,6 @@ export default function AIChat() {
               rows={1}
               disabled={loading}
             />
-
             {/* 底部工具栏 */}
             <div className="aic-composer-row">
               {/* 左侧工具 */}
@@ -927,7 +857,6 @@ export default function AIChat() {
                   联网搜索
                 </button>
               </div>
-
               {/* 右侧：当前模型（只读）+ 设置 + 发送/停止 */}
               <div className="aic-composer-trailing">
                 <div
@@ -939,7 +868,6 @@ export default function AIChat() {
                 <button className="aic-settings-btn" title="设置" onClick={() => navigate('/settings')}>
                   <Settings size={15} />
                 </button>
-
                 {loading ? (
                   <button
                     onClick={() => abortRef.current?.abort()}

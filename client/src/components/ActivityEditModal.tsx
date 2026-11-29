@@ -1,21 +1,19 @@
-﻿import { useState, useEffect } from 'react'
-import Modal from './Modal'
+import { useState, useEffect } from 'react'
 import { useToast } from './Toast'
 import { updateActivity, CATEGORIES, type Activity } from '../api/client'
 
+import Modal from './Modal'
 interface ActivityEditModalProps {
   open: boolean
   onClose: () => void
   activity: Activity | null
   onSaved?: () => void
 }
-
 export default function ActivityEditModal({ open, onClose, activity, onSaved }: ActivityEditModalProps) {
   const toast = useToast()
   const [category, setCategory] = useState('')
   const [summary, setSummary] = useState('')
   const [saving, setSaving] = useState(false)
-
   useEffect(() => {
     if (open && activity) {
       setCategory(activity.category)
@@ -23,7 +21,6 @@ export default function ActivityEditModal({ open, onClose, activity, onSaved }: 
       setSaving(false)
     }
   }, [open, activity])
-
   const handleSave = async () => {
     if (!activity || saving) return
     setSaving(true)
@@ -39,9 +36,7 @@ export default function ActivityEditModal({ open, onClose, activity, onSaved }: 
       setSaving(false)
     }
   }
-
   const title = activity ? `编辑记录 · ${activity.app_name.replace(/\.exe$/i, '')}` : '编辑记录'
-
   return (
     <Modal
       open={open}
@@ -79,7 +74,6 @@ export default function ActivityEditModal({ open, onClose, activity, onSaved }: 
           ))}
         </select>
       </div>
-
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">摘要</label>
         <textarea

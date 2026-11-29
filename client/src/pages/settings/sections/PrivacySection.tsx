@@ -4,7 +4,6 @@ import { Shield } from 'lucide-react'
 interface PrivacySectionProps {
   highlighted: boolean
 }
-
 export function PrivacySection({ highlighted }: PrivacySectionProps) {
   return (
       <section
@@ -15,10 +14,8 @@ export function PrivacySection({ highlighted }: PrivacySectionProps) {
           <Shield size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">隐私保护</h2>
         </div>
-
         {/* 应用级隐私锁 */}
         <AppLockSettings />
-
         <div className="text-xs text-cd-text-tertiary space-y-1">
           <p>• 截图在 AI 分析完成后会自动删除，不长期保存到磁盘</p>
           <p>• 分析失败的截图会暂存本地重试队列（≤2.5MB），重试完成即删</p>
@@ -30,5 +27,3 @@ export function PrivacySection({ highlighted }: PrivacySectionProps) {
       </section>
   )
 }
-
-

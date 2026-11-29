@@ -1,18 +1,16 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import { getCalendarView, type CalendarViewData, type CalendarDay } from '../api/client'
-import dayjs from 'dayjs'
 
+import dayjs from 'dayjs'
 const LEVEL_OPACITY = [0.08, 0.35, 0.55, 0.75, 1.0]
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
-
 export default function CalendarView() {
   const [month, setMonth] = useState<dayjs.Dayjs>(dayjs())
   const [data, setData] = useState<CalendarViewData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hoverDay, setHoverDay] = useState<CalendarDay | null>(null)
-
   const load = useCallback(async (m: dayjs.Dayjs) => {
     setLoading(true)
     setError(null)
@@ -26,29 +24,22 @@ export default function CalendarView() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => { load(month) }, [month, load])
-
   // 构建月度网格（含前置占位）
   const grid = buildMonthGrid(month)
-
   // 按日期索引数据
   const dayMap: Record<string, CalendarDay> = {}
   data?.days.forEach(d => { dayMap[d.date] = d })
-
   // 分类颜色映射（从 legend 取）
   const catColorMap: Record<string, string> = {}
   data?.legend.forEach(l => { catColorMap[l.cat] = l.color })
-
   const prevMonth = () => setMonth(m => m.subtract(1, 'month'))
   const nextMonth = () => setMonth(m => m.add(1, 'month'))
   const goToday = () => setMonth(dayjs())
-
   // 月度总览
   const totalMin = data?.days.reduce((s, d) => s + d.total_min, 0) ?? 0
   const activeDays = data?.days.filter(d => d.total_min > 0).length ?? 0
   const avgMin = activeDays > 0 ? Math.round(totalMin / activeDays) : 0
-
   return (
     <div className="min-h-screen p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -60,7 +51,6 @@ export default function CalendarView() {
           回到今天
         </button>
       </div>
-
       {/* 月份切换 */}
       <div className="flex items-center justify-between mb-4">
         <button onClick={prevMonth}
@@ -75,7 +65,6 @@ export default function CalendarView() {
           <ChevronRight size={18} />
         </button>
       </div>
-
       {/* 月度总览 */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5">
@@ -91,7 +80,6 @@ export default function CalendarView() {
           <div className="text-sm text-cd-text-secondary mt-1">日均专注</div>
         </div>
       </div>
-
       {/* 日历网格 */}
       <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5 mb-4">
         {loading ? (
@@ -152,7 +140,6 @@ export default function CalendarView() {
           </>
         )}
       </div>
-
       {/* 图例 */}
       {data && data.legend.length > 0 && (
         <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5 mb-4">
@@ -170,7 +157,6 @@ export default function CalendarView() {
           </div>
         </div>
       )}
-
       {/* 悬浮详情 */}
       {hoverDay && (
         <div className="fixed bottom-24 right-6 bg-cd-bg-card border border-white/10 rounded-2xl p-3 shadow-xl max-w-xs z-0 pointer-events-none">
@@ -192,7 +178,6 @@ export default function CalendarView() {
     </div>
   )
 }
-
 /** 构建月度网格（周一开头，含前置空格） */
 function buildMonthGrid(month: dayjs.Dayjs): (dayjs.Dayjs | null)[] {
   const first = month.startOf('month')
@@ -208,7 +193,6 @@ function buildMonthGrid(month: dayjs.Dayjs): (dayjs.Dayjs | null)[] {
   while (grid.length % 7 !== 0) grid.push(null)
   return grid
 }
-
 /** hex 颜色加透明度 */
 function hexWithOpacity(hex: string, opacity: number): string {
   const h = hex.replace('#', '')

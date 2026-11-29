@@ -1,5 +1,5 @@
-﻿import { useState } from 'react'
-import { Check, Clock, Trash2, Play, Calendar, Flame } from 'lucide-react'
+import { useState } from 'react'
+import { Trash2, Play, Flame } from 'lucide-react'
 import type { TodoV2 } from '../../api/client'
 import { CATEGORY_COLORS } from '../../api/client'
 
@@ -8,35 +8,29 @@ const COLUMNS = [
   { key: 'in_progress', title: '进行中', color: '#5B8DEF', bg: 'bg-blue-500/5' },
   { key: 'completed', title: '已完成', color: '#22c55e', bg: 'bg-green-500/5' },
 ] as const
-
 function getCategoryColor(todo: TodoV2): string {
   if (todo.color) return todo.color
   return CATEGORY_COLORS[todo.category] || '#7B68EE'
 }
-
 interface KanbanViewProps {
   todos: TodoV2[]
   onStatusChange: (id: number, status: string) => void
   onDelete: (todo: TodoV2) => void
   onStartFocus: (todo: TodoV2) => void
 }
-
 export default function KanbanView({ todos, onStatusChange, onDelete, onStartFocus }: KanbanViewProps) {
   const [draggedId, setDraggedId] = useState<number | null>(null)
   const [dragOverCol, setDragOverCol] = useState<string | null>(null)
-
   const handleDragStart = (e: React.DragEvent, todoId: number) => {
     setDraggedId(todoId)
     e.dataTransfer.effectAllowed = 'move'
     e.dataTransfer.setData('text/plain', String(todoId))
   }
-
   const handleDragOver = (e: React.DragEvent, colKey: string) => {
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
     setDragOverCol(colKey)
   }
-
   const handleDrop = (e: React.DragEvent, colKey: string) => {
     e.preventDefault()
     const todoId = Number(e.dataTransfer.getData('text/plain'))
@@ -46,12 +40,10 @@ export default function KanbanView({ todos, onStatusChange, onDelete, onStartFoc
     setDraggedId(null)
     setDragOverCol(null)
   }
-
   const handleDragEnd = () => {
     setDraggedId(null)
     setDragOverCol(null)
   }
-
   return (
     <div className="grid grid-cols-3 gap-4 h-full">
       {COLUMNS.map(col => {
@@ -63,7 +55,6 @@ export default function KanbanView({ todos, onStatusChange, onDelete, onStartFoc
           if (col.key === 'completed') return status === 'completed'
           return false
         })
-
         return (
           <div
             key={col.key}
@@ -79,7 +70,6 @@ export default function KanbanView({ todos, onStatusChange, onDelete, onStartFoc
                 <span className="text-xs text-cd-text-tertiary">{colTodos.length}</span>
               </div>
             </div>
-
             {/* Cards */}
             <div className="flex-1 overflow-y-auto p-2 space-y-2 min-h-[200px]">
               {colTodos.map(todo => {
@@ -88,7 +78,6 @@ export default function KanbanView({ todos, onStatusChange, onDelete, onStartFoc
                 const estPom = todo.estimated_pomodoros || Math.ceil(todo.target_min / 25) || 1
                 const completedPom = todo.pomodoro_count || 0
                 const progress = todo.target_min > 0 ? Math.min(100, (todo.progress_min / todo.target_min) * 100) : 0
-
                 return (
                   <div
                     key={todo.id}
@@ -104,7 +93,6 @@ export default function KanbanView({ todos, onStatusChange, onDelete, onStartFoc
                         {todo.title}
                       </span>
                     </div>
-
                     {/* Pomodoro progress */}
                     <div className="flex items-center gap-1 mb-1.5">
                       <span className="text-xs flex items-center flex-wrap gap-0.5">
@@ -115,13 +103,11 @@ export default function KanbanView({ todos, onStatusChange, onDelete, onStartFoc
                       </span>
                       <span className="text-[10px] text-cd-text-tertiary tabular-nums">{completedPom}/{estPom}</span>
                     </div>
-
                     {/* Progress bar */}
                     <div className="h-1 rounded-full bg-cd-bg-secondary overflow-hidden mb-2">
                       <div className="h-full rounded-full transition-all duration-500"
                         style={{ width: `${progress}%`, background: catColor }} />
                     </div>
-
                     {/* Footer */}
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1 flex-wrap min-w-0">
@@ -157,7 +143,6 @@ export default function KanbanView({ todos, onStatusChange, onDelete, onStartFoc
                   </div>
                 )
               })}
-
               {colTodos.length === 0 && (
                 <div className="flex items-center justify-center h-20 text-xs text-cd-text-tertiary opacity-50">
                   拖拽任务到此处

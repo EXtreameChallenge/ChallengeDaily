@@ -8,7 +8,6 @@ import { useTheme } from './ThemeContext'
 export default function ThemeToggle() {
   const { effectiveTheme, toggleTheme } = useTheme()
   const dark = effectiveTheme === 'dark'
-
   return (
     <button
       onClick={toggleTheme}

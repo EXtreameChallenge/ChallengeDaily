@@ -32,17 +32,14 @@ const SEVERITY_CONFIG: Record<AnomalySeverity, {
     label: '提示',
   },
 }
-
 type FetchState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'empty' }
   | { status: 'data'; anomalies: AnomalyItem[] }
-
 export default function AnomalyAlert() {
   const [state, setState] = useState<FetchState>({ status: 'loading' })
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
-
   const fetchData = useCallback(async () => {
     try {
       const result = await getAnomalies(7)
@@ -52,7 +49,6 @@ export default function AnomalyAlert() {
       setState({ status: 'error', message: err instanceof Error ? err.message : '异常提醒加载失败' })
     }
   }, [])
-
   useEffect(() => {
     fetchData()
     const interval = setInterval(() => {
@@ -60,13 +56,10 @@ export default function AnomalyAlert() {
     }, 180000) // 3 分钟刷新
     return () => clearInterval(interval)
   }, [fetchData])
-
   const dismiss = (type: string) => {
     setDismissed(prev => new Set([...prev, type]))
   }
-
   if (state.status === 'loading') return null
-
   if (state.status === 'error') {
     return (
       <div className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-cd-border bg-cd-card">
@@ -77,7 +70,6 @@ export default function AnomalyAlert() {
       </div>
     )
   }
-
   if (state.status === 'empty') {
     return (
       <div className="p-3 rounded-2xl border border-cd-border bg-cd-card">
@@ -85,10 +77,8 @@ export default function AnomalyAlert() {
       </div>
     )
   }
-
   const visibleAnomalies = state.anomalies.filter(a => !dismissed.has(a.type))
   if (visibleAnomalies.length === 0) return null
-
   return (
     <div className="space-y-2">
       {visibleAnomalies.map((anomaly, i) => {

@@ -1,13 +1,10 @@
 import { Layers, Target, Flame } from 'lucide-react'
-import { CATEGORY_COLORS } from '../../api/client'
-import type { WeekPlanStats, MonthPlanStats, TodoV2 } from '../../api/client'
+import type { WeekPlanStats, MonthPlanStats } from '../../api/client'
+import { MonthProgressBar } from './weekPlanComponents'
+import { HEAT_COLORS, heatColor, formatLocalDate, getTodayStr } from './weekPlanUtils'
+
 import GanttBar from '../../components/GanttBar'
 import TimeAxis from '../../components/TimeAxis'
-import { MonthProgressBar } from './weekPlanComponents'
-import {
-  HEAT_COLORS, heatColor, formatLocalDate, getTodayStr, dayMin,
-} from './weekPlanUtils'
-
 interface YearViewProps {
   yearKey: number
   yearMonthStats: (MonthPlanStats | null)[]
@@ -21,7 +18,6 @@ interface YearViewProps {
   yearGoalSaving: boolean
   yearGoalError: string | null
 }
-
 export default function YearView({
   yearKey, yearMonthStats, yearWeekStats, yearLoading, yearGoal, setYearGoal, yearGoals, getYearWeekStarts,
   onSaveYearGoal, yearGoalSaving, yearGoalError,
@@ -38,12 +34,10 @@ export default function YearView({
   const yearCompleted = yearMonthStats.reduce((s, m) => s + (m?.completed_tasks || 0), 0)
   const yearTotalTasks = yearMonthStats.reduce((s, m) => s + (m?.total_tasks || 0), 0)
   const yearRate = yearTotalTasks > 0 ? yearCompleted / yearTotalTasks : 0
-
   // 当前月高亮
   const now = new Date()
   const currentMonthIdx = now.getFullYear() === yearKey ? now.getMonth() : -1
   const MONTH_CELL_W = 72
-
   return (
     <div className="p-4 overflow-auto h-full">
       {/* 年度目标甘特条（Goals 跨月） */}
@@ -102,7 +96,6 @@ export default function YearView({
           </div>
         )}
       </div>
-
       {/* 年度目标卡片 */}
       <div className="mb-4 rounded-2xl p-4 bg-cd-card border border-cd-border">
         <div className="flex items-center gap-2 mb-2">
@@ -133,7 +126,6 @@ export default function YearView({
           <span className="text-cd-text-secondary">完成率 <span style={{ color: '#10b981' }} className="font-semibold tabular-nums">{Math.round(yearRate * 100)}%</span></span>
         </div>
       </div>
-
       {/* 12 个月度进度条 */}
       <div className="mb-4 rounded-2xl p-4 bg-cd-card border border-cd-border">
         <div className="flex items-center gap-2 mb-3">
@@ -159,7 +151,6 @@ export default function YearView({
           </div>
         )}
       </div>
-
       {/* 全年热力图（GitHub 风格 53×7） */}
       <div className="rounded-2xl p-4 bg-cd-card border border-cd-border">
         <div className="flex items-center gap-2 mb-3">

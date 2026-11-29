@@ -1,9 +1,8 @@
-﻿import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { Volume2, VolumeX, Cloud, Flame, Droplets, Wind, Waves, Trees, Coffee, Keyboard, Library, Music, Layers } from 'lucide-react'
 
 // 专业版白噪音：20+ 音源 + 混音器 + 场景预设
 type NoiseType = 'white' | 'pink' | 'brown' | 'rain' | 'cafe' | 'fire' | 'ocean' | 'wind' | 'forest' | 'keyboard' | 'library' | 'stream'
-
 interface NoiseConfig {
   type: NoiseType
   label: string
@@ -11,7 +10,6 @@ interface NoiseConfig {
   color: string
   category: 'noise' | 'nature' | 'env'
 }
-
 const NOISES: NoiseConfig[] = [
   { type: 'white', label: '白噪音', icon: Wind, color: 'text-sky-400', category: 'noise' },
   { type: 'pink', label: '粉红噪音', icon: Cloud, color: 'text-purple-400', category: 'noise' },
@@ -26,7 +24,6 @@ const NOISES: NoiseConfig[] = [
   { type: 'keyboard', label: '键盘', icon: Keyboard, color: 'text-gray-400', category: 'env' },
   { type: 'library', label: '图书馆', icon: Library, color: 'text-indigo-400', category: 'env' },
 ]
-
 // 场景预设
 type Scene = 'study' | 'coding' | 'reading' | 'sleep' | 'custom'
 const SCENES: { key: Scene; label: string; emoji: string; mix: { type: NoiseType; vol: number }[] }[] = [
@@ -35,13 +32,11 @@ const SCENES: { key: Scene; label: string; emoji: string; mix: { type: NoiseType
   { key: 'reading', label: '阅读', emoji: '📖', mix: [{ type: 'fire', vol: 0.3 }, { type: 'wind', vol: 0.2 }] },
   { key: 'sleep', label: '助眠', emoji: '🌙', mix: [{ type: 'ocean', vol: 0.35 }, { type: 'rain', vol: 0.25 }] },
 ]
-
 interface ActiveSource {
   source: AudioBufferSourceNode
   gain: GainNode
   type: NoiseType
 }
-
 export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean }) {
   const [activeMix, setActiveMix] = useState<Map<NoiseType, number>>(new Map())
   const [masterVol, setMasterVol] = useState(0.5)
@@ -49,7 +44,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
   const audioCtxRef = useRef<AudioContext | null>(null)
   const sourcesRef = useRef<Map<NoiseType, ActiveSource>>(new Map())
   const masterGainRef = useRef<GainNode | null>(null)
-
   // 生成各音源 buffer
   const generateBuffer = useCallback((ctx: AudioContext, type: NoiseType): AudioBuffer => {
     const bufferSize = 2 * ctx.sampleRate
@@ -143,7 +137,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
     }
     return buffer
   }, [])
-
   const ensureCtx = useCallback(() => {
     if (!audioCtxRef.current) {
       audioCtxRef.current = new AudioContext()
@@ -154,7 +147,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
     }
     return audioCtxRef.current
   }, [masterVol])
-
   const addSource = useCallback((type: NoiseType, vol: number) => {
     const ctx = ensureCtx()
     if (sourcesRef.current.has(type)) {
@@ -173,7 +165,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
     source.start()
     sourcesRef.current.set(type, { source, gain, type })
   }, [ensureCtx, generateBuffer, masterVol])
-
   const removeSource = useCallback((type: NoiseType) => {
     const s = sourcesRef.current.get(type)
     if (s) {
@@ -183,12 +174,10 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
       sourcesRef.current.delete(type)
     }
   }, [])
-
   const setSourceVol = useCallback((type: NoiseType, vol: number) => {
     const s = sourcesRef.current.get(type)
     if (s) s.gain.gain.value = vol * masterVol
   }, [masterVol])
-
   const toggleSource = useCallback((type: NoiseType, vol = 0.4) => {
     const next = new Map(activeMix)
     if (next.has(type)) {
@@ -201,7 +190,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
     }
     setActiveMix(next)
   }, [activeMix, addSource, removeSource])
-
   const applyScene = useCallback((scene: typeof SCENES[0]) => {
     sourcesRef.current.forEach((_, t) => removeSource(t))
     const next = new Map<NoiseType, number>()
@@ -212,13 +200,11 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
     setActiveMix(next)
     setCurrentScene(scene.key)
   }, [addSource, removeSource])
-
   const stopAll = useCallback(() => {
     sourcesRef.current.forEach((_, t) => removeSource(t))
     setActiveMix(new Map())
     setCurrentScene('custom')
   }, [removeSource])
-
   useEffect(() => {
     if (masterGainRef.current) masterGainRef.current.gain.value = masterVol
     sourcesRef.current.forEach((s, type) => {
@@ -226,13 +212,11 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
       s.gain.gain.value = v * masterVol
     })
   }, [masterVol, activeMix])
-
   useEffect(() => {
     if (autoPlay && activeMix.size === 0) {
       applyScene(SCENES[0])
     }
   }, [autoPlay])
-
   useEffect(() => () => {
     sourcesRef.current.forEach((s) => {
       try { s.source.stop() } catch {}
@@ -243,9 +227,7 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
     audioCtxRef.current?.close().catch(() => {})
     audioCtxRef.current = null
   }, [])
-
   const noiseByCat = (cat: string) => NOISES.filter(n => n.category === cat)
-
   return (
     <div className="bg-cd-bg-card rounded-2xl p-4 border border-white/5">
       <div className="flex items-center justify-between mb-3">
@@ -258,7 +240,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
           </button>
         )}
       </div>
-
       {/* 场景预设 */}
       <div className="flex gap-2 flex-wrap mb-3">
         {SCENES.map(s => (
@@ -272,7 +253,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
           </button>
         ))}
       </div>
-
       {/* 音源网格 */}
       <div className="space-y-2 mb-3">
         {(['noise', 'nature', 'env'] as const).map(cat => (
@@ -297,7 +277,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
           </div>
         ))}
       </div>
-
       {/* 混音器：活跃音源独立音量 */}
       {activeMix.size > 0 && (
         <div className="space-y-1.5 mb-3 pt-2 border-t border-white/5">
@@ -325,7 +304,6 @@ export default function WhiteNoise({ autoPlay = false }: { autoPlay?: boolean })
           })}
         </div>
       )}
-
       {/* 主音量 */}
       {activeMix.size > 0 && (
         <div className="flex items-center gap-2 pt-2 border-t border-white/5">

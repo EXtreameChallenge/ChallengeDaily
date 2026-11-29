@@ -1,57 +1,13 @@
-﻿import { NavLink } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  FileText,
-  Clock,
-  Grid3X3,
-  AppWindow,
-  History,
-  Bot,
-  Tags,
-  Users,
-  Shield,
-  Settings as SettingsIcon,
-  HelpCircle,
-  Pause,
-  Play,
-  Loader2,
-  Brain,
-  Activity,
-  Sparkles,
-  Timer,
-  CheckSquare,
-  BookOpen,
-  Trophy,
-  Calendar,
-  CalendarDays,
-  CalendarRange,
-  Flame,
-  Download,
-  TrendingUp,
-  Zap,
-  Target,
-  ChevronDown,
-  BarChart3,
-  Lightbulb,
-  ClipboardList,
-  Wrench,
-  Keyboard,
-  Bell,
-  Building2,
-  Mic,
-  Cat,
-  type LucideIcon,
-} from 'lucide-react'
+import { NavLink } from 'react-router-dom'
+import { LayoutDashboard, FileText, Clock, Grid3X3, AppWindow, History, Bot, Tags, Users, Settings as SettingsIcon, Pause, Play, Loader2, Brain, Activity, Sparkles, Timer, CheckSquare, BookOpen, Trophy, Calendar, CalendarDays, CalendarRange, Flame, Download, TrendingUp, Zap, Target, ChevronDown, BarChart3, Lightbulb, ClipboardList, Wrench, Keyboard, Bell, Building2, Cat, type LucideIcon } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getStatus, pauseCollector, resumeCollector, getTodayStats, type CollectorStatus, type TodayStats } from '../api/client'
-import { useTheme } from './ThemeContext'
 import { useGrowthStore } from '../stores/growthStore'
 
 // ─── 整合后的导航结构 ──────────────────────────────
 // 设计原则：从用户视角出发，将 32 个散乱入口整合为 3 组 + 设置
 // 每组最多 4 个父项，相似功能用折叠子菜单合并
 // 保留所有原有路由，仅重组导航入口
-
 type NavChild = { to: string; icon: LucideIcon; label: string; desc?: string }
 type NavParent = {
   to: string
@@ -60,7 +16,6 @@ type NavParent = {
   desc: string
   children?: NavChild[]
 }
-
 // ─── 工作流导向导航（参考 GOALDAY/Notion/飞书）─────────────────
 // 设计原则：按「今日 → 计划 → 执行 → 统计 → 成长」自然工作流组织
 // 用户心智路径：先看今日（今日组）→ 再规划（计划组）→ 做事（执行组）→ 看结果（统计组）→ 持续优化（成长组）
@@ -205,7 +160,6 @@ const NAV_GROUPS: { label: string; items: NavParent[] }[] = [
     ],
   },
 ]
-
 const MORE_NAV = [
   { to: '/app-tags',  icon: Tags,         label: '应用标签' },
   { to: '/clipboard', icon: ClipboardList, label: '剪贴板' },
@@ -220,15 +174,12 @@ const MORE_NAV = [
   { to: '/agent',     icon: Bot,          label: '智能代理' },
   { to: '/settings',  icon: SettingsIcon, label: '设置' },
 ]
-
 export default function Sidebar() {
   const [status, setStatus] = useState<CollectorStatus | null>(null)
   const [todayStats, setTodayStats] = useState<TodayStats | null>(null)
   const { level, currentLevelExp, expToNext, streakDays } = useGrowthStore()
-  const { sidebarTranslucent } = useTheme()
   // 记录展开的父项（按 to 唯一标识）；默认展开当前路由所属的父项
   const [expanded, setExpanded] = useState<string | null>(null)
-
   useEffect(() => {
     let isVisible = !document.hidden
     const refresh = () => {
@@ -250,7 +201,6 @@ export default function Sidebar() {
       document.removeEventListener('visibilitychange', handleVisibility)
     }
   }, [])
-
   // 根据当前 hash 路由自动展开对应的父项
   useEffect(() => {
     const syncExpand = () => {
@@ -270,7 +220,6 @@ export default function Sidebar() {
     window.addEventListener('hashchange', syncExpand)
     return () => window.removeEventListener('hashchange', syncExpand)
   }, [])
-
   const handleToggleCollector = async () => {
     try {
       if (status?.running && !status?.paused) {
@@ -284,11 +233,9 @@ export default function Sidebar() {
       console.error('Toggle collector failed:', err)
     }
   }
-
   const toggleExpand = (to: string) => {
     setExpanded(prev => (prev === to ? null : to))
   }
-
   return (
     <nav
       className="w-56 m-3 rounded-2xl glass flex flex-col shrink-0 select-none overflow-hidden"
@@ -300,7 +247,6 @@ export default function Sidebar() {
       >
         <span className="text-base font-bold text-cd-accent font-brand tracking-tight">ChallengeDaily</span>
       </div>
-
       {/* ─── 顶部状态 ───────────────── */}
       <div className="px-5 pb-4">
         <button
@@ -344,7 +290,6 @@ export default function Sidebar() {
           </span>
         </div>
       </div>
-
       {/* ─── 核心导航 ─────────────────────── */}
       <div className="flex-1 overflow-y-auto px-2">
         {NAV_GROUPS.map((group, gi) => (
@@ -425,7 +370,6 @@ export default function Sidebar() {
             </div>
           </div>
         ))}
-
         {/* ─── 更多 ──────────────────────── */}
         <div className="mt-4 mb-2">
           <div className="px-3 text-[10px] font-medium text-cd-text-tertiary uppercase tracking-wider mb-1">
@@ -451,7 +395,6 @@ export default function Sidebar() {
           </div>
         </div>
       </div>
-
       {/* ─── 底部用户信息 ─────────────────────── */}
       <div className="px-4 py-3 border-t border-cd-border bg-gradient-soft">
         <div className="flex items-center gap-2">
@@ -469,10 +412,8 @@ export default function Sidebar() {
     </nav>
   )
 }
-
 function WorkTimeDisplay({ stats }: { stats: TodayStats | null }) {
   if (!stats) return null
-
   const totalMin = stats.total_duration_min
   const hours = Math.floor(totalMin / 60)
   const mins = Math.round(totalMin % 60)
@@ -481,7 +422,6 @@ function WorkTimeDisplay({ stats }: { stats: TodayStats | null }) {
   const radius = 18
   const circumference = 2 * Math.PI * radius
   const offset = circumference - (pct / 100) * circumference
-
   return (
     <div className="flex items-center gap-3 mt-2 px-2.5 py-2 rounded-2xl bg-cd-bg-secondary">
       <svg width="44" height="44" viewBox="0 0 44 44" className="shrink-0">

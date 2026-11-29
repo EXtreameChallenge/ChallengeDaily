@@ -7,7 +7,6 @@ interface DimensionData {
   color: string
   emoji: string
 }
-
 interface LifeProgressData {
   birthday: string
   life_expectancy: number
@@ -20,7 +19,6 @@ interface LifeProgressData {
   total_weeks: number
   year_progress: number
 }
-
 interface GrowthState {
   level: number
   totalExp: number
@@ -34,7 +32,6 @@ interface GrowthState {
   fetchGrowth: () => Promise<void>
   fetchLifeProgress: () => Promise<void>
 }
-
 export const useGrowthStore = create<GrowthState>((set) => ({
   level: 1,
   totalExp: 0,
@@ -75,5 +72,4 @@ export const useGrowthStore = create<GrowthState>((set) => ({
     }
   },
 }))
-
 export type { LifeProgressData, DimensionData }

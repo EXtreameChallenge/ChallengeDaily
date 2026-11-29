@@ -1,16 +1,14 @@
-﻿import { useState, useEffect, useRef } from 'react'
-import Modal from './Modal'
+import { useState, useEffect, useRef } from 'react'
 import { useToast } from './Toast'
 import { createCountdown } from '../api/client'
 
+import Modal from './Modal'
 const COLORS = ['#7B68EE', '#F0C040', '#22c55e', '#3b82f6', '#ec4899', '#f97316']
-
 interface CountdownCreateModalProps {
   open: boolean
   onClose: () => void
   onCreated?: () => void
 }
-
 export default function CountdownCreateModal({ open, onClose, onCreated }: CountdownCreateModalProps) {
   const toast = useToast()
   const [title, setTitle] = useState('')
@@ -18,7 +16,6 @@ export default function CountdownCreateModal({ open, onClose, onCreated }: Count
   const [color, setColor] = useState(COLORS[0])
   const [saving, setSaving] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
-
   useEffect(() => {
     if (open) {
       setTitle('')
@@ -28,7 +25,6 @@ export default function CountdownCreateModal({ open, onClose, onCreated }: Count
       setTimeout(() => titleRef.current?.focus(), 100)
     }
   }, [open])
-
   const handleCreate = async () => {
     if (!title.trim() || !targetDate || saving) return
     setSaving(true)
@@ -44,7 +40,6 @@ export default function CountdownCreateModal({ open, onClose, onCreated }: Count
       setSaving(false)
     }
   }
-
   return (
     <Modal
       open={open}
@@ -80,7 +75,6 @@ export default function CountdownCreateModal({ open, onClose, onCreated }: Count
           className="w-full bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-sm text-cd-text placeholder:text-cd-text-tertiary focus:outline-none focus:border-cd-accent/50"
         />
       </div>
-
       <div className="flex gap-4">
         <div className="flex-1">
           <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">目标日期</label>

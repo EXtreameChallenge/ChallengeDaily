@@ -1,16 +1,11 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Lightbulb, CheckSquare, Flame, Target, Plus, Check, Loader2,
-  Sunrise, BookOpen, Code, Dumbbell, Brain, Moon, Coffee, Droplet,
-  PenLine, Music, Globe, Activity, Utensils, Eye,
-} from 'lucide-react'
+import { Lightbulb, CheckSquare, Flame, Target, Plus, Check, Loader2, Sunrise, BookOpen, Code, Dumbbell, Brain, Moon, Coffee, Droplet, PenLine, Music, Globe, Activity, Utensils, Eye } from 'lucide-react'
 import { createTodo, createHabit, createGoal, getTodayStr, getWeekStart } from '../api/client'
 import { useToast } from '../components/Toast'
 
 // ─── 模板类型 ───
 type TemplateType = 'todo' | 'habit' | 'goal'
-
 interface TodoTemplate {
   type: 'todo'
   icon: typeof Sunrise
@@ -21,7 +16,6 @@ interface TodoTemplate {
   priority: number
   mode: string
 }
-
 interface HabitTemplate {
   type: 'habit'
   icon: typeof Sunrise
@@ -31,7 +25,6 @@ interface HabitTemplate {
   period: string
   color: string
 }
-
 interface GoalTemplate {
   type: 'goal'
   icon: typeof Sunrise
@@ -40,9 +33,7 @@ interface GoalTemplate {
   category: 'personal' | 'work' | 'health' | 'learning' | 'finance'
   timeframe: 'yearly' | 'quarterly' | 'monthly'
 }
-
 type Template = TodoTemplate | HabitTemplate | GoalTemplate
-
 // ─── 模板库 ───
 const TEMPLATES: { group: string; items: Template[] }[] = [
   {
@@ -81,19 +72,16 @@ const TEMPLATES: { group: string; items: Template[] }[] = [
     ],
   },
 ]
-
 const TYPE_CONFIG: Record<TemplateType, { label: string; color: string; icon: typeof Plus; route: string }> = {
   todo: { label: '待办', color: 'text-cd-green', icon: CheckSquare, route: '/todos' },
   habit: { label: '习惯', color: 'text-orange-400', icon: Flame, route: '/habits' },
   goal: { label: '目标', color: 'text-cd-accent', icon: Target, route: '/goals' },
 }
-
 export default function Inspiration() {
   const navigate = useNavigate()
   const toast = useToast()
   const [appliedIds, setAppliedIds] = useState<Set<string>>(new Set())
   const [applying, setApplying] = useState<string | null>(null)
-
   const handleApply = async (tpl: Template, idx: number) => {
     const key = `${tpl.type}-${idx}`
     setApplying(key)
@@ -141,7 +129,6 @@ export default function Inspiration() {
       setApplying(null)
     }
   }
-
   return (
     <div className="max-w-4xl mx-auto">
       {/* 顶部 */}
@@ -154,7 +141,6 @@ export default function Inspiration() {
           <p className="text-xs text-cd-text-tertiary">精选计划、习惯、目标模板，一键添加到你的计划</p>
         </div>
       </div>
-
       {/* 模板组 */}
       <div className="mt-6 space-y-8">
         {TEMPLATES.map(group => (
@@ -169,7 +155,6 @@ export default function Inspiration() {
                 const applied = appliedIds.has(key)
                 const isApplying = applying === key
                 const TypeIcon = TYPE_CONFIG[tpl.type].icon
-
                 return (
                   <div
                     key={key}
@@ -180,7 +165,6 @@ export default function Inspiration() {
                       <div className="w-10 h-10 rounded-2xl bg-cd-bg-input flex items-center justify-center shrink-0">
                         <tpl.icon size={18} className="text-cd-accent" />
                       </div>
-
                       {/* 内容 */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
@@ -190,7 +174,6 @@ export default function Inspiration() {
                           </span>
                         </div>
                         <p className="text-xs text-cd-text-tertiary mb-2">{tpl.desc}</p>
-
                         {/* 属性标签 */}
                         <div className="flex gap-1.5 flex-wrap">
                           {tpl.type === 'todo' && (
@@ -216,7 +199,6 @@ export default function Inspiration() {
                           )}
                         </div>
                       </div>
-
                       {/* 应用按钮 */}
                       <button
                         onClick={() => handleApply(tpl, idx)}
@@ -245,7 +227,6 @@ export default function Inspiration() {
           </div>
         ))}
       </div>
-
       {/* 底部提示 */}
       <div className="mt-8 text-center text-xs text-cd-text-tertiary">
         添加后可前往对应页面查看和调整 ·

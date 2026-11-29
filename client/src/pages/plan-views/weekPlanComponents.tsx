@@ -17,7 +17,6 @@ export function ProgressRing({ pct, size = 14, stroke = 2, color = '#10b981' }: 
     </svg>
   )
 }
-
 // ── 任务卡片（共享组件，含分类色条 + 进度环 + 可展开）──
 interface CardProps {
   todo: TodoV2
@@ -28,7 +27,6 @@ interface CardProps {
   expanded?: boolean
   onToggleExpand?: () => void
 }
-
 export function TaskCard({ todo, compact, onClick, onDragStart, onDragEnd, expanded, onToggleExpand }: CardProps) {
   const isDone = todo.status === 'completed'
   const pc = PRIORITY_COLORS[(todo.priority || 3) - 1]
@@ -99,7 +97,6 @@ export function TaskCard({ todo, compact, onClick, onDragStart, onDragEnd, expan
     </div>
   )
 }
-
 // ── 底部统计块 ──
 export function StatBlock({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
@@ -109,7 +106,6 @@ export function StatBlock({ label, value, color }: { label: string; value: strin
     </div>
   )
 }
-
 // ── 月度进度条（年视图用）──
 export function MonthProgressBar({ month, rate, total, completed }: { month: string; rate: number; total: number; completed: number }) {
   const pct = Math.round(rate)

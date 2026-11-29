@@ -1,20 +1,10 @@
-﻿import { useState, useEffect, useMemo } from 'react'
-import {
-  ResponsiveContainer, Tooltip,
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Legend,
-  BarChart, Bar,
-  PieChart, Pie, Cell,
-} from 'recharts'
-import {
-  getTodos, getTodayTodos, getWeekPlan, getWeekPlanStats, getMonthPlanStats, getActivities,
-  getGoalSummary,
-  CATEGORY_COLORS, formatLocalDate, getWeekStart, getWeekDates, getMonthKey,
-  type TodoV2, type WeekPlanStats, type MonthPlanStats,
-} from '../api/client'
+import { useState, useEffect, useMemo } from 'react'
+import { ResponsiveContainer, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, Legend, BarChart, Bar, PieChart, Pie, Cell } from 'recharts'
+import { getTodos, getTodayTodos, getWeekPlan, getWeekPlanStats, getMonthPlanStats, getActivities, getGoalSummary, CATEGORY_COLORS, formatLocalDate, getWeekStart, getWeekDates, getMonthKey, type TodoV2, type WeekPlanStats, type MonthPlanStats } from '../api/client'
 import { Flame, TrendingUp, Calendar, CalendarDays, CalendarRange, Clock, Loader2, LayoutDashboard, Target } from 'lucide-react'
+
 import SankeyChart from '../components/SankeyChart'
 import InfoTooltip, { METRIC_EXPLANATIONS } from '../components/InfoTooltip'
-
 /** 简单进度条 */
 function ProgressBar({ value, color = 'var(--cd-green)' }: { value: number; color?: string }) {
   const pct = Math.min(100, Math.max(0, value))
@@ -27,7 +17,6 @@ function ProgressBar({ value, color = 'var(--cd-green)' }: { value: number; colo
     </div>
   )
 }
-
 /** 圆形进度环 */
 function ProgressCircle({ value, size = 64, color = 'var(--cd-green)' }: { value: number; size?: number; color?: string }) {
   const radius = (size - 8) / 2
@@ -52,7 +41,6 @@ function ProgressCircle({ value, size = 64, color = 'var(--cd-green)' }: { value
     </svg>
   )
 }
-
 /** 顶部进度卡片 */
 function ProgressCard({
   icon: Icon, label, completed, total, color, variant = 'bar',
@@ -94,19 +82,16 @@ function ProgressCard({
     </div>
   )
 }
-
 interface BurndownPoint {
   day: string
   理想: number
   实际: number | null
 }
-
 interface CategorySlice {
   name: string
   value: number
   color: string
 }
-
 interface GoalSummaryItem {
   id: number
   title: string
@@ -117,7 +102,6 @@ interface GoalSummaryItem {
   color: string
   status: string
 }
-
 export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -129,14 +113,12 @@ export default function Dashboard() {
   const [categoryData, setCategoryData] = useState<CategorySlice[]>([])
   const [deepFocusTrend, setDeepFocusTrend] = useState<Array<{ date: string; min: number }>>([])
   const [goals, setGoals] = useState<GoalSummaryItem[]>([])
-
   const now = useMemo(() => new Date(), [])
   const weekStart = useMemo(() => getWeekStart(now), [now])
   const weekDates = useMemo(() => getWeekDates(weekStart), [weekStart])
   const monthKey = useMemo(() => getMonthKey(now), [now])
   const yearStr = useMemo(() => String(now.getFullYear()), [now])
   const todayStr = useMemo(() => formatLocalDate(now), [now])
-
   useEffect(() => {
     const load = async () => {
       setLoading(true)
@@ -152,7 +134,6 @@ export default function Dashboard() {
           getGoalSummary().catch(() => ({ goals: [] })),
         ])
         setGoals(goalSum.goals || [])
-
         // 年度统计：按 assigned_date 或 created_at 过滤本年
         const yearTodos = (todosRes.todos as TodoV2[]).filter(t => {
           const d = t.assigned_date || (t.created_at || '').slice(0, 10)
@@ -162,16 +143,13 @@ export default function Dashboard() {
           total: yearTodos.length,
           completed: yearTodos.filter(t => t.status === 'completed').length,
         })
-
         // 今日统计
         setTodayStats({
           total: todayTodosRes.todos.length,
           completed: todayTodosRes.todos.filter(t => t.status === 'completed').length,
         })
-
         setWeekStats(wkStats)
         setMonthStats(moStats)
-
         // 燃尽图：基于本周任务的 completed_at 计算每日剩余
         const weekTasks = weekPlan?.week_tasks || []
         const totalTasks = weekTasks.length
@@ -193,12 +171,10 @@ export default function Dashboard() {
           }
         })
         setBurndown(burndownData)
-
         // 深度工作趋势：来自 weekStats.daily_focus
         if (wkStats?.daily_focus) {
           setDeepFocusTrend(wkStats.daily_focus.map(d => ({ date: d.date, min: d.focus_min })))
         }
-
         // 分类时间分布：拉取本周 7 天活动，按分类聚合 duration_min
         const actsPerDay = await Promise.all(
           weekDates.map(d => getActivities(d, 1, 300).then(r => r.activities).catch(() => []))
@@ -227,7 +203,6 @@ export default function Dashboard() {
     }
     load()
   }, [weekStart, weekDates, monthKey, yearStr, todayStr])
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -235,7 +210,6 @@ export default function Dashboard() {
       </div>
     )
   }
-
   if (error) {
     return (
       <div className="text-center py-20 text-cd-red">
@@ -246,9 +220,7 @@ export default function Dashboard() {
       </div>
     )
   }
-
   const streak = weekStats?.streak_days || 0
-
   return (
     <div className="min-h-screen max-w-6xl mx-auto space-y-6">
       {/* 页头 */}
@@ -263,7 +235,6 @@ export default function Dashboard() {
           <LayoutDashboard className="w-4 h-4" /> 返回今日主页
         </a>
       </div>
-
       {/* 顶部：四级进度穿透卡片 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <ProgressCard
@@ -299,7 +270,6 @@ export default function Dashboard() {
           variant="bar"
         />
       </div>
-
       {/* 中部：燃尽图 + Streak/深度工作 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* 燃尽图 */}
@@ -334,7 +304,6 @@ export default function Dashboard() {
             </LineChart>
           </ResponsiveContainer>
         </div>
-
         {/* Streak + 深度工作趋势 */}
         <div className="bg-cd-card rounded-2xl border border-white/5 p-4 flex flex-col">
           <div className="flex items-center justify-between mb-3">
@@ -350,7 +319,6 @@ export default function Dashboard() {
             <span className="text-sm text-cd-text-tertiary">天连续</span>
           </div>
           <p className="text-[11px] text-cd-text-tertiary mb-3">保持每日专注，持续燃烧 🔥</p>
-
           {/* 7 日深度工作柱状图 */}
           <div className="text-xs text-cd-text-secondary mb-2 flex items-center gap-1">
             <TrendingUp size={12} /> 本周深度工作时长（分钟）
@@ -374,7 +342,6 @@ export default function Dashboard() {
           </ResponsiveContainer>
         </div>
       </div>
-
       {/* 底部：分类时间分布饼图 */}
       <div className="bg-cd-card rounded-2xl border border-white/5 p-4">
         <div className="flex items-center justify-between mb-3">
@@ -440,10 +407,8 @@ export default function Dashboard() {
           </div>
         )}
       </div>
-
       {/* P14-3：今日时间流动桑基图（时段 → 分类，组件自带卡片样式） */}
       <SankeyChart date={todayStr} />
-
       {/* P5-5：长期目标进度穿透卡片 */}
       <div className="bg-cd-card rounded-2xl border border-white/5 p-4">
         <div className="flex items-center justify-between mb-3">

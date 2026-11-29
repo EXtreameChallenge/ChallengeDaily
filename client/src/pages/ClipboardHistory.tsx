@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ClipboardList, Search, Trash2, Copy, Check, FileText, Link2, Image } from 'lucide-react'
 import { request } from '../api/core'
 import { useToast } from '../components/Toast'
@@ -9,11 +9,9 @@ interface ClipboardItem {
   content: string
   timestamp: string
 }
-
 interface ClipboardResponse {
   items: ClipboardItem[]
 }
-
 function KindIcon({ kind }: { kind: string }) {
   switch (kind) {
     case 'url':
@@ -24,7 +22,6 @@ function KindIcon({ kind }: { kind: string }) {
       return <FileText size={16} className="text-cd-accent shrink-0" />
   }
 }
-
 function formatTime(ts: string): string {
   const d = new Date(ts)
   const now = new Date()
@@ -38,7 +35,6 @@ function formatTime(ts: string): string {
   if (diffDay < 7) return `${diffDay}天前`
   return d.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
-
 export default function ClipboardHistory() {
   const [items, setItems] = useState<ClipboardItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -46,7 +42,6 @@ export default function ClipboardHistory() {
   const [copiedId, setCopiedId] = useState<number | null>(null)
   const toast = useToast()
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
   const load = useCallback(async () => {
     try {
       const data = await request('/api/platform/clipboard') as ClipboardResponse
@@ -57,7 +52,6 @@ export default function ClipboardHistory() {
       setLoading(false)
     }
   }, [toast])
-
   useEffect(() => {
     load()
     timerRef.current = setInterval(() => {
@@ -72,7 +66,6 @@ export default function ClipboardHistory() {
       document.removeEventListener('visibilitychange', onVis)
     }
   }, [load])
-
   const handleCopy = async (item: ClipboardItem) => {
     try {
       await navigator.clipboard.writeText(item.content)
@@ -83,7 +76,6 @@ export default function ClipboardHistory() {
       toast.error('复制失败')
     }
   }
-
   const handleClear = async () => {
     if (!window.confirm('确定清空所有剪贴板历史？此操作不可撤销。')) return
     try {
@@ -94,11 +86,9 @@ export default function ClipboardHistory() {
       toast.error('清空失败，请重试')
     }
   }
-
   const filtered = search
     ? items.filter(i => i.content.toLowerCase().includes(search.toLowerCase()))
     : items
-
   return (
     <div className="min-h-screen p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
@@ -114,7 +104,6 @@ export default function ClipboardHistory() {
           </button>
         )}
       </div>
-
       {items.length > 0 && (
         <div className="relative mb-4">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-cd-text-secondary" />
@@ -127,7 +116,6 @@ export default function ClipboardHistory() {
           />
         </div>
       )}
-
       {loading ? (
         <div className="text-center py-12 text-cd-text-secondary">加载中...</div>
       ) : filtered.length === 0 ? (
@@ -167,7 +155,6 @@ export default function ClipboardHistory() {
           ))}
         </div>
       )}
-
       {filtered.length > 0 && (
         <p className="text-center text-xs text-cd-text-secondary mt-4 opacity-50">
           共 {filtered.length} 条记录{search && items.length !== filtered.length ? `（筛选自 ${items.length} 条）` : ''}

@@ -1,23 +1,12 @@
-﻿import { useState } from 'react'
-import dayjs from 'dayjs'
-import {
-  getActivities,
-  getHealthCoverage,
-  getHealthSystemEvents,
-  getSamplingDeviation,
-  type Activity,
-  type HealthCoverage,
-  type HealthSystemEvents,
-  type SamplingDeviation,
-  type SystemSession,
-} from '../api/client'
+import { useState } from 'react'
+import { getActivities, getHealthCoverage, getHealthSystemEvents, getSamplingDeviation, type Activity, type HealthCoverage, type HealthSystemEvents, type SamplingDeviation, type SystemSession } from '../api/client'
 import { useAsyncData, ApiErrorDisplay, formatDuration } from '../components/shared'
 
+import dayjs from 'dayjs'
 export default function Health() {
   const [selectedDate, setSelectedDate] = useState(dayjs().format('YYYY-MM-DD'))
   // 引导卡片可见性：首次进入显示，用户点击"知道了"后 localStorage 标记不再提示
   const [guided, setGuided] = useState<boolean>(() => !localStorage.getItem('cd_calibration_guided'))
-
   const { data, loading, error, refresh } = useAsyncData<{
     coverage: HealthCoverage
     events: HealthSystemEvents
@@ -36,12 +25,10 @@ export default function Health() {
     [selectedDate],
     30 * 60 * 1000,  // 30 分钟自动刷新校准数据
   )
-
   const coverage = data?.coverage
   const events = data?.events
   const sampling = data?.sampling
   const activities = data?.activities ?? []
-
   return (
     <div className="animate-fade-in space-y-5">
       {/* ─── 标题 + 日期选择（Health 数据校准） ──────────────────── */}
@@ -60,7 +47,6 @@ export default function Health() {
           className="bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl px-3 py-1.5 text-sm focus:outline-none focus:border-cd-green transition-colors"
         />
       </div>
-
       {/* ─── 首次进入引导卡片 ──────────────────── */}
       {guided && (
         <div className="p-4 bg-cd-blue-light/10 border border-cd-blue/30 rounded-2xl">
@@ -77,9 +63,7 @@ export default function Health() {
           </button>
         </div>
       )}
-
       {error && <ApiErrorDisplay error={error} onRetry={refresh} />}
-
       {loading ? (
         <div className="text-cd-text-tertiary animate-pulse py-12 text-center">正在读取 Windows 系统事件日志...</div>
       ) : !coverage ? null : (
@@ -90,19 +74,14 @@ export default function Health() {
             <CollectedCard coverage={coverage} />
             <CoverageCard coverage={coverage} />
           </div>
-
           {/* ─── B32：分类“其他”占比（诚实标注，不用平滑掩盖） ─── */}
           <OtherCategoryCard activities={activities} />
-
           {/* ─── 会话时间条 ──────────────────── */}
           <SessionTimeline coverage={coverage} />
-
           {/* ─── 漏采时段列表 ──────────────────── */}
           <MissingPeriodsCard coverage={coverage} />
-
           {/* ─── 采样间隔分布 ──────────────────── */}
           {sampling && <SamplingDeviationCard sampling={sampling} />}
-
           {/* ─── 系统事件原始列表 ──────────────────── */}
           {events && <SystemEventsCard events={events} />}
         </>
@@ -110,7 +89,6 @@ export default function Health() {
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：系统运行时长卡片
 // ═══════════════════════════════════════════════════════════════════
@@ -119,7 +97,6 @@ function SystemUptimeCard({ coverage }: { coverage: HealthCoverage }) {
   const uptimeMin = sys.awake_min ?? sys.total_uptime_min
   const currentUptimeH = Math.floor(sys.current_uptime_sec / 3600)
   const currentUptimeM = Math.floor((sys.current_uptime_sec % 3600) / 60)
-
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
@@ -168,7 +145,6 @@ function SystemUptimeCard({ coverage }: { coverage: HealthCoverage }) {
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：采集时长卡片
 // ═══════════════════════════════════════════════════════════════════
@@ -220,7 +196,6 @@ function CollectedCard({ coverage }: { coverage: HealthCoverage }) {
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：覆盖率卡片（核心校准指标）
 // ═══════════════════════════════════════════════════════════════════
@@ -230,12 +205,10 @@ function CoverageCard({ coverage }: { coverage: HealthCoverage }) {
   // 颜色：>=80 绿，50-80 黄，<50 红
   const color = pct >= 80 ? 'text-cd-green' : pct >= 50 ? 'text-cd-gold' : 'text-cd-red'
   const ringColor = pct >= 80 ? 'var(--cd-green)' : pct >= 50 ? 'var(--cd-gold)' : 'var(--cd-red)'
-
   // 圆环参数
   const radius = 32
   const circ = 2 * Math.PI * radius
   const offset = circ - (pct / 100) * circ
-
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
@@ -292,7 +265,6 @@ function CoverageCard({ coverage }: { coverage: HealthCoverage }) {
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：分类健康度（B32 平滑裁决的配套指标）
 // ═══════════════════════════════════════════════════════════════════
@@ -303,7 +275,6 @@ function OtherCategoryCard({ activities }: { activities: Activity[] }) {
     .reduce((sum, a) => sum + (a.duration_min || 0), 0)
   const pct = totalMin > 0 ? (otherMin / totalMin) * 100 : 0
   const color = pct <= 10 ? 'text-cd-green' : pct <= 25 ? 'text-cd-gold' : 'text-cd-red'
-
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-4">
       <div className="flex items-start justify-between gap-4">
@@ -333,7 +304,6 @@ function OtherCategoryCard({ activities }: { activities: Activity[] }) {
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：会话时间条
 // ═══════════════════════════════════════════════════════════════════
@@ -347,12 +317,9 @@ function SessionTimeline({ coverage }: { coverage: HealthCoverage }) {
       </div>
     )
   }
-
   // 计算当天的时间范围（00:00 - 24:00）
   const dayStart = dayjs(coverage.date + ' 00:00:00')
-  const dayEnd = dayjs(coverage.date + ' 23:59:59')
   const dayRangeSec = 24 * 3600
-
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
@@ -361,7 +328,6 @@ function SessionTimeline({ coverage }: { coverage: HealthCoverage }) {
           共 {sessions.length} 段 · 总时长 {formatDuration(coverage.system.total_uptime_min)}
         </span>
       </div>
-
       {/* 时间条容器 */}
       <div className="relative h-10 bg-cd-bg rounded-2xl overflow-hidden border border-cd-border">
         {sessions.map((s, i) => {
@@ -388,7 +354,6 @@ function SessionTimeline({ coverage }: { coverage: HealthCoverage }) {
           )
         })}
       </div>
-
       {/* 时间轴刻度 */}
       <div className="flex justify-between mt-1 text-[9px] text-cd-text-tertiary font-brand">
         <span>00:00</span>
@@ -397,7 +362,6 @@ function SessionTimeline({ coverage }: { coverage: HealthCoverage }) {
         <span>18:00</span>
         <span>24:00</span>
       </div>
-
       {/* 会话列表 */}
       <div className="mt-3 space-y-1.5">
         {sessions.map((s, i) => (
@@ -407,14 +371,12 @@ function SessionTimeline({ coverage }: { coverage: HealthCoverage }) {
     </div>
   )
 }
-
 function SessionRow({ session, index }: { session: SystemSession; index: number }) {
   const start = dayjs(session.start)
   const end = dayjs(session.end)
   const durMin = session.duration_sec / 60
   const truncatedStart = session.truncated_start ? '← 截断到 00:00' : ''
   const truncatedEnd = session.truncated_end ? '→ 截断到 24:00' : ''
-
   return (
     <div className="flex items-center gap-3 text-[11px] py-1.5 px-2 rounded-lg hover:bg-cd-hover transition-colors">
       <span className="text-cd-text-tertiary font-brand w-6">#{index + 1}</span>
@@ -433,7 +395,6 @@ function SessionRow({ session, index }: { session: SystemSession; index: number 
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：漏采时段列表
 // ═══════════════════════════════════════════════════════════════════
@@ -443,17 +404,14 @@ const REASON_LABEL: Record<string, string> = {
   after_last_activity: '末次采集后',
   sampling_gap: '采样间隔过大',
 }
-
 const REASON_COLOR: Record<string, string> = {
   no_activities: 'text-cd-red',
   before_first_activity: 'text-cd-gold',
   after_last_activity: 'text-cd-gold',
   sampling_gap: 'text-cd-red',
 }
-
 function MissingPeriodsCard({ coverage }: { coverage: HealthCoverage }) {
   const periods = coverage.gap.missing_periods
-
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
@@ -462,7 +420,6 @@ function MissingPeriodsCard({ coverage }: { coverage: HealthCoverage }) {
           共 {periods.length} 段 · 总时长 {formatDuration(coverage.gap.missing_min)}
         </span>
       </div>
-
       {periods.length === 0 ? (
         <div className="text-[11px] text-cd-green py-3 text-center">
           ✓ 无漏采时段，数据完整
@@ -498,7 +455,6 @@ function MissingPeriodsCard({ coverage }: { coverage: HealthCoverage }) {
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：采样偏差卡片
 // ═══════════════════════════════════════════════════════════════════
@@ -507,7 +463,6 @@ function SamplingDeviationCard({ sampling }: { sampling: SamplingDeviation }) {
   const expected = sampling.expected_interval_sec
   const dev = sampling.deviation
   const intervals = sampling.intervals || []
-
   // 间隔分布直方图：分桶 0-60 / 60-120 / 120-300 / 300-600 / 600+
   const buckets = [
     { label: '0-60s', min: 0, max: 60, count: 0, color: 'bg-cd-green' },
@@ -525,7 +480,6 @@ function SamplingDeviationCard({ sampling }: { sampling: SamplingDeviation }) {
     }
   }
   const maxBucket = Math.max(1, ...buckets.map((b) => b.count))
-
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
@@ -534,7 +488,6 @@ function SamplingDeviationCard({ sampling }: { sampling: SamplingDeviation }) {
           期望间隔 {expected}s · 共 {sampling.interval_count} 个间隔
         </span>
       </div>
-
       {/* 统计指标 */}
       <div className="grid grid-cols-5 gap-2 mb-4">
         <StatBox label="最小" value={`${s.min_sec}s`} />
@@ -543,7 +496,6 @@ function SamplingDeviationCard({ sampling }: { sampling: SamplingDeviation }) {
         <StatBox label="平均" value={`${s.avg_sec}s`} highlight={s.avg_sec <= expected} />
         <StatBox label="最大" value={`${s.max_sec}s`} highlight={s.max_sec <= expected * 2} />
       </div>
-
       {/* 直方图 */}
       <div className="mb-4">
         <div className="text-[10px] text-cd-text-tertiary mb-2">间隔分布直方图</div>
@@ -560,7 +512,6 @@ function SamplingDeviationCard({ sampling }: { sampling: SamplingDeviation }) {
           ))}
         </div>
       </div>
-
       {/* 偏差汇总 */}
       <div className="grid grid-cols-3 gap-2 pt-3 border-t border-cd-border">
         <div className="text-center">
@@ -576,7 +527,6 @@ function SamplingDeviationCard({ sampling }: { sampling: SamplingDeviation }) {
           <div className="text-[10px] text-cd-text-tertiary">漏采估算次数</div>
         </div>
       </div>
-
       <div className="mt-3 text-[10px] text-cd-text-tertiary leading-relaxed">
         说明：采样间隔应接近 {expected}s（约 {Math.round(expected / 60)}min 一次）。
         P50 ≤ {expected}s 表示多数采样正常；P95 偏大说明存在偶发漏采；
@@ -585,7 +535,6 @@ function SamplingDeviationCard({ sampling }: { sampling: SamplingDeviation }) {
     </div>
   )
 }
-
 function StatBox({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
     <div className="bg-cd-bg rounded-2xl p-2 text-center">
@@ -596,7 +545,6 @@ function StatBox({ label, value, highlight }: { label: string; value: string; hi
     </div>
   )
 }
-
 // ═══════════════════════════════════════════════════════════════════
 // 子组件：系统事件列表
 // ═══════════════════════════════════════════════════════════════════
@@ -607,7 +555,6 @@ const EVENT_TYPE_LABEL: Record<string, { label: string; color: string }> = {
   login: { label: '登录', color: 'text-cd-text-secondary' },
   logout: { label: '注销', color: 'text-cd-text-tertiary' },
 }
-
 function SystemEventsCard({ events }: { events: HealthSystemEvents }) {
   // 合并 boot_events 和 login_events 按时间排序
   type Ev = { timestamp: string; type: string; source: string; username?: string }
@@ -615,10 +562,8 @@ function SystemEventsCard({ events }: { events: HealthSystemEvents }) {
     ...events.boot_events.map((e) => ({ timestamp: e.timestamp, type: e.event_type, source: e.source || '' })),
     ...events.login_events.map((e) => ({ timestamp: e.timestamp, type: e.event_type, source: 'login', username: e.username })),
   ].sort((a, b) => a.timestamp.localeCompare(b.timestamp))
-
   const uptimeH = Math.floor(events.uptime_sec / 3600)
   const uptimeM = Math.floor((events.uptime_sec % 3600) / 60)
-
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
@@ -627,7 +572,6 @@ function SystemEventsCard({ events }: { events: HealthSystemEvents }) {
           来自 Windows Event Log
         </span>
       </div>
-
       {/* 当前开机信息 */}
       <div className="mb-3 px-3 py-2 bg-cd-bg rounded-2xl text-[11px] flex items-center gap-4">
         <span className="text-cd-text-tertiary">当前开机时间</span>
@@ -637,7 +581,6 @@ function SystemEventsCard({ events }: { events: HealthSystemEvents }) {
         <span className="text-cd-text-tertiary">已运行</span>
         <span className="text-cd-text font-brand">{uptimeH}h {uptimeM}m</span>
       </div>
-
       {all.length === 0 ? (
         <div className="text-[11px] text-cd-text-tertiary py-3 text-center">
           当天无系统事件记录

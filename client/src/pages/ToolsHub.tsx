@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- 工具接口返回体为动态 JSON，局部断言即可 */
 import { useState, useEffect, useCallback } from 'react'
 import { get, post } from '../api/client'
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- 工具接口返回体为动态 JSON，局部断言即可 */
 interface Notification {
   id: string
   title: string
@@ -10,17 +10,6 @@ interface Notification {
   read: boolean
   timeStr: string
 }
-
-interface ApiResult {
-  ok?: boolean
-  error?: string
-  content?: string
-  path?: string
-  filepath?: string
-  pages?: number
-  outputPath?: string
-}
-
 export default function ToolsHub() {
   const [activeTab, setActiveTab] = useState<'notifications' | 'recorder' | 'markdown' | 'pdf'>('notifications')
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -48,33 +37,28 @@ export default function ToolsHub() {
     input_bytes: number; output_bytes: number; saved_pct: number; output: string; engine?: string
   } | null>(null)
   const [compressNote, setCompressNote] = useState('')
-
   const formatBytes = (n: number): string => {
     if (!Number.isFinite(n)) return '-'
     if (n < 1024) return `${n} B`
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
     return `${(n / 1024 / 1024).toFixed(2)} MB`
   }
-
   const fetchNotifications = useCallback(async () => {
     try {
       const list = await get('/api/tools/notifications/list')
-      setNotifications(list || [])
-      const unread = await get('/api/tools/notifications/unread-count')
+      setNotifications((list as Notification[]) || [])
+      const unread = (await get('/api/tools/notifications/unread-count')) as { count?: number }
       setUnreadCount(unread.count || 0)
     } catch { /* ignore */ }
   }, [])
-
   useEffect(() => {
     if (activeTab === 'notifications') fetchNotifications()
   }, [activeTab, fetchNotifications])
-
   useEffect(() => {
     if (!recording) return
     const timer = setInterval(() => setRecordDuration(d => d + 1), 1000)
     return () => clearInterval(timer)
   }, [recording])
-
   const startRecording = async () => {
     try {
       const res: any = await post('/api/tools/recorder/start')
@@ -96,7 +80,6 @@ export default function ToolsHub() {
       }
     } catch (e: any) { setRecording(false); setRecMsg('录音保存失败') }
   }
-
   // 调用后端已注册的 /api/tools/recorder/transcribe 将最近录音转写为文本
   const transcribeLast = async () => {
     if (!lastRecordPath) { setTranscribeMsg('请先录音并停止，生成音频文件后再转写'); return }
@@ -117,7 +100,6 @@ export default function ToolsHub() {
       setTranscribing(false)
     }
   }
-
   const saveMarkdown = async () => {
     if (!mdPath) { setMdMsg('请先填写文件路径（仅允许应用数据目录）'); return }
     try {
@@ -125,7 +107,6 @@ export default function ToolsHub() {
       setMdMsg(res?.ok ? `已保存：${res.path}` : (res?.error || '保存失败'))
     } catch (e: any) { setMdMsg(e?.message || '保存失败（路径需位于应用数据目录）') }
   }
-
   const mergePdf = async () => {
     const paths = mergePaths.split('\n').map(s => s.trim()).filter(Boolean)
     if (paths.length < 2) { setPdfMsg('至少填写 2 个 PDF 路径，每行一个'); return }
@@ -134,7 +115,6 @@ export default function ToolsHub() {
       setPdfMsg(res?.ok ? `已合并 ${res.pages} 页：${res.outputPath}` : (res?.error || '合并失败'))
     } catch (e: any) { setPdfMsg(e?.message || '合并失败') }
   }
-
   const splitPdf = async () => {
     if (!splitInput) { setPdfMsg('请填写要拆分的 PDF 路径'); return }
     try {
@@ -142,7 +122,6 @@ export default function ToolsHub() {
       setPdfMsg(res?.ok ? `已拆出 ${res.pages} 页：${res.outputPath}` : (res?.error || '拆分失败'))
     } catch (e: any) { setPdfMsg(e?.message || '拆分失败') }
   }
-
   const compressPdf = async () => {
     if (!compressInput.trim()) { setCompressNote('请填写要压缩的 PDF 绝对路径'); return }
     setCompressing(true)
@@ -176,28 +155,23 @@ export default function ToolsHub() {
       setCompressing(false)
     }
   }
-
   const copyCompressOutput = async () => {
     if (!compressResult?.output) return
     try { await navigator.clipboard.writeText(compressResult.output) } catch { /* 剪贴板不可用时忽略 */ }
   }
-
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
-
   const tabs = [
     { id: 'notifications' as const, label: `🔔 通知${unreadCount > 0 ? ` (${unreadCount})` : ''}` },
     { id: 'recorder' as const, label: '🎙️ 录音器' },
     { id: 'markdown' as const, label: '📝 Markdown' },
     { id: 'pdf' as const, label: '📄 PDF工具' },
   ]
-
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-xl font-bold">🧰 工具中心</h1>
         <p className="text-sm text-gray-500 mt-1">通知、录音、文档、PDF 一站式工具集合</p>
       </div>
-
       {/* Tab切换 - glass风格 */}
       <div className="glass rounded-2xl p-1 mb-6 flex gap-1">
         {tabs.map(tab => (
@@ -209,7 +183,6 @@ export default function ToolsHub() {
           </button>
         ))}
       </div>
-
       {/* 通知中心 */}
       {activeTab === 'notifications' && (
         <div className="glass rounded-2xl p-6">
@@ -236,7 +209,6 @@ export default function ToolsHub() {
           )}
         </div>
       )}
-
       {/* 录音器 */}
       {activeTab === 'recorder' && (
         <div className="glass rounded-2xl p-8 text-center">
@@ -264,7 +236,6 @@ export default function ToolsHub() {
           )}
         </div>
       )}
-
       {/* Markdown阅读器 */}
       {activeTab === 'markdown' && (
         <div className="glass rounded-2xl p-6">
@@ -286,12 +257,10 @@ export default function ToolsHub() {
             value={mdContent} onChange={e => setMdContent(e.target.value)} placeholder="Markdown内容..." />
         </div>
       )}
-
       {/* PDF工具 */}
       {activeTab === 'pdf' && (
         <div className="glass rounded-2xl p-6 space-y-6">
           {pdfMsg && <p className="text-xs text-amber-600 break-all">{pdfMsg}</p>}
-
           <div>
             <h2 className="text-base font-semibold mb-2">合并 PDF</h2>
             <p className="text-xs text-gray-500 mb-2">每行填写一个 PDF 绝对路径（至少 2 个）</p>
@@ -301,7 +270,6 @@ export default function ToolsHub() {
             <button onClick={mergePdf}
               className="mt-2 px-5 py-2 bg-cd-accent text-white rounded-xl text-sm">合并</button>
           </div>
-
           <div>
             <h2 className="text-base font-semibold mb-2">拆分 PDF</h2>
             <div className="flex gap-2 flex-wrap">
@@ -313,7 +281,6 @@ export default function ToolsHub() {
                 className="px-5 py-2 bg-cd-accent text-white rounded-xl text-sm">拆分</button>
             </div>
           </div>
-
           <div className="border-t pt-4">
             <h2 className="text-base font-semibold mb-2">压缩 PDF</h2>
             <div className="flex gap-2 flex-wrap">
@@ -332,7 +299,6 @@ export default function ToolsHub() {
                 {compressing ? '压缩中…' : '压缩'}
               </button>
             </div>
-
             {compressResult && (
               <div className="mt-3 p-3 rounded-xl border border-green-200 bg-green-50/50 text-sm space-y-1">
                 <div className="flex gap-4 text-xs text-gray-600">

@@ -1,16 +1,15 @@
 import { useState, useEffect, memo, useMemo, useRef } from 'react'
-import { getActivities, searchActivities, deleteActivity, undoDeleteActivity, getAppIconUrl, CATEGORY_COLORS, CATEGORIES, type Activity, type VisibleWindow } from '../api/client'
+import { getActivities, searchActivities, deleteActivity, undoDeleteActivity, getAppIconUrl, CATEGORY_COLORS, type Activity, type VisibleWindow } from '../api/client'
 import { CategoryFilter, useAsyncData, ApiErrorDisplay, useNewIds, RefreshIndicator } from '../components/shared'
 import { useToast } from '../components/Toast'
 import { useEventStream } from '../hooks/useEventStream'
+import { Search, Pencil, X, Plus, Trash2, Loader2 } from 'lucide-react'
+
 import ActivityCreateModal from '../components/ActivityCreateModal'
 import ActivityEditModal from '../components/ActivityEditModal'
-import { Search, Pencil, X, Plus, Trash2, Loader2 } from 'lucide-react'
 import dayjs from 'dayjs'
-
 // 图标缓存 TTL（7 天）
 const ICON_CACHE_TTL = 7 * 24 * 60 * 60 * 1000
-
 export default function Timeline() {
   const toast = useToast()
   const [selectedDate, setSelectedDate] = useState(dayjs().format('YYYY-MM-DD'))
@@ -22,7 +21,6 @@ export default function Timeline() {
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null)
   // 手动补录
   const [showAdd, setShowAdd] = useState(false)
-
   const { data: activitiesData, loading, error, refresh: refreshList, refreshing } = useAsyncData(
     () => getActivities(selectedDate),
     [selectedDate],
@@ -30,13 +28,11 @@ export default function Timeline() {
   )
   const activities = activitiesData?.activities ?? []
   const newIds = useNewIds(activities, (a) => a.id)
-
   const [searchResults, setSearchResults] = useState<Activity[] | null>(null)
   // 应用图标缓存：app_name -> iconUrl
   const [iconUrls, setIconUrls] = useState<Record<string, string>>({})
   // T6: 图标内存缓存（TTL 7 天），避免重复请求
   const iconCache = useRef(new Map<string, { icon: string; expire: number }>())
-
   // T6: SSE 事件流 — 增量更新（新活动到达时立即刷新，替代高频轮询）
   const { event: sseEvent } = useEventStream()
   const lastRefreshRef = useRef(0)
@@ -52,12 +48,10 @@ export default function Timeline() {
       }
     }
   }, [sseEvent, refreshList])
-
   const timelineAppsKey = useMemo(
     () => (searchResults ?? activities).map((a) => [a.app_name, ...(a.windows || []).map((w) => w.app_name)].join('|')).join(';'),
     [searchResults, activities],
   )
-
   // T6: 批量加载应用图标（前台应用 + 多窗口中每个应用），优先读缓存
   useEffect(() => {
     const baseList = searchResults ?? activities
@@ -104,7 +98,6 @@ export default function Timeline() {
     })()
     return () => { cancelled = true }
   }, [timelineAppsKey])
-
   const handleSearch = async () => {
     if (!searchQuery.trim()) {
       setSearchResults(null)
@@ -120,12 +113,10 @@ export default function Timeline() {
       setIsSearching(false)
     }
   }
-
   const handleClearSearch = () => {
     setSearchQuery('')
     setSearchResults(null)
   }
-
   const handleDelete = async (act: Activity) => {
     if (!window.confirm('确定删除该活动记录？')) return
     try {
@@ -150,12 +141,10 @@ export default function Timeline() {
       toast.error('删除失败，请重试')
     }
   }
-
   const baseList = searchResults ?? activities
   const filtered = filterCategory === '全部'
     ? baseList
     : baseList.filter((a) => a.category === filterCategory)
-
   // 按时间轴分组：按小时聚合，每条记录显示具体几点几分
   const grouped: Record<string, Activity[]> = {}
   filtered.forEach((act) => {
@@ -163,22 +152,17 @@ export default function Timeline() {
     if (!grouped[hour]) grouped[hour] = []
     grouped[hour].push(act)
   })
-  // 按时间正序排列（早 → 晚）
-  const sortedHours = Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b))
-
   // 时间线主轴：以时间为第一维度，每条记录以时间开头
   const timelineItems = filtered.map((act) => ({
     act,
     time: dayjs(act.timestamp).format('HH:mm'),
   }))
-
   // 切换日期时重置搜索
   const handleDateChange = (date: string) => {
     setSelectedDate(date)
     setSearchResults(null)
     setSearchQuery('')
   }
-
   return (
     <div className="space-y-5 content-stable">
       {/* ─── 头部 ─────────────────────────── */}
@@ -203,7 +187,6 @@ export default function Timeline() {
           />
         </div>
       </div>
-
       {/* ─── 手动补录 / 编辑弹窗 ─────────────────── */}
       <ActivityCreateModal open={showAdd} onClose={() => setShowAdd(false)} onCreated={refreshList} />
       <ActivityEditModal
@@ -212,7 +195,6 @@ export default function Timeline() {
         activity={editingActivity}
         onSaved={refreshList}
       />
-
       {/* ─── 搜索栏 ─────────────────────── */}
       <div className="flex items-center gap-2">
         <div className="flex-1 relative">
@@ -242,10 +224,8 @@ export default function Timeline() {
           {isSearching ? <Loader2 size={12} className="animate-spin" /> : '搜索'}
         </button>
       </div>
-
       {/* ─── 分类筛选 ──────────────────────── */}
       <CategoryFilter selected={filterCategory} onChange={setFilterCategory} />
-
       {/* ─── 时间线内容（时间为主轴）────────── */}
       {error ? (
         <ApiErrorDisplay error={error} onRetry={refreshList} />
@@ -277,7 +257,6 @@ export default function Timeline() {
     </div>
   )
 }
-
 function getDisplayAppName(appName: string): string {
   const lower = appName.toLowerCase()
   const map: Record<string, string> = {
@@ -288,7 +267,6 @@ function getDisplayAppName(appName: string): string {
   if (map[lower]) return map[lower]
   return appName.replace(/\.exe$/i, '')
 }
-
 function AppIcon({ name, iconUrl, size = 24 }: { name: string; iconUrl: string; size?: number }) {
   const defaultIcon = import.meta.env.DEV ? '/icon.png' : './icon.png'
   const displayIcon = iconUrl || defaultIcon
@@ -308,7 +286,6 @@ function AppIcon({ name, iconUrl, size = 24 }: { name: string; iconUrl: string; 
     </div>
   )
 }
-
 const TimelineEntry = memo(function TimelineEntry({
   activity,
   displayTime,
@@ -332,12 +309,10 @@ const TimelineEntry = memo(function TimelineEntry({
     activity.duration_min >= 60
       ? `${(activity.duration_min / 60).toFixed(1)}h`
       : `${Math.round(activity.duration_min)}min`
-
   // 显示该时间点所有被记录的并行窗口（面积较大的可见窗口），前台排在最前
   const windows = (activity.windows || []).filter((w) => w.app_name).slice(0, 4)
   // 主标题栏显示所有并行应用，没有时回退到主导应用
   const foregroundApps = windows.length > 0 ? windows : [{ app_name: activity.app_name } as VisibleWindow]
-
   return (
     <div
       className={`timeline-entry group ${isNew ? 'animate-blur-fade-in' : 'content-stable'}`}
@@ -349,7 +324,6 @@ const TimelineEntry = memo(function TimelineEntry({
         <div className="w-14 shrink-0 text-right pt-0.5">
           <span className="text-sm font-mono font-semibold text-cd-text">{displayTime}</span>
         </div>
-
         {/* 内容列 */}
         <div className="flex-1 min-w-0 border-l-2 border-cd-border-light pl-3">
           <div className="flex items-start gap-2 flex-wrap">
@@ -375,7 +349,6 @@ const TimelineEntry = memo(function TimelineEntry({
           <p className="text-xs text-cd-text-secondary mt-0.5 break-words">
             {activity.ai_summary || activity.window_title || '无标题'}
           </p>
-
           {/* 多窗口并排卡片（屏幕状态） */}
           {windows.length > 0 && (
             <div className="mt-2 animate-fade-in">
@@ -417,14 +390,12 @@ const TimelineEntry = memo(function TimelineEntry({
               </div>
             </div>
           )}
-
           {/* 详细分析（直接展示，不折叠） */}
           {activity.ai_detail && (
             <div className="mt-2 text-xs text-cd-text-secondary leading-relaxed bg-cd-bg-secondary rounded-2xl px-3 py-2 break-words">
               {activity.ai_detail}
             </div>
           )}
-
           {/* 编辑和删除按钮 */}
           <div className="mt-1.5 flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
               <button

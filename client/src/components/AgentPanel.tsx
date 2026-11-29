@@ -1,3 +1,7 @@
+import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
+import { Bot, Loader2, Check, X, Wrench, Network, GitBranch, BookOpen, ShieldCheck, BarChart3, RefreshCw, Search, ChevronDown } from 'lucide-react'
+import { request, getBaseUrl, getApiToken, ensureBaseUrl } from '../api/client'
+
 /**
  * AgentPanel — Agent 系统状态面板（独立组件，不修改现有聊天界面）
  *
@@ -12,17 +16,9 @@
  *
  * 风格：极简，基础功能实现。
  */
-import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
-import {
-  Bot, Loader2, Check, X, Wrench, Network, GitBranch,
-  BookOpen, ShieldCheck, BarChart3, RefreshCw, Search, ChevronDown,
-} from 'lucide-react'
-import { request, getBaseUrl, getApiToken, ensureBaseUrl } from '../api/client'
-
 // ════════════════════════════════════════════════════════════
 //  类型定义
 // ════════════════════════════════════════════════════════════
-
 /** 当前 Agent 状态 */
 interface AgentStatus {
   engine: 'agno' | 'classic'
@@ -30,7 +26,6 @@ interface AgentStatus {
   reasoning_level: 'low' | 'medium' | 'high'
   team_active: boolean
 }
-
 /** 实时工具调用（SSE 驱动） */
 interface LiveToolCall {
   id: string
@@ -41,7 +36,6 @@ interface LiveToolCall {
   startedAt: number
   finishedAt?: number
 }
-
 /** 多 Agent 节点状态 */
 interface TeamNode {
   key: 'planner' | 'executor' | 'reviewer'
@@ -49,7 +43,6 @@ interface TeamNode {
   status: 'pending' | 'running' | 'done' | 'error'
   output?: string
 }
-
 /** 工作流任务状态 */
 interface WorkflowTask {
   active: boolean
@@ -59,7 +52,6 @@ interface WorkflowTask {
   total_nodes?: number
   started_at?: number
 }
-
 /** 技能卡片 */
 interface Skill {
   id: string
@@ -69,7 +61,6 @@ interface Skill {
   enabled: boolean
   use_count?: number
 }
-
 /** 审计记录 */
 interface AuditRecord {
   id: number
@@ -79,7 +70,6 @@ interface AuditRecord {
   duration_ms: number
   created_at: string
 }
-
 /** 指标概览 */
 interface AgentMetrics {
   total_calls?: number
@@ -87,7 +77,6 @@ interface AgentMetrics {
   token_usage?: number
   success_rate?: number
 }
-
 /** 审计风险级别归一化：后端存 READ_ONLY/DANGEROUS，前端用小写枚举 */
 function normalizeRisk(value: unknown): AuditRecord['risk_level'] {
   const risk = String(value || '').toLowerCase().replace('read_only', 'readonly')
@@ -95,50 +84,41 @@ function normalizeRisk(value: unknown): AuditRecord['risk_level'] {
   if (risk === 'operation' || risk === 'write' || risk === 'confirm') return 'operation'
   return 'readonly'
 }
-
 // ════════════════════════════════════════════════════════════
 //  常量
 // ════════════════════════════════════════════════════════════
-
 const ROLE_LABEL: Record<AgentStatus['role'], string> = {
   single: '单 Agent',
   planner: 'Planner',
   executor: 'Executor',
   reviewer: 'Reviewer',
 }
-
 const REASONING_LABEL: Record<AgentStatus['reasoning_level'], string> = {
   low: '低',
   medium: '中',
   high: '高',
 }
-
-const RISK_LABEL: Record<Skill['risk_level'], { label: string; cls: string }> = {
+const RISK_LABEL: Record<AuditRecord['risk_level'], { label: string; cls: string }> = {
   readonly: { label: '只读', cls: 'text-cd-green' },
   operation: { label: '操作', cls: 'text-cd-orange' },
   dangerous: { label: '危险', cls: 'text-cd-red' },
 }
-
 const DEFAULT_TEAM: TeamNode[] = [
   { key: 'planner', label: 'Planner 规划', status: 'pending' },
   { key: 'executor', label: 'Executor 执行', status: 'pending' },
   { key: 'reviewer', label: 'Reviewer 审查', status: 'pending' },
 ]
-
 // ════════════════════════════════════════════════════════════
 //  工具函数
 // ════════════════════════════════════════════════════════════
-
 function fmtMs(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`
   return `${(ms / 1000).toFixed(1)}s`
 }
-
 function fmtTime(iso: string): string {
   const d = new Date(iso)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
-
 // ════════════════════════════════════════════════════════════
 //  分区卡片（极简折叠块）
 // ════════════════════════════════════════════════════════════
@@ -171,7 +151,6 @@ function Section({
     </div>
   )
 }
-
 // ════════════════════════════════════════════════════════════
 //  主组件
 // ════════════════════════════════════════════════════════════
@@ -181,7 +160,6 @@ export interface AgentPanelProps {
   /** 组件是否可见（父级可控制） */
   visible?: boolean
 }
-
 export default function AgentPanel({ className = '', visible = true }: AgentPanelProps) {
   // ── 数据状态 ──
   const [status, setStatus] = useState<AgentStatus | null>(null)
@@ -194,9 +172,7 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
   const [skillSearch, setSkillSearch] = useState('')
   const [expandedSkill, setExpandedSkill] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
-
   const esRef = useRef<EventSource | null>(null)
-
   // ── 拉取各 REST 接口 ──
   const refresh = useCallback(async () => {
     setRefreshing(true)
@@ -267,22 +243,18 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
       setRefreshing(false)
     }
   }, [])
-
   useEffect(() => { refresh() }, [refresh])
-
   // ── 定时轮询（10s），非实时指标 ──
   useEffect(() => {
     if (!visible) return
     const timer = setInterval(refresh, 10000)
     return () => clearInterval(timer)
   }, [visible, refresh])
-
   // ── SSE 实时事件流（连接全局事件总线，过滤 agent 相关事件） ──
   useEffect(() => {
     if (!visible) return
     let cancelled = false
     let retry = 0
-
     const connect = async () => {
       await ensureBaseUrl()
       const token = await getApiToken()
@@ -293,7 +265,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
       const url = `${getBaseUrl()}/api/events/stream?token=${encodeURIComponent(token)}`
       const es = new EventSource(url)
       esRef.current = es
-
       es.onmessage = (e) => {
         try {
           const evt = JSON.parse(e.data)
@@ -308,7 +279,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
         setTimeout(connect, Math.min(30000, 1000 * 2 ** retry))
       }
     }
-
     connect()
     return () => {
       cancelled = true
@@ -317,7 +287,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
-
   // ── SSE 事件分发 ──
   const handleAgentEvent = (evt: { type?: string; data?: Record<string, unknown> }) => {
     const d = evt.data || {}
@@ -364,7 +333,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
       }
     }
   }
-
   // ── 技能启用/禁用 ──
   const toggleSkill = async (skill: Skill) => {
     try {
@@ -372,21 +340,17 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
       setSkills(prev => prev.map(s => s.id === skill.id ? { ...s, enabled: !s.enabled } : s))
     } catch { /* 接口未就绪时静默 */ }
   }
-
   // ── 技能搜索过滤 ──
   const filteredSkills = skills.filter(s =>
     !skillSearch.trim() ||
     s.name.toLowerCase().includes(skillSearch.toLowerCase()) ||
     s.description.toLowerCase().includes(skillSearch.toLowerCase())
   )
-
   if (!visible) return null
-
   const teamRunning = team.some(n => n.status === 'running')
   const elapsedWorkflow = workflow?.started_at
     ? Date.now() - workflow.started_at
     : 0
-
   return (
     <div className={`space-y-2 ${className}`}>
       {/* ═══════ 1. 当前 Agent 状态 ═══════ */}
@@ -415,7 +379,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
           <div className="mt-1.5 text-[10px] text-cd-purple">多 Agent Team 运行中</div>
         )}
       </Section>
-
       {/* ═══════ 2. 工具调用进度 ═══════ */}
       <Section icon={Wrench} title="工具调用">
         {tools.length === 0 ? (
@@ -449,7 +412,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
           </div>
         )}
       </Section>
-
       {/* ═══════ 3. 多 Agent 协作状态 ═══════ */}
       <Section icon={Network} title="协作流程" defaultOpen={teamRunning}>
         <div className="flex items-center gap-1">
@@ -478,7 +440,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
           ))}
         </div>
       </Section>
-
       {/* ═══════ 4. 工作流进度 ═══════ */}
       <Section icon={GitBranch} title="工作流">
         {!workflow?.active ? (
@@ -504,7 +465,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
           </div>
         )}
       </Section>
-
       {/* ═══════ 5. 技能库 ═══════ */}
       <Section icon={BookOpen} title={`技能库 (${skills.length})`}>
         <div className="flex items-center gap-1.5 mb-1.5">
@@ -571,7 +531,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
           </div>
         )}
       </Section>
-
       {/* ═══════ 6. 审计日志 ═══════ */}
       <Section icon={ShieldCheck} title="审计日志" defaultOpen={false}>
         {audit.length === 0 ? (
@@ -595,7 +554,6 @@ export default function AgentPanel({ className = '', visible = true }: AgentPane
           </div>
         )}
       </Section>
-
       {/* ═══════ 7. 指标概览 ═══════ */}
       <Section icon={BarChart3} title="指标概览">
         {!metrics ? (

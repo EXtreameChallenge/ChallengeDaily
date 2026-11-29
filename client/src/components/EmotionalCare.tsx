@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sparkles, Heart, PartyPopper, Coffee, Quote, Sunrise } from 'lucide-react'
 import { getQuote, getTodayStats, getTrendStats, getMorningInsights, type MorningInsight } from '../api/client'
 
@@ -11,7 +11,6 @@ import { getQuote, getTodayStats, getTrendStats, getMorningInsights, type Mornin
  *
  * 用户偏好：活泼可爱温馨，不肉麻；上午必须鼓励性；不出现"效率低/有点散"等词。
  */
-
 // ─── 低谷关怀文案池 ──────────────────────────────
 const LOWPOINT_MESSAGES = [
   '今天才刚开始，慢慢热身也挺好的呀~',
@@ -23,14 +22,12 @@ const LOWPOINT_MESSAGES = [
   '小步前进，比较快~',
   '记得对自己温柔一点',
 ]
-
 // ─── 里程碑触发条件 ──────────────────────────────
 interface Milestone {
   icon: typeof Sparkles
   text: string
   color: string
 }
-
 function pickMilestone(opts: {
   todayMin: number
   streakDays: number
@@ -56,14 +53,12 @@ function pickMilestone(opts: {
   }
   return null
 }
-
 function pickLowpoint(todayMin: number, hour: number): string | null {
   // 仅在上午到下午早段（6-16 点）且今日时长较短时显示
   if (hour < 6 || hour > 16) return null
   if (todayMin >= 60) return null // 已专注 1 小时以上不再提示
   return LOWPOINT_MESSAGES[(todayMin + hour) % LOWPOINT_MESSAGES.length]
 }
-
 export default function EmotionalCare() {
   const [quote, setQuote] = useState('')
   const [todayMin, setTodayMin] = useState(0)
@@ -73,7 +68,6 @@ export default function EmotionalCare() {
   const [showCelebration, setShowCelebration] = useState(false)
   const [morningInsights, setMorningInsights] = useState<MorningInsight[]>([])
   const prevMilestoneKey = useRef<string>('')
-
   useEffect(() => {
     let cancelled = false
     const fetchAll = async () => {
@@ -109,12 +103,10 @@ export default function EmotionalCare() {
     const id = window.setInterval(fetchAll, 300000)
     return () => { cancelled = true; window.clearInterval(id) }
   }, [])
-
   const milestone = useMemo(
     () => pickMilestone({ todayMin, streakDays, totalActiveDays, captureCount }),
     [todayMin, streakDays, totalActiveDays, captureCount],
   )
-
   // 里程碑首次出现时弹出庆祝动画（基于 key 去重）
   useEffect(() => {
     if (!milestone) return
@@ -126,12 +118,9 @@ export default function EmotionalCare() {
       return () => window.clearTimeout(t)
     }
   }, [milestone])
-
   const hour = new Date().getHours()
   const lowpointMsg = useMemo(() => pickLowpoint(todayMin, hour), [todayMin, hour])
-
   if (!quote && !milestone && !lowpointMsg && morningInsights.length === 0) return null
-
   return (
     <div className="space-y-2">
       {/* P9-2：晨报洞察 */}
@@ -171,7 +160,6 @@ export default function EmotionalCare() {
           })}
         </div>
       )}
-
       {/* 每日一句 */}
       {quote && (
         <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-purple-400/20 bg-gradient-to-r from-purple-500/8 via-pink-500/5 to-amber-500/8">
@@ -179,7 +167,6 @@ export default function EmotionalCare() {
           <p className="text-sm text-cd-text-secondary italic flex-1 truncate">{quote}</p>
         </div>
       )}
-
       {/* 里程碑庆祝 */}
       {milestone && (
         <div
@@ -194,7 +181,6 @@ export default function EmotionalCare() {
           <p className="text-sm text-cd-text font-medium flex-1">{milestone.text}</p>
         </div>
       )}
-
       {/* 低谷关怀 */}
       {lowpointMsg && !milestone && (
         <div className="flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-amber-400/20 bg-gradient-to-r from-amber-500/8 to-orange-500/8">
@@ -202,7 +188,6 @@ export default function EmotionalCare() {
           <p className="text-sm text-cd-text-secondary flex-1">{lowpointMsg}</p>
         </div>
       )}
-
       <style>{`
         @keyframes celebrate-pop {
           0% { transform: scale(0.95); opacity: 0; }

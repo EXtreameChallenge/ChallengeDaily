@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { getTodayStats, getCoachStatus, getPetMood, type CoachStatus, type PetMood } from '../api/client'
+import { getTodayStats, getCoachStatus, getPetMood, type CoachStatus } from '../api/client'
 
 // 消息池按序号轮播（不使用随机数，避免不可复现的展示结果）
 let msgRot = 0
@@ -8,10 +8,8 @@ function rotatingPick<T>(pool: T[]): T | undefined {
   msgRot = (msgRot + 1) % pool.length
   return pool[msgRot]
 }
-
 // ─── 宠物形象定义 ──────────────────────────────
 type PetStyle = 'yuexinmao' | 'codex' | 'claude' | 'cat'
-
 interface PetConfig {
   id: PetStyle
   name: string
@@ -20,32 +18,26 @@ interface PetConfig {
   width: number
   height: number
 }
-
 const PET_CONFIGS: Record<PetStyle, PetConfig> = {
   yuexinmao: { id: 'yuexinmao', name: '月薪帽', color: '#7B68EE', accent: '#FFD93D', width: 160, height: 160 },
   codex: { id: 'codex', name: 'Codex', color: '#19C37D', accent: '#10A37F', width: 160, height: 160 },
   claude: { id: 'claude', name: 'Claude', color: '#D97757', accent: '#CC785C', width: 160, height: 160 },
   cat: { id: 'cat', name: '小黑猫', color: '#7B68EE', accent: '#937CFF', width: 160, height: 160 },
 }
-
 const IDLE_MESSAGES = [
   '在吗？', '今天也要加油哦~', '我在这儿陪着你', '喵~', '休息一下吧',
   '记得喝水哦', '有我在，不孤单', '工作辛苦了', '要开心呀',
 ]
-
 const WORK_MESSAGES = [
   '努力工作中~', '专注模式开启！', '加油加油！', '今天进展不错！',
   '保持节奏~', '你是最棒的！', '再坚持一下~', '效率满满！',
 ]
-
 const ENCOURAGE_MESSAGES = [
   '你可以的！', '相信自己！', '每一步都算数', '慢慢来，比较快',
   '你已经很棒了', '不要放弃哦', '坚持就是胜利',
 ]
-
 // P7-3: 情绪状态定义（P12-4: 新增 milestone 庆祝情绪）
 type Mood = 'idle' | 'focused' | 'flowing' | 'distracted' | 'overworked' | 'sleepy' | 'milestone'
-
 const MOOD_LABELS: Record<Mood, string> = {
   idle: '悠闲',
   focused: '专注',
@@ -55,7 +47,6 @@ const MOOD_LABELS: Record<Mood, string> = {
   sleepy: '困倦',
   milestone: '🎉 庆祝',
 }
-
 const MOOD_MESSAGES: Record<Mood, string[]> = {
   idle: ['在吗？', '今天也要加油哦~', '我在这儿陪着你', '喵~'],
   focused: ['专注模式开启！', '加油加油！', '今天进展不错！', '效率满满！'],
@@ -65,7 +56,6 @@ const MOOD_MESSAGES: Record<Mood, string[]> = {
   sleepy: ['困了吗？', '小憩一下也不错', '记得早点休息~'],
   milestone: ['哇！达成里程碑啦！', '恭喜你，太厉害啦~', '这份坚持，值得庆祝！', '为你骄傲~'],
 }
-
 export default function Pet() {
   const [style, setStyle] = useState<PetStyle>(() => {
     const saved = localStorage.getItem('cd_pet_style')
@@ -82,21 +72,18 @@ export default function Pet() {
   const [tailWag, setTailWag] = useState(0)
   const [distractionAlert, setDistractionAlert] = useState<{ app: string; count: number } | null>(null)
   const [mood, setMood] = useState<Mood>('idle')
-  const [coachStatus, setCoachStatus] = useState<CoachStatus | null>(null)
+  const [, setCoachStatus] = useState<CoachStatus | null>(null)
   const [focusMin, setFocusMin] = useState(0)
   // P12-4: 宠物情绪化数据（来自后端 /api/pet/mood）
   const [streakDays, setStreakDays] = useState(0)
   const [celebrate, setCelebrate] = useState(false)
-
   const config = PET_CONFIGS[style]
-
   const dragStartRef = useRef<{ x: number; y: number } | null>(null)
   const bubbleTimer = useRef<number | null>(null)
   const happyTimer = useRef<number | null>(null)
   const blinkTimer = useRef<number | null>(null)
   const tailTimer = useRef<number | null>(null)
   const idleMsgTimer = useRef<number | null>(null)
-
   const refreshActivity = useCallback(async () => {
     try {
       const stats = await getTodayStats()
@@ -104,21 +91,18 @@ export default function Pet() {
       setFocusMin(Math.round(stats.total_duration_min || 0))
     } catch {}
   }, [])
-
   const showBubble = useCallback((text: string, duration = 3000) => {
     setBubbleText(text)
     setBubbleVisible(true)
     if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current)
     bubbleTimer.current = window.setTimeout(() => setBubbleVisible(false), duration)
   }, [])
-
   useEffect(() => {
     refreshActivity()
     // 60秒轮询（Pet活动状态不需要高频刷新，Sidebar已有30秒轮询同接口）
     const id = window.setInterval(refreshActivity, 60000)
     return () => window.clearInterval(id)
   }, [refreshActivity])
-
   // P7-3: 行为教练状态轮询（30秒）+ 情绪联动
   useEffect(() => {
     const pollCoach = async () => {
@@ -155,7 +139,6 @@ export default function Pet() {
     const id = window.setInterval(pollCoach, 30000)
     return () => window.clearInterval(id)
   }, [showBubble])
-
   // P12-4: 宠物情绪化 — 轮询 /api/pet/mood（60秒，里程碑优先级最高）
   useEffect(() => {
     let cancelled = false
@@ -180,7 +163,6 @@ export default function Pet() {
     const id = window.setInterval(pollPetMood, 60000)
     return () => { cancelled = true; window.clearInterval(id) }
   }, [showBubble])
-
   useEffect(() => {
     const blink = () => {
       setEyeBlink(true)
@@ -190,7 +172,6 @@ export default function Pet() {
     blinkTimer.current = window.setTimeout(blink, 3000)
     return () => { if (blinkTimer.current) window.clearTimeout(blinkTimer.current) }
   }, [])
-
   useEffect(() => {
     const wag = () => {
       setTailWag(prev => (prev + 1) % 4)
@@ -199,7 +180,6 @@ export default function Pet() {
     tailTimer.current = window.setTimeout(wag, 800)
     return () => { if (tailTimer.current) window.clearTimeout(tailTimer.current) }
   }, [])
-
   useEffect(() => {
     const showIdle = () => {
       // P7-3: 使用情绪消息池替代固定消息
@@ -211,7 +191,6 @@ export default function Pet() {
     idleMsgTimer.current = window.setTimeout(showIdle, 10000)
     return () => { if (idleMsgTimer.current) window.clearTimeout(idleMsgTimer.current) }
   }, [currentActivity, mood])
-
   useEffect(() => {
     return () => {
       if (happyTimer.current) window.clearTimeout(happyTimer.current)
@@ -221,7 +200,6 @@ export default function Pet() {
       if (idleMsgTimer.current) window.clearTimeout(idleMsgTimer.current)
     }
   }, [])
-
   // 监听分心告警（来自 Focus 番茄钟检测）→ 宠物变红 + 气泡提示
   useEffect(() => {
     if (!window.electronAPI?.onDistractionAlert) return
@@ -233,7 +211,6 @@ export default function Pet() {
       happyTimer.current = window.setTimeout(() => setDistractionAlert(null), 10000)
     })
   }, [showBubble])
-
   const handlePetClick = useCallback(() => {
     if (isDragging) return
     setHappy(true)
@@ -242,14 +219,12 @@ export default function Pet() {
     const msg = rotatingPick(ENCOURAGE_MESSAGES)
     if (msg) showBubble(msg, 3500)
   }, [isDragging, showBubble])
-
   const handleMouseDown = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('[data-pet-no-drag]')) return
     e.preventDefault()
     dragStartRef.current = { x: e.clientX, y: e.clientY }
     setIsDragging(false)
   }
-
   useEffect(() => {
     const handleMove = (e: MouseEvent) => {
       if (!dragStartRef.current) return
@@ -274,14 +249,12 @@ export default function Pet() {
       window.removeEventListener('mouseup', handleUp)
     }
   }, [])
-
   const handleStyleChange = (next: PetStyle) => {
     setStyle(next)
     localStorage.setItem('cd_pet_style', next)
     setMenuOpen(false)
     showBubble(`切换为${PET_CONFIGS[next].name}~`, 2000)
   }
-
   const renderPet = () => {
     switch (style) {
       case 'yuexinmao': return <YueXinMao happy={happy} eyeBlink={eyeBlink} tailWag={tailWag} />
@@ -291,7 +264,6 @@ export default function Pet() {
       default: return <YueXinMao happy={happy} eyeBlink={eyeBlink} tailWag={tailWag} />
     }
   }
-
   return (
     <div
       className="pet-container"
@@ -330,7 +302,6 @@ export default function Pet() {
           borderRight: '6px solid transparent', borderTop: '6px solid rgba(30, 30, 40, 0.92)',
         }} />
       </div>
-
       {/* 菜单 */}
       {menuOpen && (
         <div data-pet-no-drag style={{
@@ -356,7 +327,6 @@ export default function Pet() {
           ))}
         </div>
       )}
-
       {/* 宠物本体 */}
       <div style={{
         width: config.width, height: config.height, position: 'relative',
@@ -382,7 +352,6 @@ export default function Pet() {
         )}
         {renderPet()}
       </div>
-
       {/* P7-3: 情绪状态指示器 + 专注时长 + 连续打卡（P12-4） */}
       <div style={{
         position: 'absolute', bottom: '2px', left: '50%', transform: 'translateX(-50%)',
@@ -410,7 +379,6 @@ export default function Pet() {
         {focusMin > 0 && <span style={{ opacity: 0.6 }}>· {Math.floor(focusMin / 60)}h{focusMin % 60}m</span>}
         {streakDays > 0 && <span style={{ opacity: 0.6 }}>· 🔥{streakDays}d</span>}
       </div>
-
       {/* P12-4: 里程碑庆祝动画（彩屑飘落） */}
       {celebrate && (
         <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 50 }}>
@@ -431,9 +399,7 @@ export default function Pet() {
     </div>
   )
 }
-
 // ─── SVG 形象 ────────────────────────────────────
-
 function YueXinMao({ happy, eyeBlink, tailWag }: { happy: boolean; eyeBlink: boolean; tailWag: number }) {
   const tailAngle = tailWag % 2 === 0 ? 8 : -8
   return (
@@ -467,7 +433,6 @@ function YueXinMao({ happy, eyeBlink, tailWag }: { happy: boolean; eyeBlink: boo
     </svg>
   )
 }
-
 function CodexPet({ happy, eyeBlink }: { happy: boolean; eyeBlink: boolean }) {
   return (
     <svg viewBox="0 0 160 160" style={{ width: '100%', height: '100%', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))' }}>
@@ -489,7 +454,6 @@ function CodexPet({ happy, eyeBlink }: { happy: boolean; eyeBlink: boolean }) {
     </svg>
   )
 }
-
 function ClaudePet({ happy, eyeBlink }: { happy: boolean; eyeBlink: boolean }) {
   return (
     <svg viewBox="0 0 160 160" style={{ width: '100%', height: '100%', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))' }}>
@@ -515,7 +479,6 @@ function ClaudePet({ happy, eyeBlink }: { happy: boolean; eyeBlink: boolean }) {
     </svg>
   )
 }
-
 function CatPet({ happy, eyeBlink, tailWag }: { happy: boolean; eyeBlink: boolean; tailWag: number }) {
   const tailAngle = tailWag % 2 === 0 ? 8 : -8
   return (

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Clock, Type, Palette, Timer, Copy, Check, ArrowRight } from 'lucide-react'
 
 // ── ToolCard shell ──
@@ -23,7 +23,6 @@ function ToolCard({ icon: Icon, title, accentColor, children }: {
     </div>
   )
 }
-
 // ── Copy button ──
 function CopyBtn({ value }: { value: string }) {
   const [copied, setCopied] = useState(false)
@@ -39,14 +38,12 @@ function CopyBtn({ value }: { value: string }) {
     </button>
   )
 }
-
 // ── Input style ──
 const inputCls =
   'w-full bg-cd-bg border border-cd-border rounded-2xl px-3 py-2 text-sm text-cd-text focus:outline-none focus:border-cd-green transition'
 const btnCls =
   'px-3 py-1.5 rounded-2xl text-xs font-medium transition border border-cd-border bg-cd-bg-secondary text-cd-text-secondary hover:text-cd-text hover:border-cd-green/40'
 const labelCls = 'block text-[11px] text-cd-text-tertiary mb-1'
-
 // ═══════════════════════════════════════════════════
 // 1. 时间计算器
 // ═══════════════════════════════════════════════════
@@ -54,19 +51,17 @@ function TimeCalculator() {
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
   const [diff, setDiff] = useState<{ hours: number; minutes: number; totalMin: number } | null>(null)
-
   const calc = (s: string, e: string) => {
     if (!s || !e) { setDiff(null); return }
     const [sh, sm] = s.split(':').map(Number)
     const [eh, em] = e.split(':').map(Number)
     if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) { setDiff(null); return }
-    let startMin = sh * 60 + sm
+    const startMin = sh * 60 + sm
     let endMin = eh * 60 + em
     if (endMin < startMin) endMin += 24 * 60
     const total = endMin - startMin
     setDiff({ hours: Math.floor(total / 60), minutes: total % 60, totalMin: total })
   }
-
   const fillNowToEnd = () => {
     const now = new Date()
     const h = String(now.getHours()).padStart(2, '0')
@@ -76,9 +71,7 @@ function TimeCalculator() {
     setEnd('18:00')
     calc(nowStr, '18:00')
   }
-
   useEffect(() => { calc(start, end) }, [start, end])
-
   return (
     <ToolCard icon={Clock} title="时间计算器" accentColor="#10b981">
       <div className="space-y-3">
@@ -110,21 +103,18 @@ function TimeCalculator() {
     </ToolCard>
   )
 }
-
 // ═══════════════════════════════════════════════════
 // 2. 文本处理
 // ═══════════════════════════════════════════════════
 function TextProcessor() {
   const [text, setText] = useState('')
   const [caseMode, setCaseMode] = useState<'upper' | 'lower' | 'capitalize'>('upper')
-
   const stats = {
     chars: text.length,
     charsNoSpace: text.replace(/\s/g, '').length,
     lines: text ? text.split('\n').length : 0,
     words: text.trim() ? text.trim().split(/\s+/).length : 0,
   }
-
   const dedupLines = () => {
     const lines = text.split('\n')
     const seen = new Set<string>()
@@ -134,13 +124,11 @@ function TextProcessor() {
     }
     setText(result.join('\n'))
   }
-
   const convertCase = () => {
     if (caseMode === 'upper') setText(text.toUpperCase())
     else if (caseMode === 'lower') setText(text.toLowerCase())
     else setText(text.replace(/\b\w/g, c => c.toUpperCase()))
   }
-
   const formatJson = () => {
     try {
       setText(JSON.stringify(JSON.parse(text), null, 2))
@@ -148,7 +136,6 @@ function TextProcessor() {
       setText('⚠ JSON 格式无效')
     }
   }
-
   return (
     <ToolCard icon={Type} title="文本处理" accentColor="#3b82f6">
       <div className="space-y-3">
@@ -190,14 +177,12 @@ function TextProcessor() {
     </ToolCard>
   )
 }
-
 // ═══════════════════════════════════════════════════
 // 3. 颜色选择器
 // ═══════════════════════════════════════════════════
 function ColorPicker() {
   const [hex, setHex] = useState('#10b981')
   const colorRef = useRef<HTMLInputElement>(null)
-
   const hexToRgb = (h: string) => {
     const c = h.replace('#', '')
     const r = parseInt(c.substring(0, 2), 16)
@@ -206,7 +191,6 @@ function ColorPicker() {
     if (isNaN(r) || isNaN(g) || isNaN(b)) return null
     return { r, g, b }
   }
-
   const rgbToHsl = (r: number, g: number, b: number) => {
     r /= 255; g /= 255; b /= 255
     const max = Math.max(r, g, b), min = Math.min(r, g, b)
@@ -220,12 +204,10 @@ function ColorPicker() {
     else h = ((r - g) / d + 4) / 6
     return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) }
   }
-
   const rgb = hexToRgb(hex)
   const hsl = rgb ? rgbToHsl(rgb.r, rgb.g, rgb.b) : null
   const rgbStr = rgb ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : ''
   const hslStr = hsl ? `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)` : ''
-
   return (
     <ToolCard icon={Palette} title="颜色选择器" accentColor="#a855f7">
       <div className="space-y-3">
@@ -281,7 +263,6 @@ function ColorPicker() {
     </ToolCard>
   )
 }
-
 // ═══════════════════════════════════════════════════
 // 4. 倒计时器
 // ═══════════════════════════════════════════════════
@@ -292,13 +273,10 @@ function CountdownTimer() {
   const [running, setRunning] = useState(false)
   const [done, setDone] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
   const clear = useCallback(() => {
     if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null }
   }, [])
-
   useEffect(() => { return () => clear() }, [clear])
-
   useEffect(() => {
     if (!running || remaining <= 0) return
     intervalRef.current = setInterval(() => {
@@ -314,7 +292,6 @@ function CountdownTimer() {
     }, 1000)
     return () => clear()
   }, [running, remaining, clear])
-
   const startTimer = () => {
     const sec = minutes * 60
     if (sec <= 0) return
@@ -323,12 +300,10 @@ function CountdownTimer() {
     setRunning(true)
     setDone(false)
   }
-
   const pauseResume = () => {
     if (running) { clear(); setRunning(false) }
     else { setRunning(true) }
   }
-
   const reset = () => {
     clear()
     setRunning(false)
@@ -336,11 +311,9 @@ function CountdownTimer() {
     setTotalSec(0)
     setDone(false)
   }
-
   const displayMin = Math.floor(remaining / 60)
   const displaySec = remaining % 60
   const progress = totalSec > 0 ? ((totalSec - remaining) / totalSec) * 100 : 0
-
   return (
     <ToolCard icon={Timer} title="倒计时器" accentColor="#f59e0b">
       <div className="space-y-3">
@@ -406,7 +379,6 @@ function CountdownTimer() {
     </ToolCard>
   )
 }
-
 // ═══════════════════════════════════════════════════
 // Main Page
 // ═══════════════════════════════════════════════════

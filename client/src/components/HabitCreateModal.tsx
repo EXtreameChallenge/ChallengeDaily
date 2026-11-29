@@ -1,16 +1,14 @@
-﻿import { useState, useEffect, useRef } from 'react'
-import Modal from './Modal'
+import { useState, useEffect, useRef } from 'react'
 import { useToast } from './Toast'
 import { createHabit } from '../api/client'
 
+import Modal from './Modal'
 const COLORS = ['#7B68EE', '#F0C040', '#22c55e', '#3b82f6', '#ec4899', '#f97316']
-
 interface HabitCreateModalProps {
   open: boolean
   onClose: () => void
   onCreated?: () => void
 }
-
 export default function HabitCreateModal({ open, onClose, onCreated }: HabitCreateModalProps) {
   const toast = useToast()
   const [name, setName] = useState('')
@@ -18,7 +16,6 @@ export default function HabitCreateModal({ open, onClose, onCreated }: HabitCrea
   const [color, setColor] = useState(COLORS[0])
   const [saving, setSaving] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
-
   useEffect(() => {
     if (open) {
       setName('')
@@ -28,7 +25,6 @@ export default function HabitCreateModal({ open, onClose, onCreated }: HabitCrea
       setTimeout(() => nameRef.current?.focus(), 100)
     }
   }, [open])
-
   const handleCreate = async () => {
     if (!name.trim() || saving) return
     setSaving(true)
@@ -44,7 +40,6 @@ export default function HabitCreateModal({ open, onClose, onCreated }: HabitCrea
       setSaving(false)
     }
   }
-
   return (
     <Modal
       open={open}
@@ -80,7 +75,6 @@ export default function HabitCreateModal({ open, onClose, onCreated }: HabitCrea
           className="w-full bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-sm text-cd-text placeholder:text-cd-text-tertiary focus:outline-none focus:border-cd-accent/50"
         />
       </div>
-
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">每日目标次数</label>
         <div className="flex items-center gap-1 bg-cd-bg-input border border-cd-border rounded-2xl px-2 py-1.5 w-32">
@@ -99,7 +93,6 @@ export default function HabitCreateModal({ open, onClose, onCreated }: HabitCrea
           </button>
         </div>
       </div>
-
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">标记颜色</label>
         <div className="flex gap-2">

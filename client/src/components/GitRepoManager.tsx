@@ -1,15 +1,12 @@
+import { useState, useEffect, useCallback } from 'react'
+import { listGitRepositories, addGitRepository, removeGitRepository, getGitCodeReport, type GitRepository, type GitCodeReport } from '../api/client'
+import { useToast } from './Toast'
+import { GitBranch, Plus, Trash2, FolderPlus, FileCode, TrendingUp } from 'lucide-react'
+
 /**
  * P19-2: Git 仓库管理 UI
  * 添加/移除本地 git 仓库，查看今日代码产出统计
  */
-import { useState, useEffect, useCallback } from 'react'
-import {
-  listGitRepositories, addGitRepository, removeGitRepository, getGitCodeReport,
-  type GitRepository, type GitCodeReport,
-} from '../api/client'
-import { useToast } from './Toast'
-import { GitBranch, Plus, Trash2, FolderPlus, Loader2, FileCode, TrendingUp } from 'lucide-react'
-
 export default function GitRepoManager() {
   const toast = useToast()
   const [repos, setRepos] = useState<GitRepository[]>([])
@@ -18,7 +15,6 @@ export default function GitRepoManager() {
   const [showAdd, setShowAdd] = useState(false)
   const [newPath, setNewPath] = useState('')
   const [newName, setNewName] = useState('')
-
   const refresh = useCallback(async () => {
     try {
       const [reposRes, reportRes] = await Promise.all([
@@ -33,9 +29,7 @@ export default function GitRepoManager() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => { refresh() }, [refresh])
-
   const handleAdd = async () => {
     if (!newPath.trim()) {
       toast.warning('请填写仓库路径')
@@ -52,7 +46,6 @@ export default function GitRepoManager() {
       toast.error(err.message || '添加失败')
     }
   }
-
   const handleRemove = async (path: string) => {
     if (!confirm('确定要移除此仓库吗？')) return
     try {
@@ -63,13 +56,11 @@ export default function GitRepoManager() {
       toast.error(err.message || '移除失败')
     }
   }
-
   const handleSelectFolder = async () => {
     // 通过 Electron IPC 选择文件夹
     const path = await (window as any).electronAPI?.selectFolder?.()
     if (path) setNewPath(path)
   }
-
   return (
     <div className="space-y-3">
       {/* 今日代码产出概览 */}
@@ -125,7 +116,6 @@ export default function GitRepoManager() {
           ))}
         </div>
       )}
-
       {/* 仓库列表 */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -137,7 +127,6 @@ export default function GitRepoManager() {
             <Plus size={11} /> 添加
           </button>
         </div>
-
         {showAdd && (
           <div className="p-3 bg-cd-bg-secondary border border-cd-border rounded-2xl space-y-2">
             <div className="flex gap-1">
@@ -169,7 +158,6 @@ export default function GitRepoManager() {
             </div>
           </div>
         )}
-
         {loading ? (
           <div className="text-xs text-cd-text-tertiary">加载中...</div>
         ) : repos.length === 0 ? (

@@ -1,10 +1,10 @@
-﻿import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getActivities, CATEGORY_COLORS, request, type Activity } from '../api/client'
 import { useAsyncData, ApiErrorDisplay } from '../components/shared'
+
 import SankeyChart from '../components/SankeyChart'
 import dayjs from 'dayjs'
-
 type HeatRange = 'week' | 'month' | 'year'
 type SubTab = 'heatmap' | 'ranking'
 interface HeatCell { date: string; focus_min: number; level: number }
@@ -16,7 +16,6 @@ interface YearStats {
   current_streak: number
   longest_streak: number
 }
-
 export default function Heatmap() {
   const [tooltip, setTooltip] = useState<{ day: string; hour: number; val: number } | null>(null)
   const [weekOffset, setWeekOffset] = useState(0)
@@ -30,13 +29,11 @@ export default function Heatmap() {
   const [yearStats, setYearStats] = useState<YearStats | null>(null)
   const [hoverCell, setHoverCell] = useState<HeatCell | null>(null)
   const navigate = useNavigate()
-
   const getMondayOfWeek = (d: dayjs.Dayjs) => {
     const day = d.day()
     const diff = day === 0 ? 6 : day - 1
     return d.subtract(diff, 'day').startOf('day')
   }
-
   const { data: rawActivities, loading, error, refresh: refreshData } = useAsyncData(async () => {
     const today = dayjs().add(weekOffset, 'week')
     const monday = getMondayOfWeek(today)
@@ -53,7 +50,6 @@ export default function Heatmap() {
     return allActs
   }, [weekOffset])
   const activities = rawActivities ?? []
-
   // 月/年视图：拉取聚合热力图数据
   useEffect(() => {
     if (range === 'week') {
@@ -81,7 +77,6 @@ export default function Heatmap() {
       })
     return () => { cancelled = true }
   }, [range, baseDate])
-
   const today = dayjs().add(weekOffset, 'week')
   const monday = getMondayOfWeek(today)
   const days = useMemo(() =>
@@ -89,7 +84,6 @@ export default function Heatmap() {
     [monday.valueOf()]
   )
   const weekdayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
-
   // Stable grid data — only recalculates when activities change
   const gridData = useMemo(() => {
     return days.map((day) => {
@@ -101,21 +95,18 @@ export default function Heatmap() {
       })
     })
   }, [days, activities])
-
   const maxVal = useMemo(() => Math.max(...gridData.flat(), 1), [gridData])
   const totalMin = useMemo(() => gridData.flat().reduce((s, v) => s + v, 0), [gridData])
   const peakH = useMemo(() => {
     const peakHour = gridData[0].map((_, h) => gridData.reduce((s, dayData) => s + dayData[h], 0))
     return peakHour.indexOf(Math.max(...peakHour))
   }, [gridData])
-
   const handleCellEnter = useCallback((day: string, hour: number, val: number) => {
     setTooltip({ day, hour, val: Math.round(val) })
   }, [])
   const handleCellLeave = useCallback(() => {
     setTooltip(null)
   }, [])
-
   // 月/年视图：构建完整日期格子（含无数据日期，level=0）
   const monthYearCells = useMemo<HeatCell[]>(() => {
     if (range === 'week' || heatmapData.length === 0) return []
@@ -146,12 +137,10 @@ export default function Heatmap() {
     }
     return cells
   }, [range, heatmapData, baseDate])
-
   const monthYearTotalMin = useMemo(
     () => monthYearCells.reduce((s, c) => s + c.focus_min, 0),
     [monthYearCells]
   )
-
   // P6-3: GitHub 风格年视图 — 月份标签位置（列偏移）
   const monthLabels = useMemo<{ label: string; col: number }[]>(() => {
     if (range !== 'year' || monthYearCells.length === 0) return []
@@ -167,13 +156,11 @@ export default function Heatmap() {
     }
     return labels
   }, [range, monthYearCells, baseDate])
-
   const goPrevRange = useCallback(() => {
     if (range === 'week') setWeekOffset((w) => Math.max(w - 1, -52))
     else if (range === 'month') setBaseDate((d) => d.subtract(1, 'month'))
     else setBaseDate((d) => d.subtract(1, 'year'))
   }, [range])
-
   const goNextRange = useCallback(() => {
     if (range === 'week') setWeekOffset((w) => Math.min(w + 1, 0))
     else if (range === 'month') {
@@ -189,18 +176,15 @@ export default function Heatmap() {
       })
     }
   }, [range])
-
   const rangeLabel = useMemo(() => {
     if (range === 'week') return `${days[0].format('MM/DD')} - ${days[6].format('MM/DD')}`
     if (range === 'month') return baseDate.format('YYYY-MM')
     return baseDate.format('YYYY')
   }, [range, days, baseDate])
-
   const cellColor = (level: number) => {
     if (level === 0) return 'var(--cd-bg-tertiary)'
     return `rgba(34, 197, 94, ${0.2 + level * 0.2})`
   }
-
   return (
     <div className="animate-fade-in space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -264,7 +248,6 @@ export default function Heatmap() {
         </div>
         ) : null}
       </div>
-
       {/* ─── 热力图内容 ──────────────────────── */}
       {subTab === 'heatmap' && (
       <>
@@ -322,7 +305,6 @@ export default function Heatmap() {
           </>
         )}
       </div>
-
       {/* ─── 热力图网格 ────────────────────── */}
       {range === 'week' ? (
         <div className="card">
@@ -340,7 +322,6 @@ export default function Heatmap() {
                   </div>
                 ))}
               </div>
-
               {/* 每天 */}
               <div className="space-y-[3px]">
                 {days.map((day, di) => (
@@ -371,7 +352,6 @@ export default function Heatmap() {
                   </div>
                 ))}
               </div>
-
               {/* 悬浮提示 — 始终占位，避免卡片高度抖动 */}
               <div className="mt-3 text-xs text-cd-text-secondary min-h-[1.25em]">
                 {tooltip ? (
@@ -385,7 +365,6 @@ export default function Heatmap() {
                   <span className="text-cd-text-tertiary">将鼠标悬停在方格上查看详情</span>
                 )}
               </div>
-
               {/* 图例 */}
               <div className="flex items-center gap-2 mt-4 justify-center">
                 <span className="text-[10px] text-cd-text-tertiary">低</span>
@@ -537,7 +516,6 @@ export default function Heatmap() {
           </div>
         </div>
         )}
-
       {/* ─── 分类时段分布 ──────────────────── */}
       <div className="card">
         <h2 className="text-sm font-semibold text-cd-text mb-3">分类时段分布</h2>
@@ -569,14 +547,12 @@ export default function Heatmap() {
           })}
         </div>
       </div>
-
       {/* P7-4: 桑基图（仅周视图显示当天数据） */}
       {range === 'week' && (
         <SankeyChart date={days[0].format('YYYY-MM-DD')} />
       )}
       </>
       )}
-
       {/* ── 排行榜子标签 ── */}
       {subTab === 'ranking' && (
         <RankingView activities={activities} totalMin={totalMin} />
@@ -584,7 +560,6 @@ export default function Heatmap() {
     </div>
   )
 }
-
 /** 排行榜视图：应用时长排行 + 分类占比排行 */
 function RankingView({ activities, totalMin }: { activities: Activity[]; totalMin: number }) {
   const appRank = useMemo(() => {
@@ -596,7 +571,6 @@ function RankingView({ activities, totalMin }: { activities: Activity[]; totalMi
     }
     return Object.values(map).sort((a, b) => b.min - a.min)
   }, [activities])
-
   const catRank = useMemo(() => {
     const map: Record<string, { name: string; min: number }> = {}
     for (const a of activities) {
@@ -606,9 +580,7 @@ function RankingView({ activities, totalMin }: { activities: Activity[]; totalMi
     }
     return Object.values(map).sort((a, b) => b.min - a.min)
   }, [activities])
-
   const maxAppMin = appRank.length > 0 ? appRank[0].min : 1
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {/* 应用使用排行 */}
@@ -635,7 +607,6 @@ function RankingView({ activities, totalMin }: { activities: Activity[]; totalMi
           </div>
         )}
       </div>
-
       {/* 分类时长排行 */}
       <div className="bg-cd-bg-card rounded-2xl p-4 border border-cd-border">
         <h3 className="text-sm font-medium text-cd-text mb-3">分类时长排行</h3>

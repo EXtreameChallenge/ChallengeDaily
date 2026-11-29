@@ -1,36 +1,24 @@
-﻿import { useEffect, useMemo, useState } from 'react'
-import {
-  getKnownApps,
-  getAppIconUrl,
-  CATEGORIES,
-  CATEGORY_COLORS,
-  type AppCategoryRule,
-} from '../api/client'
+import { useEffect, useMemo, useState } from 'react'
+import { getKnownApps, getAppIconUrl, CATEGORY_COLORS, type AppCategoryRule } from '../api/client'
 import { useAsyncData, ApiErrorDisplay } from '../components/shared'
-import { useToast } from '../components/Toast'
-import AppTagEditModal from '../components/AppTagEditModal'
-import ReclassifyModal from '../components/ReclassifyModal'
 import { Tags, Search, RefreshCw } from 'lucide-react'
 
+import AppTagEditModal from '../components/AppTagEditModal'
+import ReclassifyModal from '../components/ReclassifyModal'
 interface KnownApp {
   app_name: string
   rule?: AppCategoryRule
 }
-
 export default function AppTags() {
-  const toast = useToast()
   const [search, setSearch] = useState('')
   const [editingApp, setEditingApp] = useState<KnownApp | null>(null)
   const [reclassifyOpen, setReclassifyOpen] = useState(false)
   const [iconUrls, setIconUrls] = useState<Record<string, string>>({})
-
   const { data, loading, error, refresh } = useAsyncData<{ apps: KnownApp[] }>(
     async () => getKnownApps(),
     [],
   )
-
   const apps = data?.apps || []
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return apps
@@ -40,9 +28,7 @@ export default function AppTags() {
         a.rule?.display_name?.toLowerCase().includes(q),
     )
   }, [apps, search])
-
   const appsKey = useMemo(() => apps.map((a) => a.app_name).join('|'), [apps])
-
   // 加载图标 URL
   useEffect(() => {
     let cancelled = false
@@ -60,12 +46,9 @@ export default function AppTags() {
       cancelled = true
     }
   }, [appsKey])
-
   const displayName = (app: KnownApp) =>
     app.rule?.display_name || app.app_name.replace(/\.exe$/i, '')
-
   if (error) return <ApiErrorDisplay error={error} onRetry={refresh} />
-
   return (
     <div className="animate-fade-in space-y-5">
       <div className="flex items-center justify-between gap-4">
@@ -99,7 +82,6 @@ export default function AppTags() {
           </div>
         </div>
       </div>
-
       {loading ? (
         <div className="text-cd-text-tertiary animate-pulse">加载中...</div>
       ) : filtered.length === 0 ? (
@@ -147,7 +129,6 @@ export default function AppTags() {
                     </span>
                   )}
                 </div>
-
                 {/* 标签预览 */}
                 <div className="flex flex-wrap gap-1.5">
                   {tags.length > 0 ? (
@@ -168,7 +149,6 @@ export default function AppTags() {
                     <span className="text-[10px] text-cd-text-tertiary">未设置标签，使用默认规则</span>
                   )}
                 </div>
-
                 {/* 操作按钮 */}
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <button
@@ -183,14 +163,12 @@ export default function AppTags() {
           })}
         </div>
       )}
-
       <AppTagEditModal
         open={editingApp !== null}
         onClose={() => setEditingApp(null)}
         app={editingApp}
         onSaved={refresh}
       />
-
       <ReclassifyModal
         open={reclassifyOpen}
         onClose={() => setReclassifyOpen(false)}

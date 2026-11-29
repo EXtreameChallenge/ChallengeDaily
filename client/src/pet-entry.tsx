@@ -1,19 +1,13 @@
-import { StrictMode, useState, useCallback } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import Pet from './components/Pet'
 import './pet.css'
 
+import Pet from './components/Pet'
 function PetApp() {
-  const [visible, setVisible] = useState(true)
-  const handleToggle = useCallback((show: boolean) => {
-    setVisible(show)
-    localStorage.setItem('cd_pet_visible', show ? '1' : '0')
-    window.electronAPI?.togglePet(show)
-  }, [])
+  const [visible] = useState(true)
   if (!visible) return null
   return <Pet />
 }
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <PetApp />

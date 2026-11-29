@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { request } from '../api/client'
 import { FileText, Minus, Code2, Target, Sparkles, Brain } from 'lucide-react'
 
@@ -6,14 +6,12 @@ interface ReportTemplateSelectorProps {
   onSelect: (template: string) => void
   selected: string
 }
-
 interface TemplateItem {
   value: string
   label: string
   desc: string
   icon: React.ReactNode
 }
-
 const HARDCODED_TEMPLATES: TemplateItem[] = [
   {
     value: 'standard',
@@ -52,17 +50,17 @@ const HARDCODED_TEMPLATES: TemplateItem[] = [
     icon: <Brain size={20} />,
   },
 ]
-
 export default function ReportTemplateSelector({ onSelect, selected }: ReportTemplateSelectorProps) {
   const [templates, setTemplates] = useState<TemplateItem[]>(HARDCODED_TEMPLATES)
-
   useEffect(() => {
     request('/api/report/templates')
-      .then((data: { templates?: { value: string; label: string }[] }) => {
-        if (data?.templates?.length) {
+      .then((raw) => {
+        const data = raw as { templates?: { value: string; label: string }[] }
+        const remoteList = data.templates
+        if (remoteList?.length) {
           setTemplates(prev =>
             prev.map(t => {
-              const remote = data.templates.find(r => r.value === t.value)
+              const remote = remoteList.find(r => r.value === t.value)
               return remote ? { ...t, label: remote.label } : t
             })
           )
@@ -70,7 +68,6 @@ export default function ReportTemplateSelector({ onSelect, selected }: ReportTem
       })
       .catch(() => {})
   }, [])
-
   return (
     <div className="grid grid-cols-3 gap-3">
       {templates.map(t => {

@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-
 interface Window {
   electronAPI?: {
     minimize: () => void
@@ -34,8 +33,13 @@ interface Window {
     getAutoStart: () => Promise<boolean>
     setAutoStart: (enabled: boolean) => Promise<boolean>
     windowsHello?: (reason?: string) => Promise<{ success: boolean; error?: string }>
+    /** 待办悬浮窗与主窗口通信（可选，主进程未注册时为 undefined） */
+    todoFloating?: {
+      dragStart?: (pos: { mouseX: number; mouseY: number }) => void
+      dragEnd?: () => void
+      openMainTodo?: () => void
+    }
   }
   _petVisible?: boolean
 }
-
 declare module 'lunar-javascript'

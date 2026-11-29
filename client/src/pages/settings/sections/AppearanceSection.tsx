@@ -9,7 +9,6 @@ interface AppearanceSectionProps {
   handleTogglePet: (show: boolean) => void
   handleToggleAutoStart: (enabled: boolean) => void
 }
-
 export function AppearanceSection({ highlighted, petVisible, autoStart, handleTogglePet, handleToggleAutoStart }: AppearanceSectionProps) {
   const {
     theme, effectiveTheme, setThemeExplicit,
@@ -32,7 +31,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
           <Palette size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">外观设置</h2>
         </div>
-
         <div className="space-y-4">
           {/* 皮肤 */}
           <div>
@@ -102,7 +100,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
               切换整体色温与底纹风格，当前：{SKIN_PRESETS[skinIndex].name}
             </p>
           </div>
-
           {/* 深色模式 — P14-1：三态选择（亮色/深色/跟随系统） */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -129,7 +126,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
               ))}
             </div>
           </div>
-
           {/* 桌面宠物 */}
           <div className="flex items-center justify-between">
             <div>
@@ -141,7 +137,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
             </div>
             <ToggleSwitch checked={petVisible} onChange={handleTogglePet} />
           </div>
-
           {/* 开机自启动 */}
           <div className="flex items-center justify-between">
             <div>
@@ -153,7 +148,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
             </div>
             <ToggleSwitch checked={autoStart} onChange={handleToggleAutoStart} />
           </div>
-
           {/* 主题色 */}
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -173,7 +167,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
                   style={{
                     backgroundColor: effectiveTheme === 'dark' ? preset.dark : preset.light,
                     ringColor: effectiveTheme === 'dark' ? preset.dark : preset.light,
-                    // @ts-ignore ring-offset-color not in CSSProperties
                     '--tw-ring-color': effectiveTheme === 'dark' ? preset.dark : preset.light,
                   } as React.CSSProperties}
                   title={preset.name}
@@ -209,7 +202,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
               )}
             </div>
           </div>
-
           {/* 字体 */}
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -247,7 +239,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
               <span className="text-[11px] text-cd-text-secondary w-10 text-right">{Math.round(fontScale * 100)}%</span>
             </div>
           </div>
-
           {/* 圆角 */}
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -270,7 +261,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
             </div>
             <p className="text-[10px] text-cd-text-tertiary mt-1.5">调整卡片和按钮的圆角大小，实时生效</p>
           </div>
-
           {/* 阴影强度 */}
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -293,7 +283,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
             </div>
             <p className="text-[10px] text-cd-text-tertiary mt-1.5">调整界面阴影深度，实时生效</p>
           </div>
-
           {/* 界面整体透明度 */}
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -316,7 +305,6 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
             </div>
             <p className="text-[10px] text-cd-text-tertiary mt-1.5">调节毛玻璃背景透明度，实时生效</p>
           </div>
-
           {/* 侧边栏毛玻璃 */}
           <div className="flex items-center justify-between">
             <div>
@@ -332,5 +320,3 @@ export function AppearanceSection({ highlighted, petVisible, autoStart, handleTo
       </section>
   )
 }
-
-

@@ -1,25 +1,22 @@
 import { useEffect, useMemo, useState, useCallback, useRef, type ReactNode } from 'react'
-import dayjs from 'dayjs'
 import { Solar } from 'lunar-javascript'
-import { MapPin, Navigation, CloudSun, Cloud, CloudRain, Snowflake, Wind, Zap, Brain, RefreshCw, Lightbulb, AlertTriangle, Trophy, Sparkles, Eye, Compass } from 'lucide-react'
+import { MapPin, Navigation, CloudSun, Cloud, CloudRain, Snowflake, Wind, Zap, Brain, RefreshCw, Sparkles } from 'lucide-react'
 import { request } from '../api/client'
 import { useGrowthStore } from '../stores/growthStore'
 
+import dayjs from 'dayjs'
 interface HeroInfoProps {
   todayDurationMin: number
 }
-
 interface WeatherInfo {
   temp: number
   code: number
   city?: string
 }
-
 interface InsightTag {
   type: 'mood' | 'care' | 'achievement' | 'reminder'
   text: string
 }
-
 interface InsightData {
   summary: string
   structured?: {
@@ -30,19 +27,7 @@ interface InsightData {
     tips: string[]
   }
 }
-
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-
-const WEATHER_EMOJI: Record<number, string> = {
-  0: '☀️',
-  1: '🌤️', 2: '⛅', 3: '☁️',
-  45: '🌫️', 48: '🌫️',
-  51: '🌦️', 53: '🌦️', 55: '🌧️',
-  61: '🌧️', 63: '🌧️', 65: '🌧️',
-  71: '🌨️', 73: '🌨️', 75: '🌨️',
-  95: '⛈️', 96: '⛈️', 99: '⛈️',
-}
-
 function getWeatherIcon(code: number) {
   if (code <= 1) return <CloudSun size={18} className="text-cd-green" />
   if (code <= 3) return <CloudSun size={18} className="text-cd-text-secondary" />
@@ -52,7 +37,6 @@ function getWeatherIcon(code: number) {
   if (code <= 99) return <Zap size={18} className="text-yellow-400" />
   return <CloudSun size={18} className="text-cd-text-secondary" />
 }
-
 function getWeatherText(code: number) {
   if (code === 0) return '晴朗'
   if (code <= 3) return '多云'
@@ -63,7 +47,6 @@ function getWeatherText(code: number) {
   if (code <= 99) return '雷阵雨'
   return '未知'
 }
-
 const tzCity = (() => {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -83,7 +66,6 @@ const tzCity = (() => {
     return '本地'
   }
 })()
-
 /** 把故事里的数字、时间、百分比高亮，方便一眼看到重点 */
 function highlightStory(text: string): ReactNode[] {
   const result: ReactNode[] = []
@@ -107,8 +89,7 @@ function highlightStory(text: string): ReactNode[] {
   }
   return result
 }
-
-export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
+export default function HeroInfo(_props: HeroInfoProps) {
   const [now, setNow] = useState(dayjs())
   const [weather, setWeather] = useState<WeatherInfo | null>(null)
   const [city, setCity] = useState<string>(tzCity)
@@ -119,14 +100,11 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
   // 用于在 setTimeout/setInterval 闭包中读取最新的 insight，避免陈旧闭包
   const insightRef = useRef<InsightData | null>(null)
   useEffect(() => { insightRef.current = insight }, [insight])
-
   // ── 成长系统（等级 + 人生进度） ──
-  const { level, totalExp, currentLevelExp, expToNext, streakDays, lifeProgress, fetchLifeProgress } = useGrowthStore()
-
+  const { level, currentLevelExp, expToNext, streakDays, lifeProgress, fetchLifeProgress } = useGrowthStore()
   useEffect(() => {
     fetchLifeProgress()
   }, [fetchLifeProgress])
-
   // 实时更新时间 — 每秒刷新，显示 HH:mm:ss
   useEffect(() => {
     const timer = setInterval(() => {
@@ -134,7 +112,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
     }, 1000)
     return () => clearInterval(timer)
   }, [])
-
   // 农历
   const lunarText = useMemo(() => {
     const solar = Solar.fromYmd(now.year(), now.month() + 1, now.date())
@@ -144,13 +121,11 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
     const term = lunar.getJieQi()
     return `农历${month}月${day}${term ? ` · ${term}` : ''}`
   }, [now])
-
   // 获取定位 + 天气（Windows 系统定位 → 浏览器 GPS → 多 IP 源 → 时区兜底）
   useEffect(() => {
     setLoadingWeather(true)
     let cancelled = false
     const done = () => { if (!cancelled) setLoadingWeather(false) }
-
     const fetchWeather = async (lat: number, lon: number) => {
       const res = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`,
@@ -164,7 +139,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
         })
       }
     }
-
     // 逆地理编码：从坐标解析出城市 + 精确位置（街道/建筑/POI）
     const fetchCityByCoords = async (lat: number, lon: number, precise = false) => {
       // ── 第一层：BigDataCloud（免费，返回 neighbourhood / POI / locality 字段）──
@@ -176,7 +150,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
         const data = await res.json()
         const cityName = data.city || data.locality || data.principalSubdivision
         if (cityName && !cancelled) setCity(cityName)
-
         // 提取精确位置：locality(区县) > POI > neighbourhood
         const poiParts: string[] = []
         // 区县级别（BigDataCloud 对中国支持较好）
@@ -195,7 +168,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
           setPreciseLocation(poiParts.join(' · '))
         }
       } catch { /* ignore */ }
-
       // ── 第二层：Nominatim（OSM，高精度坐标时解析到建筑/道路级，国内可能超时）──
       if (!precise) return
       try {
@@ -208,7 +180,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
         )
         const data = await res.json()
         const addr = data.address || {}
-
         const place =
           addr.building ||
           addr.college ||
@@ -225,7 +196,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
           addr.quarter ||
           addr.neighbourhood ||
           addr.road
-
         if (place && !cancelled) {
           const currentPrecise = preciseLocation
           if (!currentPrecise) {
@@ -247,7 +217,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
         }
       } catch { /* Nominatim 国内经常超时，静默忽略 */ }
     }
-
     const fetchWeatherByCityName = async (name: string) => {
       try {
         const res = await fetch(
@@ -264,7 +233,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       } catch { /* ignore */ }
       return false
     }
-
     const tryWindowsLocation = async (): Promise<boolean> => {
       try {
         const loc = await window.electronAPI?.getWindowsLocation?.()
@@ -280,7 +248,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       }
       return false
     }
-
     const tryBrowserGeo = async (): Promise<boolean> => {
       return new Promise((resolve) => {
         if (!('geolocation' in navigator)) return resolve(false)
@@ -302,7 +269,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
         )
       })
     }
-
     // 百度智能云免费 IP 定位（国内最准，无需 Key，返回 WGS84 坐标）
     const tryBaiduQifu = async (): Promise<boolean> => {
       try {
@@ -324,7 +290,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       } catch { /* try next */ }
       return false
     }
-
     // 腾讯 IP 定位（需要 Key 才能返回坐标，无 Key 时仅返回城市名）
     const tryTencentIP = async (): Promise<boolean> => {
       try {
@@ -351,7 +316,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       } catch { /* try next */ }
       return false
     }
-
     // 搜狐免费 IP 城市（只返回城市名，用 open-meteo 地理编码转坐标）
     const trySohu = async (): Promise<boolean> => {
       try {
@@ -367,7 +331,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       } catch { /* try next */ }
       return false
     }
-
     // 新浪免费 IP 城市
     const trySina = async (): Promise<boolean> => {
       try {
@@ -383,7 +346,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       } catch { /* try next */ }
       return false
     }
-
     // 海外 IP 定位兜底
     // ipinfo.io 对国内 IP 最准确（实测返回真实城市），优先使用
     // ipapi.co / ip-api.com 对国内 IP 经常 403 或返回笼统城市
@@ -420,7 +382,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       }
       return false
     }
-
     const run = async () => {
       if (await tryWindowsLocation()) return done()
       if (await tryBrowserGeo()) return done()
@@ -435,11 +396,9 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       await fetchWeatherByCityName(tzCity)
       done()
     }
-
     run()
     return () => { cancelled = true }
   }, [])
-
   // 获取 AI 洞察（基于真实活动数据的分析，非空话寄语）
   // silent=true 时为后台轮询，不显示loading闪烁；silent=false 为用户主动刷新或首次加载
   const fetchInsight = useCallback((force = false, silent = false) => {
@@ -456,7 +415,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       })
       .finally(() => { if (!silent) setLoadingInsight(false) })
   }, [])
-
   useEffect(() => {
     fetchInsight()
     // 启动后 3 秒再拉一次，避免后端初始化未完成导致空数据
@@ -471,24 +429,19 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
       clearInterval(timer)
     }
   }, [fetchInsight])
-
   // 日/周/月进度
   const progressData = useMemo(() => {
     const nowMin = now.hour() * 60 + now.minute()
     const dayPct = Math.round(nowMin / (24 * 60) * 100)
-
     // 周进度：周一 00:00 为起点，周日 23:59 为终点
     const dayOfWeek = now.day() === 0 ? 6 : now.day() - 1  // 周一=0 ... 周日=6
     const weekPct = Math.round(((dayOfWeek * 24 * 60 + nowMin) / (7 * 24 * 60)) * 100)
-
     // 月进度
     const daysInMonth = now.daysInMonth()
     const dayOfMonth = now.date()
     const monthPct = Math.round(((dayOfMonth - 1 + nowMin / (24 * 60)) / daysInMonth) * 100)
-
     return { dayPct, weekPct, monthPct }
   }, [now])
-
   return (
     <div>
       {/* 第一行：时间日期 + 天气位置 + 进度 — 自适应布局 */}
@@ -504,10 +457,8 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
             <div className="text-sm text-cd-text-tertiary font-display">{lunarText}</div>
           </div>
         </div>
-
         {/* 分隔线 */}
         <div className="h-10 w-px bg-cd-border shrink-0 hidden sm:block" />
-
         {/* 位置 + 天气 — 纵向排列 */}
         <div className="flex flex-col gap-1 shrink-0">
           <div className="flex items-center gap-1.5 text-sm text-cd-text-secondary">
@@ -533,10 +484,8 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
             </div>
           ) : null}
         </div>
-
         {/* 分隔线 */}
         <div className="h-10 w-px bg-cd-border shrink-0 hidden sm:block" />
-
         {/* 日/周/月进度 — 纵向排列 */}
         <div className="flex flex-col gap-1 shrink-0">
           {[
@@ -559,10 +508,8 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
             </div>
           ))}
         </div>
-
         {/* 分隔线 */}
         <div className="h-10 w-px bg-cd-border shrink-0 hidden sm:block" />
-
         {/* 等级 + 人生进度 */}
         <div className="flex flex-col gap-1.5 shrink-0">
           {/* 等级 */}
@@ -581,7 +528,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
               Lv.{level}
             </span>
           </div>
-
           {/* 人生进度（QuantLife 灵感） */}
           {lifeProgress && (
             <div className="flex items-center gap-2">
@@ -600,7 +546,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
               </span>
             </div>
           )}
-
           {/* 连续天数 */}
           {streakDays > 0 && (
             <div className="flex items-center gap-1.5">
@@ -610,7 +555,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
           )}
         </div>
       </div>
-
       {/* 第二行：AI 洞察（温柔朋友风格） */}
       <div className="mt-4">
         <div className="flex items-center gap-1.5 mb-2">
@@ -641,12 +585,10 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
                   </span>
                   <p className="text-xl text-cd-text font-semibold leading-snug">{insight.structured.headline || insight.summary}</p>
                 </div>
-
                 {/* 主体：朋友式小作文，字号加大、行距宽松，数字高亮 */}
                 {insight.structured.story && (
                   <p className="text-lg text-cd-text-secondary leading-[1.8]">{highlightStory(insight.structured.story)}</p>
                 )}
-
                 {/* 可爱的情绪/关怀标签 */}
                 {insight.structured.tags.length > 0 && (
                   <div className="flex flex-wrap gap-2">
@@ -668,7 +610,6 @@ export default function HeroInfo({ todayDurationMin }: HeroInfoProps) {
                     })}
                   </div>
                 )}
-
                 {/* 温柔小建议 */}
                 {insight.structured.tips.length > 0 && (
                     <div className="flex items-start gap-2.5 pt-2 border-t border-purple-200/30 dark:border-white/5">

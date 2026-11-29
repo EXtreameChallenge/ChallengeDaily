@@ -1,9 +1,9 @@
-import dayjs from 'dayjs'
 import type { MemoryStatus } from '../../../api/client'
 import type { MubuDoc, MubuStatus, MubuStatusInfo } from '../mubu'
 import { MUBU_STATUS_META } from '../mubu'
 import { Cloud, XCircle, Loader2, RefreshCw, Search, FileUp, Brain } from 'lucide-react'
 
+import dayjs from 'dayjs'
 interface MubuSectionProps {
   highlighted: boolean
   mubuStatus: MubuStatus
@@ -21,7 +21,6 @@ interface MubuSectionProps {
   handleOpmlImport: (e: React.ChangeEvent<HTMLInputElement>) => void
   memoryStatus: MemoryStatus | null
 }
-
 export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mubuSyncing, mubuSearchQuery, mubuSearching, mubuSearchResults, handleMubuLogin, handleMubuSync, handleMubuSearch, opmlUploading, opmlFileInputRef, handleOpmlImport, memoryStatus }: MubuSectionProps) {
   return (
       <section
@@ -35,7 +34,6 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
         <div className="text-xs text-cd-text-tertiary">
           登录幕布账号后，可将文档同步至本地，便于日报与活动关联引用。
         </div>
-
         {/* 同步状态 + 文档统计 */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -55,7 +53,6 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
             ) : '—'}
           </div>
         </div>
-
         {/* Cookie 失效引导 */}
         {mubuStatus === 'cookie_invalid' && (
           <div className="rounded-xl border border-cd-red/30 bg-cd-red-light px-4 py-3 space-y-2">
@@ -76,7 +73,6 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
             </button>
           </div>
         )}
-
         {/* 操作按钮 */}
         <div className="flex flex-wrap gap-3">
           <button
@@ -97,7 +93,6 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
             {mubuSyncing ? '同步中...' : '立即同步'}
           </button>
         </div>
-
         {/* 搜索已同步文档 */}
         <div>
           <label className="text-xs text-cd-text-secondary block mb-1">搜索已同步文档</label>
@@ -153,19 +148,16 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
             <p className="text-[10px] text-cd-text-tertiary mt-1.5">无匹配文档</p>
           )}
         </div>
-
         <div className="text-xs text-cd-text-tertiary space-y-1">
           <p>• 首次使用请点击「登录幕布」完成账号授权</p>
           <p>• Cookie 失效时请重新登录以恢复同步</p>
         </div>
-
         {/* ── OPML 导入 & 记忆向量化 ── */}
         <div className="pt-3 border-t border-cd-border space-y-3">
           <div className="flex items-center gap-1.5">
             <FileUp size={12} className="text-cd-text-tertiary" />
             <span className="text-xs font-semibold text-cd-text-secondary">OPML 导入 & 记忆向量化</span>
           </div>
-
           {/* OPML 文件导入 */}
           <div className="flex items-center gap-3 flex-wrap">
             <label className="flex items-center gap-1.5 px-4 py-1.5 rounded-2xl text-xs font-medium bg-cd-bg-secondary text-cd-text-secondary hover:bg-cd-hover transition-colors border border-cd-border cursor-pointer disabled:opacity-50">
@@ -188,7 +180,6 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
               管理记忆
             </a>
           </div>
-
           {/* 向量化状态显示 */}
           {memoryStatus ? (
             <div className="bg-cd-bg-secondary rounded-2xl p-3 border border-cd-border space-y-2">
@@ -228,7 +219,6 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
               记忆系统未启用或后端暂未就绪
             </div>
           )}
-
           <div className="text-[10px] text-cd-text-tertiary space-y-1">
             <p>• 支持从其他笔记软件导出的 OPML 文件批量导入文档大纲</p>
             <p>• 导入的文档会自动抽取事实并写入记忆库，供语义检索使用</p>
@@ -237,5 +227,3 @@ export function MubuSection({ highlighted, mubuStatus, mubuInfo, mubuLogging, mu
       </section>
   )
 }
-
-

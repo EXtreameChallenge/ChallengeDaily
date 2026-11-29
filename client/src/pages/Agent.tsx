@@ -1,40 +1,13 @@
 import { useState, useEffect } from 'react'
-import {
-  Bot,
-  Zap,
-  Globe,
-  Send,
-  Plus,
-  Trash2,
-  Power,
-  PowerOff,
-  Loader2,
-  CheckCircle,
-  XCircle,
-  Link2 as LinkIcon,
-  Clock,
-  FileText,
-  Timer,
-} from 'lucide-react'
-import {
-  getWebhooks,
-  deleteWebhook,
-  testWebhook,
-  toggleWebhook,
-  triggerAutoReport,
-  getAutoReportConfig,
-  updateAutoReportConfig,
-  type Webhook,
-  type AutoReportConfig,
-} from '../api/client'
+import { Bot, Zap, Globe, Send, Plus, Trash2, Power, PowerOff, Loader2, CheckCircle, XCircle, Link2 as LinkIcon, Clock, FileText, Timer } from 'lucide-react'
+import { getWebhooks, deleteWebhook, testWebhook, toggleWebhook, triggerAutoReport, getAutoReportConfig, updateAutoReportConfig, type Webhook, type AutoReportConfig } from '../api/client'
 import { ToggleSwitch, useAsyncData, ApiErrorDisplay } from '../components/shared'
 import { useToast } from '../components/Toast'
+
 import WebhookCreateModal from '../components/WebhookCreateModal'
 import AgentPanel from '../components/AgentPanel'
 import WorkflowEditor from './WorkflowEditor'
-
 type AgentData = { webhooks: Webhook[]; autoConfig: AutoReportConfig }
-
 export default function AgentPage() {
   const toast = useToast()
   // 添加表单
@@ -48,7 +21,6 @@ export default function AgentPage() {
   // 自动日报配置（本地缓存，用于受控表单）
   const [autoConfig, setAutoConfig] = useState<{ enabled: boolean; auto_time: string; auto_push: boolean }>({ enabled: false, auto_time: '18:00', auto_push: true })
   const [autoSaving, setAutoSaving] = useState(false)
-
   const { data, loading, error, refresh } = useAsyncData<AgentData>(
     async () => {
       const [whData, arConfig] = await Promise.all([getWebhooks(), getAutoReportConfig()])
@@ -56,14 +28,11 @@ export default function AgentPage() {
     },
     [],
   )
-
   const webhooks = data?.webhooks || []
-
   // 同步远程配置到本地表单
   useEffect(() => {
     if (data?.autoConfig) setAutoConfig(data.autoConfig)
   }, [data?.autoConfig])
-
   const handleDelete = async (id: string) => {
     if (!window.confirm('确定删除该 Webhook？')) return
     try {
@@ -75,7 +44,6 @@ export default function AgentPage() {
       toast.error('删除 Webhook 失败')
     }
   }
-
   const handleTest = async (id: string) => {
     setTestingId(id)
     try {
@@ -87,7 +55,6 @@ export default function AgentPage() {
       setTestingId(null)
     }
   }
-
   const handleToggle = async (id: string) => {
     try {
       await toggleWebhook(id)
@@ -96,7 +63,6 @@ export default function AgentPage() {
       console.error('Failed to toggle webhook:', err)
     }
   }
-
   const handleAutoPush = async () => {
     setPushing(true)
     setPushResult(null)
@@ -109,7 +75,6 @@ export default function AgentPage() {
       setPushing(false)
     }
   }
-
   const saveAutoConfig = async (updates: Partial<typeof autoConfig>) => {
     const newConfig = { ...autoConfig, ...updates }
     setAutoConfig(newConfig)
@@ -123,14 +88,12 @@ export default function AgentPage() {
       setAutoSaving(false)
     }
   }
-
   const WH_TYPE_INFO: Record<string, { label: string; color: string; desc: string }> = {
     feishu: { label: '飞书', color: '#3370FF', desc: '飞书群机器人 Webhook' },
     dingtalk: { label: '钉钉', color: '#0089FF', desc: '钉钉群自定义机器人' },
     wecom: { label: '企业微信', color: '#07C160', desc: '企业微信群机器人' },
     custom: { label: '自定义', color: 'var(--cd-text-tertiary)', desc: '自定义 HTTP Webhook' },
   }
-
   return (
     <div className="animate-fade-in space-y-5">
       <div className="flex items-center justify-between">
@@ -143,10 +106,8 @@ export default function AgentPage() {
           添加推送
         </button>
       </div>
-
       {/* ─── 错误提示 ──────────────────────── */}
       {error && <ApiErrorDisplay error={error} onRetry={refresh} />}
-
       {/* ─── 自动推送 ──────────────────────── */}
       <section className="card space-y-4">
         <div className="flex items-center gap-2">
@@ -174,7 +135,6 @@ export default function AgentPage() {
           </div>
         )}
       </section>
-
       {/* ─── 定时自动日报 ──────────────────── */}
       <section className="card space-y-4">
         <div className="flex items-center justify-between">
@@ -215,10 +175,8 @@ export default function AgentPage() {
           </div>
         )}
       </section>
-
       {/* ─── 添加 Webhook 弹窗 ──────────────────── */}
       <WebhookCreateModal open={showAdd} onClose={() => setShowAdd(false)} onCreated={refresh} />
-
       {/* ─── Webhook 列表 ─────────────────── */}
       <section className="card space-y-4">
         <div className="flex items-center gap-2">
@@ -228,7 +186,6 @@ export default function AgentPage() {
             {webhooks.filter(w => w.enabled).length}/{webhooks.length} 启用
           </span>
         </div>
-
         {loading ? (
           <div className="text-xs text-cd-text-tertiary animate-pulse">加载中...</div>
         ) : webhooks.length === 0 ? (
@@ -300,7 +257,6 @@ export default function AgentPage() {
           </div>
         ))}
       </section>
-
       {/* ─── Agent 功能说明 ─────────────────── */}
       <section className="card space-y-3">
         <div className="flex items-center gap-2">
@@ -333,7 +289,6 @@ export default function AgentPage() {
           ))}
         </div>
       </section>
-
       {/* ─── Agent 运行控制台 ─────────────────── */}
       <section className="card">
         <div className="flex items-center gap-2 mb-3">
@@ -343,7 +298,6 @@ export default function AgentPage() {
         </div>
         <AgentPanel />
       </section>
-
       {/* ─── 自动化规则（原 WorkflowEditor） ─────────────────── */}
       <section className="card !p-0 overflow-hidden">
         <WorkflowEditor />

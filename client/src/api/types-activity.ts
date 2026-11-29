@@ -1,5 +1,4 @@
 // ── 核心活动类型定义 ──
-
 export interface CollectorStatus {
   running: boolean
   paused: boolean
@@ -8,7 +7,6 @@ export interface CollectorStatus {
   screenshots_size_mb: number
   ai_enabled: boolean
 }
-
 export interface TodayStats {
   date: string
   total_duration_min: number
@@ -19,7 +17,6 @@ export interface TodayStats {
   total_activities?: number
   current_activity?: string | null
 }
-
 export interface VisibleWindow {
   app_name: string
   window_title: string
@@ -35,7 +32,6 @@ export interface VisibleWindow {
     height: number
   }
 }
-
 export interface Activity {
   id: number
   timestamp: string
@@ -48,19 +44,16 @@ export interface Activity {
   duration_min: number
   windows?: VisibleWindow[]
 }
-
 export interface ReportContent {
   date: string
   content: string
   template: string
 }
-
 export interface AppUsageContent {
   title: string
   duration_min: number
   percentage: number
 }
-
 export interface AppUsage {
   app_name: string
   app_name_raw: string
@@ -72,7 +65,6 @@ export interface AppUsage {
   /** 不同窗口标题数量 */
   window_count?: number
 }
-
 export interface AppCategoryRule {
   id: number
   app_name: string
@@ -83,7 +75,6 @@ export interface AppCategoryRule {
   created_at: string
   updated_at: string
 }
-
 export interface BackendSettings {
   exclude_apps: string[]
   screenshot_interval_sec: number
@@ -102,8 +93,13 @@ export interface BackendSettings {
   auto_daily_report?: boolean
   auto_daily_report_hour?: number
   auto_daily_report_template?: string
+  /** 专注严格度档位（standard / strict 等，后端可扩展） */
+  focus_strictness?: string
+  /** 本地诊断遥测开关 */
+  telemetry_enabled?: boolean
+  /** MCP stdio 服务开关 */
+  mcp_enabled?: boolean
 }
-
 export interface ActivityPage {
   activities: Activity[]
   pagination: {
@@ -114,12 +110,10 @@ export interface ActivityPage {
     has_more: boolean
   }
 }
-
 export interface ActivitiesResponse {
   activities: Activity[]
   pagination?: ActivityPage['pagination']
 }
-
 /** 番茄统计汇总（供日报番茄统计卡片渲染） */
 export interface PomodoroSummary {
   date: string
@@ -128,7 +122,6 @@ export interface PomodoroSummary {
   total_min: number
   distractions: number
 }
-
 /** 数据可信度（供日报可信度卡片渲染） */
 export interface DailyCredibility {
   date: string

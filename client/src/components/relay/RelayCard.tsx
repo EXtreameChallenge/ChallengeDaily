@@ -14,7 +14,6 @@ import { X, ChevronRight, Loader2, CheckCircle2, Ban, AlertCircle, HelpCircle, C
  * 动作执行结果来自后端动作端点：
  * - 成功：展示执行结果；不支持：展示后端给出的原因；失败：展示错误提示。
  */
-
 const RUNTIME_META: Record<ActionRuntime['status'], { icon: typeof CheckCircle2; cls: string } | null> = {
   pending: { icon: Loader2, cls: 'text-cd-text-tertiary' },
   ok: { icon: CheckCircle2, cls: 'text-cd-green' },
@@ -22,15 +21,12 @@ const RUNTIME_META: Record<ActionRuntime['status'], { icon: typeof CheckCircle2;
   error: { icon: AlertCircle, cls: 'text-red-400' },
   confirm: { icon: HelpCircle, cls: 'text-cd-accent' },
 }
-
 export function RelayCardView({ card }: { card: RelayCard }) {
   const { dismissCard, executeAction, confirmBlockAction } = useRelayEngine()
-
   return (
     <div className="bg-cd-card border border-cd-green/30 rounded-2xl shadow-lg shadow-cd-green/5 overflow-hidden animate-slide-in-right">
       {/* 顶部色条 */}
       <div className="h-1 bg-gradient-to-r from-cd-green to-cd-purple" />
-
       <div className="p-4">
         {/* 标题行 */}
         <div className="flex items-start justify-between gap-2 mb-2">
@@ -48,12 +44,10 @@ export function RelayCardView({ card }: { card: RelayCard }) {
             </button>
           )}
         </div>
-
         {/* 说明文字 */}
         <p className="text-sm text-cd-text-secondary mb-4 leading-relaxed">
           {card.message}
         </p>
-
         {/* 行动按钮：点击后由后端动作端点执行，状态按后端响应如实展示 */}
         <div className="flex flex-wrap gap-2">
           {card.actions.map((action, idx) => {
@@ -80,7 +74,6 @@ export function RelayCardView({ card }: { card: RelayCard }) {
             )
           })}
         </div>
-
         {/* 动作执行结果 / 原因 / 错误，以及确认框、洞察卡、休息计时等派生 UI */}
         {card.actionRuntimes && Object.entries(card.actionRuntimes).length > 0 && (
           <div className="mt-2 space-y-2">
@@ -93,7 +86,6 @@ export function RelayCardView({ card }: { card: RelayCard }) {
                     {Icon && <Icon size={11} className={pendingCls(rt.status)} />}
                     {rt.message}
                   </p>
-
                   {/* block_app 两阶段：匹配进程预览 + 确认/取消 */}
                   {rt.status === 'confirm' && rt.matches && rt.matches.length > 0 && (
                     <div className="rounded-xl border border-cd-border bg-cd-hover/40 p-2 space-y-1.5">
@@ -122,10 +114,8 @@ export function RelayCardView({ card }: { card: RelayCard }) {
                       </div>
                     </div>
                   )}
-
                   {/* show_insight：真实洞察卡 */}
                   {rt.insight && <InsightBlock payload={rt.insight} />}
-
                   {/* take_break：休息倒计时 */}
                   {rt.breakSession && <BreakTimer session={rt.breakSession} />}
                 </div>
@@ -137,11 +127,9 @@ export function RelayCardView({ card }: { card: RelayCard }) {
     </div>
   )
 }
-
 function pendingCls(status: ActionRuntime['status']): string {
   return status === 'pending' ? 'animate-spin' : ''
 }
-
 // 洞察卡：渲染后端返回的真实洞察载荷
 function InsightBlock({ payload }: { payload: Record<string, unknown> }) {
   const title = typeof payload.title === 'string' ? payload.title : typeof payload.topic === 'string' ? payload.topic : '洞察'
@@ -162,12 +150,10 @@ function InsightBlock({ payload }: { payload: Record<string, unknown> }) {
     </div>
   )
 }
-
 // 休息倒计时：take_break 启动后的本地计时展示
 function BreakTimer({ session }: { session: BreakSession }) {
   const totalSec = Math.max(0, Math.round(session.duration_min * 60))
   const [remaining, setRemaining] = useState(totalSec)
-
   useEffect(() => {
     setRemaining(totalSec)
     if (totalSec <= 0) return
@@ -176,7 +162,6 @@ function BreakTimer({ session }: { session: BreakSession }) {
     }, 1000)
     return () => clearInterval(t)
   }, [totalSec])
-
   const mm = String(Math.floor(remaining / 60)).padStart(2, '0')
   const ss = String(remaining % 60).padStart(2, '0')
   return (
@@ -190,16 +175,13 @@ function BreakTimer({ session }: { session: BreakSession }) {
     </div>
   )
 }
-
 /**
  * 接力卡片容器
  * 固定在右下角，堆叠显示当前活跃的接力卡片
  */
 export function RelayCardContainer() {
   const { cards } = useRelayEngine()
-
   if (cards.length === 0) return null
-
   return (
     <div className="fixed bottom-20 right-4 z-30 flex flex-col gap-3 max-w-sm w-full pointer-events-none">
       {cards.slice(0, 3).map(card => (

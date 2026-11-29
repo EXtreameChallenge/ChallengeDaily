@@ -1,13 +1,11 @@
-﻿import { useState, useCallback, useRef, createContext, useContext, type ReactNode } from 'react'
+import { useState, useCallback, useRef, createContext, useContext, type ReactNode } from 'react'
 import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-react'
 
 type ToastType = 'success' | 'error' | 'warning' | 'info'
-
 interface ToastAction {
   label: string
   onClick: () => void
 }
-
 interface Toast {
   id: number
   type: ToastType
@@ -15,7 +13,6 @@ interface Toast {
   action?: ToastAction
   duration?: number  // 自定义持续时间
 }
-
 interface ToastContextValue {
   toast: (type: ToastType, message: string, options?: { action?: ToastAction; duration?: number }) => void
   success: (message: string, options?: { action?: ToastAction; duration?: number }) => void
@@ -23,21 +20,16 @@ interface ToastContextValue {
   warning: (message: string, options?: { action?: ToastAction; duration?: number }) => void
   info: (message: string, options?: { action?: ToastAction; duration?: number }) => void
 }
-
 const ToastContext = createContext<ToastContextValue | null>(null)
-
 export function useToast(): ToastContextValue {
   const ctx = useContext(ToastContext)
   if (!ctx) throw new Error('useToast must be used within ToastProvider')
   return ctx
 }
-
 let _toastId = 0
-
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
-
   const removeToast = useCallback((id: number) => {
     setToasts(prev => prev.filter(t => t.id !== id))
     const timer = timers.current.get(id)
@@ -46,7 +38,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       timers.current.delete(id)
     }
   }, [])
-
   const addToast = useCallback((type: ToastType, message: string, options?: { action?: ToastAction; duration?: number }) => {
     const id = ++_toastId
     const duration = options?.duration ?? (options?.action ? 6000 : 4000) // 有 action 时延长到 6 秒
@@ -54,7 +45,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => removeToast(id), duration)
     timers.current.set(id, timer)
   }, [removeToast])
-
   const value: ToastContextValue = {
     toast: addToast,
     success: (msg, opts) => addToast('success', msg, opts),
@@ -62,7 +52,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     warning: (msg, opts) => addToast('warning', msg, opts),
     info: (msg, opts) => addToast('info', msg, opts),
   }
-
   const ICON_MAP: Record<ToastType, typeof CheckCircle> = {
     success: CheckCircle,
     error: XCircle,
@@ -75,7 +64,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     warning: '#FF9800',
     info: '#2196F3',
   }
-
   return (
     <ToastContext.Provider value={value}>
       {children}

@@ -9,7 +9,6 @@ interface ProfileSectionProps {
   profileSaving: boolean
   handleSaveProfile: () => void
 }
-
 export function ProfileSection({ profileOpen, setProfileOpen, profileForm, setProfileForm, profileSaving, handleSaveProfile }: ProfileSectionProps) {
   return (
       <section className="card space-y-4">
@@ -26,7 +25,6 @@ export function ProfileSection({ profileOpen, setProfileOpen, profileForm, setPr
             ? <ChevronDown size={16} className="text-cd-text-tertiary" />
             : <ChevronRight size={16} className="text-cd-text-tertiary" />}
         </button>
-
         {profileOpen && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -92,7 +90,6 @@ export function ProfileSection({ profileOpen, setProfileOpen, profileForm, setPr
                 />
               </div>
             </div>
-
             <div>
               <label className="text-xs text-cd-text-secondary block mb-1">工作职责</label>
               <textarea
@@ -103,7 +100,6 @@ export function ProfileSection({ profileOpen, setProfileOpen, profileForm, setPr
                 className="w-full bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl px-3 py-2 text-sm focus:outline-none focus:border-cd-green transition-colors resize-none"
               />
             </div>
-
             <div>
               <label className="text-xs text-cd-text-secondary block mb-1">个人目标</label>
               <textarea
@@ -114,7 +110,6 @@ export function ProfileSection({ profileOpen, setProfileOpen, profileForm, setPr
                 className="w-full bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl px-3 py-2 text-sm focus:outline-none focus:border-cd-green transition-colors resize-none"
               />
             </div>
-
             <div>
               <label className="text-xs text-cd-text-secondary block mb-1">AI 报告偏好风格</label>
               <select
@@ -129,7 +124,6 @@ export function ProfileSection({ profileOpen, setProfileOpen, profileForm, setPr
                 <option value="casual">口语</option>
               </select>
             </div>
-
             <div className="flex items-center gap-3 pt-2">
               <button
                 onClick={handleSaveProfile}
@@ -145,5 +139,3 @@ export function ProfileSection({ profileOpen, setProfileOpen, profileForm, setPr
       </section>
   )
 }
-
-

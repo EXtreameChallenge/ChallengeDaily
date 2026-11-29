@@ -1,16 +1,9 @@
-﻿import { useState, useEffect, useCallback, useRef } from 'react'
-import { getStatus, getSettings, updateSettings, testAiConnection, downloadExportActivities, downloadExportAppUsage, getBackupInfo, downloadBackup, restoreBackup, previewImport, executeImport, request, getMemoryStatus, uploadOpmlFile, type CollectorStatus, type BackendSettings, type MemoryStatus } from '../api/client'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { getStatus, getSettings, updateSettings, testAiConnection, getBackupInfo, restoreBackup, request, getMemoryStatus, uploadOpmlFile, type BackendSettings, type MemoryStatus } from '../api/client'
 import { ToggleSwitch, useTimeout, useAsyncData, ApiErrorDisplay } from '../components/shared'
 import { useToast } from '../components/Toast'
-import { useTheme, ACCENT_PRESETS, FONT_PRESETS, RADIUS_PRESETS, SHADOW_PRESETS, OPACITY_PRESETS, SKIN_PRESETS } from '../components/ThemeContext'
-import { AppLockSettings } from '../components/AppLock'
-import { Shield, Bot, Eye, EyeOff, Server, FileText, ListFilter, Download, Loader2, CheckCircle, XCircle, RotateCcw, Database, Upload, HardDrive, Info, RefreshCw, Palette, Type, GlassWater, Moon, Cat, Rocket, Search, Calendar, GitBranch, Cpu, Cloud, Brain, FileUp, Heart, ChevronDown, ChevronRight, UserRound } from 'lucide-react'
+import { Bot, Eye, EyeOff, Loader2, CheckCircle, XCircle, RotateCcw, Search, Cpu } from 'lucide-react'
 import { getUserProfile, saveUserProfile, type UserProfileData } from '../api/userProfile'
-import dayjs from 'dayjs'
-import CalendarSubscriptionManager from '../components/CalendarSubscriptionManager'
-import GitRepoManager from '../components/GitRepoManager'
-import LocalModelConfigPanel from '../components/LocalModelConfig'
-
 import { AppearanceSection } from './settings/sections/AppearanceSection'
 import { CollectSection } from './settings/sections/CollectSection'
 import { FocusSection } from './settings/sections/FocusSection'
@@ -28,9 +21,10 @@ import { PrivacySection } from './settings/sections/PrivacySection'
 import { AboutSection } from './settings/sections/AboutSection'
 import { DataImportSection } from './settings/sections/DataImportSection'
 
+import dayjs from 'dayjs'
+import LocalModelConfigPanel from '../components/LocalModelConfig'
 // ── 幕布文档接入 ──
 type MubuStatus = 'idle' | 'syncing' | 'synced' | 'cookie_invalid' | 'error' | 'unknown'
-
 interface MubuStatusInfo {
   doc_count: number
   last_sync: string | null
@@ -38,14 +32,12 @@ interface MubuStatusInfo {
   cookie_valid?: boolean
   message?: string
 }
-
 interface MubuDoc {
   id: string | number
   title: string
   url?: string
   updated_at?: string
 }
-
 // 将后端/IPC 返回的同步状态字符串归一化为前端枚举
 function normalizeMubuStatus(s: string | undefined | null): MubuStatus {
   const v = (s || '').toLowerCase()
@@ -56,30 +48,8 @@ function normalizeMubuStatus(s: string | undefined | null): MubuStatus {
   if (v.includes('error') || v.includes('fail')) return 'error'
   return 'idle'
 }
-
-const MUBU_STATUS_META: Record<MubuStatus, { label: string; className: string }> = {
-  idle: { label: '未同步', className: 'bg-cd-bg-secondary text-cd-text-tertiary' },
-  syncing: { label: '同步中', className: 'bg-cd-green-light text-cd-green' },
-  synced: { label: '已同步', className: 'bg-cd-green-light text-cd-green' },
-  cookie_invalid: { label: 'Cookie 失效', className: 'bg-cd-red-light text-cd-red' },
-  error: { label: '错误', className: 'bg-cd-red-light text-cd-red' },
-  unknown: { label: '未知', className: 'bg-cd-bg-secondary text-cd-text-tertiary' },
-}
-
 export default function Settings() {
   const toast = useToast()
-  const {
-    theme, effectiveTheme, setThemeExplicit,
-    accentIndex, setAccentIndex,
-    fontIndex, setFontIndex,
-    sidebarTranslucent, setSidebarTranslucent,
-    radiusIndex, setRadiusIndex,
-    shadowIndex, setShadowIndex,
-    opacityIndex, setOpacityIndex,
-    skinIndex, setSkinIndex,
-    customAccent, setCustomAccent,
-    fontScale, setFontScale,
-  } = useTheme()
   const [aiEnabled, setAiEnabled] = useState(false)
   const [apiKey, setApiKey] = useState('')
   const [apiBase, setApiBase] = useState('https://open.bigmodel.cn/api/paas/v4')
@@ -104,7 +74,6 @@ export default function Settings() {
   const [exportEnd, setExportEnd] = useState(dayjs().format('YYYY-MM-DD'))
   // 备份/恢复
   const [restoring, setRestoring] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   // 检查更新 setTimeout 计时器引用，用于组件卸载时清理
   const checkUpdateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // 关于与更新
@@ -153,7 +122,6 @@ export default function Settings() {
     responsibilities: '', industry: '', work_years: null,
     goals: '', report_style: '',
   })
-
   const handleSearch = (query: string) => {
     setSearchQuery(query)
     if (!query.trim()) { setHighlightedSection(''); return }
@@ -175,7 +143,6 @@ export default function Settings() {
     return () => window.removeEventListener('cd-pet-visible-change', sync)
   }, [])
   // 个人习惯配置已迁移至「深度画像」页面
-
   const handleTogglePet = (show: boolean) => {
     setPetVisible(show)
     ;(window as any)._petVisible = show
@@ -184,7 +151,6 @@ export default function Settings() {
     // 通过 IPC 控制独立宠物窗口的显示/隐藏
     window.electronAPI?.togglePet(show)
   }
-
   const handleToggleAutoStart = async (enabled: boolean) => {
     try {
       await window.electronAPI?.setAutoStart(enabled)
@@ -194,10 +160,8 @@ export default function Settings() {
       toast.error('设置开机自启动失败')
     }
   }
-
   // 安全 setTimeout — saved 状态自动消失
   useTimeout(() => setSaved(false), saved ? 2000 : null)
-
   const { data: initialData, loading, error, refresh: refreshData } = useAsyncData(async () => {
     const [s, settings, bInfo] = await Promise.all([
       getStatus(),
@@ -206,10 +170,8 @@ export default function Settings() {
     ])
     return { status: s, settings, backupInfo: bInfo }
   }, [])
-
   const status = initialData?.status ?? null
   const backupInfo = initialData?.backupInfo ?? null
-
   useEffect(() => {
     if (!initialData) return
     const { status: s, settings } = initialData
@@ -238,7 +200,6 @@ export default function Settings() {
     setTelemetryEnabled(!!(settings as any).telemetry_enabled)
     setMcpEnabled(!!(settings as any).mcp_enabled)
   }, [initialData])
-
   // 企微日报配置：读取真实通道配置，未配置时明确显示“未配置”
   const loadWecomConfig = useCallback(async () => {
     try {
@@ -252,11 +213,9 @@ export default function Settings() {
       setWecomConfigured(false)
     }
   }, [])
-
   useEffect(() => {
     void loadWecomConfig()
   }, [loadWecomConfig])
-
   const handleSaveWecom = async () => {
     const url = wecomWebhook.trim()
     if (!url) {
@@ -294,7 +253,6 @@ export default function Settings() {
       setWecomBusy(false)
     }
   }
-
   // 获取应用版本 & 开机自启动状态
   useEffect(() => {
     if (window.electronAPI?.getAppVersion) {
@@ -304,7 +262,6 @@ export default function Settings() {
       window.electronAPI.getAutoStart().then(v => setAutoStart(v))
     }
   }, [])
-
   // 我的资料：加载用户画像
   useEffect(() => {
     getUserProfile()
@@ -323,7 +280,6 @@ export default function Settings() {
       })
       .catch(() => { /* 后端未就绪时静默 */ })
   }, [])
-
   const handleSaveProfile = async () => {
     setProfileSaving(true)
     try {
@@ -335,7 +291,6 @@ export default function Settings() {
       setProfileSaving(false)
     }
   }
-
   // 监听更新状态
   useEffect(() => {
     if (!window.electronAPI) return
@@ -343,19 +298,16 @@ export default function Settings() {
     window.electronAPI.onUpdateProgress(() => setUpdateStatus('downloading'))
     window.electronAPI.onUpdateDownloaded(() => setUpdateStatus('downloaded'))
   }, [])
-
   // 组件卸载时清理检查更新的定时器，防止 setState 作用于已卸载组件
   useEffect(() => {
     return () => {
       if (checkUpdateTimerRef.current) clearTimeout(checkUpdateTimerRef.current)
     }
   }, [])
-
   // 幕布文档接入：拉取状态 & 监听 IPC 状态变化（不可用时降级为轮询）
   useEffect(() => {
     let unsub: (() => void) | null = null
     let pollTimer: ReturnType<typeof setInterval> | null = null
-
     const fetchMubuStatus = async () => {
       try {
         const data = await request('/api/mubu/status') as MubuStatusInfo
@@ -372,7 +324,6 @@ export default function Settings() {
       }
     }
     fetchMubuStatus()
-
     // 优先通过 IPC 监听状态变化
     const api = (window.electronAPI as any)
     if (api?.on && typeof api.on === 'function') {
@@ -386,18 +337,15 @@ export default function Settings() {
         // IPC 监听注册失败，降级轮询
       }
     }
-
     // IPC 不可用或注册失败时，降级为定时轮询
     if (!unsub) {
       pollTimer = setInterval(fetchMubuStatus, 15000)
     }
-
     return () => {
       if (unsub) { try { unsub() } catch {} }
       if (pollTimer) clearInterval(pollTimer)
     }
   }, [])
-
   const handleCheckUpdate = async () => {
     // 开发模式 / 浏览器环境没有自动更新通道：直接标注，不空转 2 秒后误报“已是最新版本”
     if (import.meta.env.DEV || !window.electronAPI) {
@@ -418,7 +366,6 @@ export default function Settings() {
       setUpdateChecking(false)
     }
   }
-
   const _validateWorkHours = useCallback((): string | null => {
     if (workStart < 0 || workStart > 23 || workEnd < 0 || workEnd > 23) {
       return '工作时间必须在 0-23 之间'
@@ -428,7 +375,6 @@ export default function Settings() {
     }
     return null
   }, [workStart, workEnd])
-
   const handleSave = async () => {
     // 工时校验
     const validationError = _validateWorkHours()
@@ -436,13 +382,11 @@ export default function Settings() {
       toast.warning(validationError)
       return
     }
-
     try {
       const appsList = excludeApps
         .split(/[,\n]/)
         .map(s => s.trim())
         .filter(Boolean)
-
       const settings: Partial<BackendSettings> = {
         exclude_apps: appsList,
         focus_strictness: focusStrictness,
@@ -465,7 +409,6 @@ export default function Settings() {
       if (apiKey.trim()) {
         (settings as any).ai_api_key = apiKey.trim()
       }
-
       const res = await updateSettings(settings)
       setSaved(true)
       // 如果用户输入了新的 API Key，保存成功后标记为已配置并隐藏输入框
@@ -484,7 +427,6 @@ export default function Settings() {
       toast.error('保存失败，请重试')
     }
   }
-
   const refreshTelemetryEvents = useCallback(async () => {
     try {
       const res = await request('/api/enterprise/telemetry/events?limit=20') as { enabled?: boolean; events?: Array<{ event: string; data: Record<string, unknown>; time: number }> }
@@ -493,7 +435,6 @@ export default function Settings() {
       setTelemetryEvents([])
     }
   }, [])
-
   const handleIntegrationToggle = async (key: 'telemetry_enabled' | 'mcp_enabled', value: boolean) => {
     const kind = key === 'telemetry_enabled' ? 'telemetry' : 'mcp'
     setIntegrationBusy(kind)
@@ -514,7 +455,6 @@ export default function Settings() {
       setIntegrationBusy(false)
     }
   }
-
   const handleClearTelemetry = async () => {
     try {
       await request('/api/enterprise/telemetry/clear', { method: 'POST' })
@@ -524,11 +464,9 @@ export default function Settings() {
       toast.error('清空遥测事件失败')
     }
   }
-
   useEffect(() => {
     if (telemetryEnabled) refreshTelemetryEvents()
   }, [telemetryEnabled, refreshTelemetryEvents])
-
   const handleResetDefaults = async () => {
     try {
       const defaultSettings: Partial<BackendSettings> = {
@@ -568,7 +506,6 @@ export default function Settings() {
       toast.error('恢复默认失败')
     }
   }
-
   const handleTestAi = async (model: 'vision' | 'text') => {
     setAiTesting(model)
     setAiTestResult(null)
@@ -582,7 +519,6 @@ export default function Settings() {
       setAiTesting(false as any)
     }
   }
-
   const handleRestore = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -599,7 +535,6 @@ export default function Settings() {
       e.target.value = ''
     }
   }
-
   // 幕布文档接入：登录（使用 SSE 绕过 IPC 注册不稳定问题）
   const handleMubuLogin = async () => {
     setMubuLogging(true)
@@ -612,7 +547,6 @@ export default function Settings() {
       setMubuLogging(false)
     }
   }
-
   // 幕布文档接入：立即同步（使用 SSE 绕过 IPC 注册不稳定问题）
   const handleMubuSync = async () => {
     if (mubuStatus === 'cookie_invalid') {
@@ -631,7 +565,6 @@ export default function Settings() {
       setMubuSyncing(false)
     }
   }
-
   // 幕布文档接入：搜索已同步文档
   const handleMubuSearch = async (q: string) => {
     setMubuSearchQuery(q)
@@ -649,7 +582,6 @@ export default function Settings() {
       setMubuSearching(false)
     }
   }
-
   // OPML 文件导入：上传至 /api/mubu/import-opml
   const handleOpmlImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -670,7 +602,6 @@ export default function Settings() {
       if (opmlFileInputRef.current) opmlFileInputRef.current.value = ''
     }
   }
-
   // 拉取记忆向量化状态（失败时静默处理）
   const fetchMemoryStatus = useCallback(async () => {
     try {
@@ -681,19 +612,15 @@ export default function Settings() {
       setMemoryStatus(null)
     }
   }, [])
-
   useEffect(() => {
     fetchMemoryStatus()
   }, [fetchMemoryStatus])
-
   if (error) {
     return <ApiErrorDisplay error={error} onRetry={refreshData} />
   }
-
   if (loading) {
     return <div className="animate-pulse text-cd-text-tertiary">加载中...</div>
   }
-
   return (
     <div className="animate-fade-in space-y-5">
       <div className="flex items-center justify-between">
@@ -706,7 +633,6 @@ export default function Settings() {
           恢复默认
         </button>
       </div>
-
       {/* ─── 设置搜索 ──────────────────────────── */}
       <div className="relative">
         <input
@@ -718,19 +644,14 @@ export default function Settings() {
         />
         <Search className="absolute left-3 top-2.5 w-4 h-4 text-cd-text-tertiary" />
       </div>
-
       {/* ─── 外观设置 ──────────────────────────── */}
       <AppearanceSection highlighted={highlightedSection === '外观'} petVisible={petVisible} autoStart={autoStart} handleTogglePet={handleTogglePet} handleToggleAutoStart={handleToggleAutoStart} />
-
       {/* ─── 采集设置 ────────────────────────── */}
       <CollectSection highlighted={highlightedSection === '采集'} interval={interval} setInterval_={setInterval_} workStart={workStart} setWorkStart={setWorkStart} workEnd={workEnd} setWorkEnd={setWorkEnd} status={status} />
-
       {/* ─── 专注监督 ──────────────────────────── */}
       <FocusSection focusStrictness={focusStrictness} setFocusStrictness={setFocusStrictness} />
-
       {/* ─── 排除应用 ──────────────────────────── */}
       <ExcludeAppsSection excludeApps={excludeApps} setExcludeApps={setExcludeApps} />
-
       {/* ─── AI 配置 ──────────────────────────── */}
       <section
         id="settings-section-AI"
@@ -740,13 +661,11 @@ export default function Settings() {
           <Bot size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">AI 配置</h2>
         </div>
-
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-sm text-cd-text">启用 AI 分析</span>
             <ToggleSwitch checked={aiEnabled} onChange={setAiEnabled} />
           </div>
-
           {aiEnabled && (
             <>
               <div>
@@ -758,7 +677,6 @@ export default function Settings() {
                   className="w-full bg-cd-bg-secondary text-cd-text border border-cd-border rounded-2xl px-3 py-1.5 text-sm focus:outline-none focus:border-cd-green transition-colors"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs text-cd-text-secondary block mb-1">识图模型（Vision）</label>
@@ -781,7 +699,6 @@ export default function Settings() {
                   />
                 </div>
               </div>
-
               <div>
                 <label className="text-xs text-cd-text-secondary block mb-1">API Key</label>
                 {apiKeySet && !showKeyInput ? (
@@ -815,7 +732,6 @@ export default function Settings() {
                   </div>
                 )}
               </div>
-
               {/* AI 测试按钮 */}
               <div className="flex flex-wrap items-center gap-3">
                 <button
@@ -850,7 +766,6 @@ export default function Settings() {
                   </div>
                 )}
               </div>
-
               {/* P19-4：本地小模型降级配置 */}
               <div className="pt-3 border-t border-cd-border">
                 <div className="flex items-center gap-1.5 mb-2">
@@ -863,41 +778,29 @@ export default function Settings() {
           )}
         </div>
       </section>
-
       {/* ─── 日报自定义指令 ─────────────────────── */}
       <DailyReportSection highlighted={highlightedSection === '日报'} customInstr={customInstr} setCustomInstr={setCustomInstr} autoDailyReport={autoDailyReport} setAutoDailyReport={setAutoDailyReport} autoDailyReportHour={autoDailyReportHour} setAutoDailyReportHour={setAutoDailyReportHour} />
-
       {/* ─── 数据导出 ──────────────────────────── */}
       <DataExportSection highlighted={highlightedSection === '数据'} exportStart={exportStart} setExportStart={setExportStart} exportEnd={exportEnd} setExportEnd={setExportEnd} toast={toast} />
-
       {/* ─── 外部日历集成（P19-1） ──────────────────────────── */}
       <CalendarSection highlighted={highlightedSection === '日历'} />
-
       {/* ─── 人生配置（QuantLife 灵感） ──────────────────────────── */}
       <LifeSection birthday={birthday} setBirthday={setBirthday} lifeExpectancy={lifeExpectancy} setLifeExpectancy={setLifeExpectancy} />
-
       {/* ─── 我的资料（用户画像） ──────────────────────────── */}
       <ProfileSection profileOpen={profileOpen} setProfileOpen={setProfileOpen} profileForm={profileForm} setProfileForm={setProfileForm} profileSaving={profileSaving} handleSaveProfile={handleSaveProfile} />
-
       {/* ─── Git 仓库集成（P19-2） ──────────────────────────── */}
       <GitSection highlighted={highlightedSection === 'Git'} />
-
       {/* ─── 集成开关（B26/B27） ──────────────────────────── */}
       <IntegrationSection highlighted={highlightedSection === '集成'} telemetryEnabled={telemetryEnabled} integrationBusy={integrationBusy} handleIntegrationToggle={handleIntegrationToggle} telemetryEvents={telemetryEvents} handleClearTelemetry={handleClearTelemetry} mcpEnabled={mcpEnabled} wecomConfigured={wecomConfigured} wecomWebhook={wecomWebhook} setWecomWebhook={setWecomWebhook} handleSaveWecom={handleSaveWecom} wecomBusy={wecomBusy} />
       <MubuSection highlighted={highlightedSection === '幕布'} mubuStatus={mubuStatus} mubuInfo={mubuInfo} mubuLogging={mubuLogging} mubuSyncing={mubuSyncing} mubuSearchQuery={mubuSearchQuery} mubuSearching={mubuSearching} mubuSearchResults={mubuSearchResults} handleMubuLogin={handleMubuLogin} handleMubuSync={handleMubuSync} handleMubuSearch={handleMubuSearch} opmlUploading={opmlUploading} opmlFileInputRef={opmlFileInputRef} handleOpmlImport={handleOpmlImport} memoryStatus={memoryStatus} />
-
       {/* ─── 数据备份与恢复 ────────────────────── */}
       <BackupSection highlighted={highlightedSection === '备份'} backupInfo={backupInfo} restoring={restoring} handleRestore={handleRestore} toast={toast} />
-
       {/* ─── 数据迁移导入 ────────────────────── */}
       <DataImportSection toast={toast} highlighted={highlightedSection === '导入'} />
-
       {/* ─── 隐私说明 ──────────────────────────── */}
       <PrivacySection highlighted={highlightedSection === '隐私'} />
-
       {/* ─── 关于与更新 ────────────────────────── */}
       <AboutSection highlighted={highlightedSection === '关于'} appVersion={appVersion} updateStatus={updateStatus} updateChecking={updateChecking} handleCheckUpdate={handleCheckUpdate} />
-
       {/* ─── 保存按钮 ─────────────────────────── */}
       <button
         onClick={handleSave}
@@ -912,5 +815,4 @@ export default function Settings() {
     </div>
   )
 }
-
 // ── 数据迁移导入组件 ──

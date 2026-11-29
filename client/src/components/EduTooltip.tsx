@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { HelpCircle } from 'lucide-react'
 
 /**
@@ -11,11 +11,9 @@ interface EduTooltipProps {
   size?: number
   className?: string
 }
-
 export function EduTooltip({ text, size = 12, className = '' }: EduTooltipProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
-
   // 点击外部关闭
   useEffect(() => {
     if (!open) return
@@ -25,7 +23,6 @@ export function EduTooltip({ text, size = 12, className = '' }: EduTooltipProps)
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [open])
-
   return (
     <span ref={ref} className={`relative inline-flex ${className}`}>
       <button
@@ -47,7 +44,6 @@ export function EduTooltip({ text, size = 12, className = '' }: EduTooltipProps)
     </span>
   )
 }
-
 /**
  * 教育提示卡片：用于空状态引导新手用户
  * 根据用户使用天数显示不同的引导消息
@@ -57,7 +53,6 @@ interface EmptyStateHintProps {
   feature: string   // 功能名称
   hint: string      // 引导提示
 }
-
 export function EmptyStateHint({ dayCount, feature, hint }: EmptyStateHintProps) {
   // 前 3 天显示新手鼓励
   if (dayCount <= 3) {

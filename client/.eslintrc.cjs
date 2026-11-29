@@ -45,6 +45,8 @@ module.exports = {
     'no-var': 'error',
     'eqeqeq': ['error', 'smart'],
     'no-throw-literal': 'error',
+    // 空 catch 为既定静默失败路径（后端离线/解析失败时保留本地状态）；非 catch 空块仍报错
+    'no-empty': ['error', { allowEmptyCatch: true }],
   },
   ignorePatterns: ['dist', 'dist-electron-tmp*', 'node_modules', '*.cjs', 'vite.config.js', 'jest.config.cjs'],
 };

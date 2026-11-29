@@ -1,18 +1,15 @@
-﻿import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { getReportByDate, generateDailyReport, searchReports, type ReportContent, type ReportSearchResult } from '../api/client'
 import { FileText, Calendar, ChevronRight, Sparkles, Copy, Check, Search, X, Loader2 } from 'lucide-react'
+import { useAsyncData, ApiErrorDisplay } from '../components/shared'
+
 import dayjs from 'dayjs'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { useToast } from '../components/Toast'
-import { useAsyncData, ApiErrorDisplay } from '../components/shared'
-
 export default function HistoryReports() {
-  const toast = useToast()
   const [selectedReport, setSelectedReport] = useState<ReportContent | null>(null)
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef<ReturnType<typeof setTimeout>>()
-
   // P8-1: 报告全文检索
   const [searchMode, setSearchMode] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -20,7 +17,6 @@ export default function HistoryReports() {
   const [searching, setSearching] = useState(false)
   const [searched, setSearched] = useState(false)
   const searchTimer = useRef<ReturnType<typeof setTimeout>>()
-
   const { data: reports, loading, error, refresh } = useAsyncData<ReportContent[]>(
     async () => {
       // 并行获取最近 14 天的报告
@@ -40,7 +36,6 @@ export default function HistoryReports() {
     },
     [],
   )
-
   const handleCopy = () => {
     if (selectedReport?.content) {
       navigator.clipboard.writeText(selectedReport.content)
@@ -49,14 +44,12 @@ export default function HistoryReports() {
       copiedTimer.current = setTimeout(() => setCopied(false), 2000)
     }
   }
-
   useEffect(() => {
     return () => {
       if (copiedTimer.current) clearTimeout(copiedTimer.current)
       if (searchTimer.current) clearTimeout(searchTimer.current)
     }
   }, [])
-
   // P8-1: 防抖搜索
   const doSearch = (q: string) => {
     if (searchTimer.current) clearTimeout(searchTimer.current)
@@ -80,11 +73,9 @@ export default function HistoryReports() {
       }
     }, 350)
   }
-
   const handleSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') doSearch(searchQuery)
   }
-
   const handleViewSearchResult = (r: ReportSearchResult) => {
     setSelectedReport({
       date: r.report_date,
@@ -93,7 +84,6 @@ export default function HistoryReports() {
     })
     setSearchMode(false)
   }
-
   const handleGenerate = async (date: string) => {
     try {
       const result = await generateDailyReport('standard')
@@ -104,7 +94,6 @@ export default function HistoryReports() {
       console.error('Failed to generate report:', err)
     }
   }
-
   return (
     <div className="animate-fade-in space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -144,7 +133,6 @@ export default function HistoryReports() {
           )}
         </div>
       </div>
-
       {/* P8-1: 搜索结果列表 */}
       {searchMode && (
         <div className="card space-y-2">
@@ -188,9 +176,7 @@ export default function HistoryReports() {
           )}
         </div>
       )}
-
       {error && <ApiErrorDisplay error={error} onRetry={refresh} />}
-
       {loading ? (
         <div className="text-cd-text-tertiary animate-pulse">加载中...</div>
       ) : (reports || []).length === 0 && !selectedReport ? (
@@ -238,13 +224,11 @@ export default function HistoryReports() {
                 <ChevronRight size={14} className="text-cd-text-tertiary shrink-0" />
               </button>
             ))}
-
             {/* 仅显示最近 14 天报告 */}
             <button disabled className="w-full text-xs text-cd-text-tertiary cursor-default py-2">
               仅显示最近14天报告
             </button>
           </div>
-
           {/* ─── 右侧预览 ────────────────────── */}
           <div className="col-span-3">
             {selectedReport?.content ? (

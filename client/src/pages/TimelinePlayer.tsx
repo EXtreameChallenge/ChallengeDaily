@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Play, Pause, RotateCcw, ChevronLeft, ChevronRight, Loader2, Sparkles, Flame, Trophy, Calendar, Clock } from 'lucide-react'
+import { Play, Pause, RotateCcw, ChevronLeft, ChevronRight, Loader2, Sparkles } from 'lucide-react'
 import { getRecentHeatmap, getAchievements, getQuote } from '../api/client'
 
 interface YearSlide {
@@ -11,7 +11,6 @@ interface YearSlide {
   detail?: string
   color: string
 }
-
 export default function TimelinePlayer() {
   const [loading, setLoading] = useState(true)
   const [slides, setSlides] = useState<YearSlide[]>([])
@@ -19,7 +18,6 @@ export default function TimelinePlayer() {
   const [playing, setPlaying] = useState(false)
   const [year] = useState(() => new Date().getFullYear())
   const playTimerRef = useRef<number | undefined>(undefined)
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -45,12 +43,6 @@ export default function TimelinePlayer() {
         else if (i > 0) break
       }
       const unlocked = (achRes.achievements || []).filter(a => a.unlocked_at)
-      const topApp = days
-        .map(d => d.top_app)
-        .filter(Boolean)
-        .reduce<Record<string, number>>((acc, app) => { acc[app] = (acc[app] || 0) + 1; return acc }, {})
-      const favApp = Object.entries(topApp).sort((a, b) => b[1] - a[1])[0]?.[0] || '—'
-
       const built: YearSlide[] = [
         { type: 'cover', title: `我的 ${year}`, emoji: '🎬', subtitle: '年度时间线回放', detail: '一键回顾这一年你的专注与成长', color: '#7B68EE' },
         { type: 'focus_hours', title: '总专注时长', emoji: '⏰', value: `${totalHours}`, subtitle: '小时', detail: `近 ${days.length} 天累计的专注时间，相当于 ${Math.round(totalHours / 24)} 个完整日夜`, color: '#22c55e' },
@@ -65,9 +57,7 @@ export default function TimelinePlayer() {
       setLoading(false)
     }
   }, [year])
-
   useEffect(() => { load() }, [load])
-
   // 自动播放
   useEffect(() => {
     if (!playing) {
@@ -83,7 +73,6 @@ export default function TimelinePlayer() {
     }, 3500)
     return () => { if (playTimerRef.current) window.clearTimeout(playTimerRef.current) }
   }, [playing, current, slides.length])
-
   const handlePlay = () => {
     if (current >= slides.length - 1) setCurrent(0)
     setPlaying(p => !p)
@@ -91,7 +80,6 @@ export default function TimelinePlayer() {
   const handleReset = () => { setPlaying(false); setCurrent(0) }
   const goPrev = () => { setPlaying(false); setCurrent(c => Math.max(0, c - 1)) }
   const goNext = () => { setPlaying(false); setCurrent(c => Math.min(slides.length - 1, c + 1)) }
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -99,7 +87,6 @@ export default function TimelinePlayer() {
       </div>
     )
   }
-
   if (slides.length === 0) {
     return (
       <div className="text-center py-20 text-cd-text-tertiary">
@@ -107,10 +94,8 @@ export default function TimelinePlayer() {
       </div>
     )
   }
-
   const slide = slides[current]
   const progress = slides.length > 1 ? (current / (slides.length - 1)) * 100 : 0
-
   return (
     <div className="min-h-screen max-w-3xl mx-auto flex flex-col">
       {/* 页头 */}
@@ -123,7 +108,6 @@ export default function TimelinePlayer() {
         </div>
         <span className="text-xs text-cd-text-tertiary">{current + 1} / {slides.length}</span>
       </div>
-
       {/* 主舞台 */}
       <div
         className="relative rounded-2xl overflow-hidden border border-white/5 transition-all duration-500"
@@ -139,7 +123,6 @@ export default function TimelinePlayer() {
             style={{ width: `${progress}%`, background: slide.color }}
           />
         </div>
-
         {/* 内容 */}
         <div
           key={current}
@@ -175,7 +158,6 @@ export default function TimelinePlayer() {
             </p>
           )}
         </div>
-
         {/* 左右导航按钮 */}
         <button
           onClick={goPrev}
@@ -192,7 +174,6 @@ export default function TimelinePlayer() {
           <ChevronRight size={18} />
         </button>
       </div>
-
       {/* 控制条 */}
       <div className="mt-5 flex items-center justify-center gap-3">
         <button
@@ -212,7 +193,6 @@ export default function TimelinePlayer() {
         </button>
         <div className="w-10" />
       </div>
-
       {/* 缩略图导航 */}
       <div className="mt-5 flex items-center justify-center gap-1.5 flex-wrap">
         {slides.map((s, i) => (
@@ -227,7 +207,6 @@ export default function TimelinePlayer() {
           />
         ))}
       </div>
-
       {/* 内联动画样式 */}
       <style>{`
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }

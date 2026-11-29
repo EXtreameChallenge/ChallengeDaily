@@ -6,7 +6,6 @@ interface LifeSectionProps {
   lifeExpectancy: number
   setLifeExpectancy: (v: number) => void
 }
-
 export function LifeSection({ birthday, setBirthday, lifeExpectancy, setLifeExpectancy }: LifeSectionProps) {
   return (
       <section className="card space-y-4">
@@ -45,5 +44,3 @@ export function LifeSection({ birthday, setBirthday, lifeExpectancy, setLifeExpe
       </section>
   )
 }
-
-

@@ -1,5 +1,4 @@
 import { useState, useRef } from 'react'
-import type { ChangeEvent } from 'react'
 import { previewImport, executeImport } from '../../../api/client'
 import { useToast } from '../../../components/Toast'
 import { Upload } from 'lucide-react'
@@ -13,7 +12,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
   const [preview, setPreview] = useState<{ total_rows: number; detected_type: string; sample: Array<Record<string, unknown>> } | null>(null)
   const [result, setResult] = useState<{ imported: number; skipped: number; errors: string[] } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -21,7 +19,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
     reader.onload = () => setRawText(String(reader.result || ''))
     reader.readAsText(file)
   }
-
   const handlePreview = async () => {
     if (!rawText.trim()) { toast.error('请先粘贴或上传数据'); return }
     setPreviewing(true)
@@ -36,7 +33,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
     }
     setPreviewing(false)
   }
-
   const handleImport = async () => {
     if (!rawText.trim()) return
     setImporting(true)
@@ -53,14 +49,12 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
     }
     setImporting(false)
   }
-
   const SOURCES = [
     { value: 'fanqie_todo', label: '番茄TODO', desc: '任务/番茄数据' },
     { value: 'challengedaily_report', label: 'ChallengeDaily', desc: '历史日报' },
     { value: 'goalday', label: 'GoalDay', desc: '目标/日记' },
     { value: 'generic_csv', label: '通用CSV', desc: '自定义格式' },
   ] as const
-
   return (
     <section id="settings-section-导入" className={`card space-y-4 ${highlighted ? 'ring-2 ring-cd-green' : ''}`}>
       <div className="flex items-center gap-2">
@@ -70,7 +64,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
       <p className="text-xs text-cd-text-tertiary">
         从番茄TODO/小黑日报/GoalDay 等竞品导入数据，无缝迁移至 ChallengeDaily
       </p>
-
       {/* 数据源选择 */}
       <div className="grid grid-cols-4 gap-2">
         {SOURCES.map(s => (
@@ -85,7 +78,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
           </button>
         ))}
       </div>
-
       {/* 格式选择 */}
       <div className="flex items-center gap-3">
         <span className="text-xs text-cd-text-secondary">格式：</span>
@@ -102,7 +94,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
           📁 上传文件
         </label>
       </div>
-
       {/* 数据输入区 */}
       <textarea
         value={rawText}
@@ -111,7 +102,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
         placeholder={`粘贴 ${format.toUpperCase()} 数据，或点击"上传文件"导入...\n\n示例 CSV:\ntitle,target_min,estimated_pomodoros,category\n完成项目A,25,2,开发\n阅读技术文档,25,1,学习`}
         className="w-full px-3 py-2 rounded-2xl bg-cd-bg-input border border-cd-border text-xs font-mono text-cd-text focus:border-cd-accent outline-none resize-y"
       />
-
       {/* 操作按钮 */}
       <div className="flex gap-2">
         <button onClick={handlePreview} disabled={!rawText || previewing}
@@ -123,7 +113,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
           {importing ? '导入中...' : '⬆ 执行导入'}
         </button>
       </div>
-
       {/* 预览结果 */}
       {preview && (
         <div className="bg-cd-bg-secondary rounded-2xl p-3 border border-cd-border">
@@ -139,7 +128,6 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
           )}
         </div>
       )}
-
       {/* 导入结果 */}
       {result && (
         <div className="bg-cd-bg-secondary rounded-2xl p-3 border border-cd-border">
@@ -160,5 +148,3 @@ export function DataImportSection({ toast, highlighted }: { toast: ReturnType<ty
     </section>
   )
 }
-
-

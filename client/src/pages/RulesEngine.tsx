@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Zap, RefreshCw, Bell, Brain, FileText, Play } from 'lucide-react'
 import { getRules, toggleRule, evaluateRules, type Rule, type RuleEvalResult } from '../api/client'
 import { useToast } from '../components/Toast'
@@ -10,14 +10,12 @@ const ACTION_ICONS: Record<string, typeof Bell> = {
   webhook: Zap,
   start_pomodoro: Play,
 }
-
 export default function RulesEngine() {
   const [rules, setRules] = useState<Rule[]>([])
   const [triggered, setTriggered] = useState<RuleEvalResult[]>([])
   const [loading, setLoading] = useState(false)
   const [evaluating, setEvaluating] = useState(false)
   const { toast } = useToast()
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -26,16 +24,13 @@ export default function RulesEngine() {
     } catch {}
     setLoading(false)
   }, [])
-
   useEffect(() => { load() }, [load])
-
   const handleToggle = async (rule: Rule) => {
     try {
       await toggleRule(rule.id, rule.enabled === 0)
       setRules(rules.map(r => r.id === rule.id ? { ...r, enabled: rule.enabled === 0 ? 1 : 0 } : r))
     } catch { toast('error', '更新失败') }
   }
-
   const handleEvaluate = async () => {
     setEvaluating(true)
     try {
@@ -49,7 +44,6 @@ export default function RulesEngine() {
     } catch { toast('error', '评估失败') }
     setEvaluating(false)
   }
-
   return (
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
@@ -64,7 +58,6 @@ export default function RulesEngine() {
           <RefreshCw size={12} className={evaluating ? 'animate-spin' : ''} /> 立即评估
         </button>
       </div>
-
       {/* 触发的规则 */}
       {triggered.length > 0 && (
         <div className="bg-orange-500/10 border border-orange-400/20 rounded-2xl p-4 mb-6">
@@ -89,7 +82,6 @@ export default function RulesEngine() {
           </div>
         </div>
       )}
-
       {/* 规则列表 */}
       <div className="bg-cd-bg-card rounded-2xl p-5 border border-white/5">
         <h2 className="text-sm font-semibold text-cd-text mb-4">已配置规则</h2>
@@ -129,7 +121,6 @@ export default function RulesEngine() {
           </div>
         )}
       </div>
-
       <div className="text-xs text-cd-text-tertiary text-center mt-4">
         规则引擎会在后台定期评估，触发后执行对应动作（通知/AI建议/自动生成日报草稿）
       </div>

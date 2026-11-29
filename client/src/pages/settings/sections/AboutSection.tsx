@@ -7,7 +7,6 @@ interface AboutSectionProps {
   updateChecking: boolean
   handleCheckUpdate: () => void
 }
-
 export function AboutSection({ highlighted, appVersion, updateStatus, updateChecking, handleCheckUpdate }: AboutSectionProps) {
   return (
       <section
@@ -18,7 +17,6 @@ export function AboutSection({ highlighted, appVersion, updateStatus, updateChec
           <Info size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">关于与更新</h2>
         </div>
-
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-bold text-cd-text font-brand">ChallengeDaily</p>
@@ -58,7 +56,6 @@ export function AboutSection({ highlighted, appVersion, updateStatus, updateChec
             )}
           </div>
         </div>
-
         <div className="text-xs text-cd-text-tertiary space-y-1">
           <p>• 本软件为免费开源软件，数据完全本地存储</p>
           <p>• 如需帮助或反馈问题，请访问项目主页</p>
@@ -66,5 +63,3 @@ export function AboutSection({ highlighted, appVersion, updateStatus, updateChec
       </section>
   )
 }
-
-

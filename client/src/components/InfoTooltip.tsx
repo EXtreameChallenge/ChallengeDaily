@@ -18,13 +18,11 @@ interface InfoTooltipProps {
   /** 标题（可选，显示在内容上方） */
   title?: string
 }
-
 export default function InfoTooltip({ text, content, size = 12, title }: InfoTooltipProps) {
   const [show, setShow] = useState(false)
   const [position, setPosition] = useState<{ top: number; left: number; arrowBelow: boolean }>({ top: 0, left: 0, arrowBelow: false })
   const iconRef = useRef<HTMLSpanElement>(null)
   const tooltipRef = useRef<HTMLDivElement>(null)
-
   const computePosition = () => {
     if (!iconRef.current) return
     const rect = iconRef.current.getBoundingClientRect()
@@ -51,7 +49,6 @@ export default function InfoTooltip({ text, content, size = 12, title }: InfoToo
     top = Math.max(8, top)
     setPosition({ top, left, arrowBelow })
   }
-
   useEffect(() => {
     if (!show) return
     computePosition()
@@ -73,7 +70,6 @@ export default function InfoTooltip({ text, content, size = 12, title }: InfoToo
       window.removeEventListener('resize', computePosition)
     }
   }, [show])
-
   return (
     <>
       <span
@@ -103,7 +99,6 @@ export default function InfoTooltip({ text, content, size = 12, title }: InfoToo
     </>
   )
 }
-
 /**
  * P15-4：指标释义字典
  * 集中管理常用指标的解释文本，方便复用

@@ -1,20 +1,14 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
-import dayjs from 'dayjs'
-import {
-  CATEGORY_COLORS,
-  type Activity,
-  type Todo,
-  getAppIconUrl,
-} from '../../api/client'
+import { CATEGORY_COLORS, type Activity, type Todo, getAppIconUrl } from '../../api/client'
 import { Clock, ChevronDown, ChevronRight, Play, CheckCircle2, Circle } from 'lucide-react'
 
+import dayjs from 'dayjs'
 /** 统一输出 00:00–23:59；非法时间显示 --:--，绝不产生 99:12 这类值 */
 function safeClock(value?: string | null): string {
   if (!value) return '--:--'
   const parsed = dayjs(value)
   return parsed.isValid() ? parsed.format('HH:mm') : '--:--'
 }
-
 /**
  * 今日时间线组件
  * 设计理念：时间线即界面（Timeline as Interface）
@@ -26,7 +20,6 @@ function safeClock(value?: string | null): string {
  * - 认知负荷理论：线性时间线符合人对时间的自然认知图式，降低外在认知负荷
  * - 蔡格尼克效应：未完成任务在时间线上可见，外化到系统而非占用大脑
  */
-
 type TimelineItem = {
   id: string
   type: 'activity' | 'todo' | 'break' | 'meeting'
@@ -41,7 +34,6 @@ type TimelineItem = {
   durationMin?: number
   raw?: Activity | Todo
 }
-
 interface TodayTimelineProps {
   activities: Activity[]
   todos: Todo[]
@@ -49,7 +41,6 @@ interface TodayTimelineProps {
   onStartTodo?: (todo: Todo) => void
   onCompleteTodo?: (todo: Todo) => void
 }
-
 export default function TodayTimeline({
   activities,
   todos,
@@ -58,13 +49,11 @@ export default function TodayTimeline({
   onCompleteTodo,
 }: TodayTimelineProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [iconUrls, setIconUrls] = useState<Record<string, string>>({})
+  const [, setIconUrls] = useState<Record<string, string>>({})
   const currentRef = useRef<HTMLDivElement>(null)
-
   // 将活动和待办合并为时间线
   const items = useMemo<TimelineItem[]>(() => {
     const list: TimelineItem[] = []
-
     // 已完成的活动
     for (const act of activities) {
       const time = safeClock(act.timestamp)
@@ -77,11 +66,10 @@ export default function TodayTimeline({
         subtitle: act.window_title,
         appName: act.app_name,
         status: 'done',
-        durationMin: act.interval_sec ? Math.round(act.interval_sec / 60) : undefined,
+        durationMin: act.duration_min || undefined,
         raw: act,
       })
     }
-
     // 未完成的待办（计划中）
     for (const todo of todos) {
       if (todo.status === 'completed') continue
@@ -97,7 +85,6 @@ export default function TodayTimeline({
         raw: todo,
       })
     }
-
     // 按时间排序
     return list.sort((a, b) => {
       if (a.time === '待定') return 1
@@ -105,14 +92,12 @@ export default function TodayTimeline({
       return a.time.localeCompare(b.time)
     })
   }, [activities, todos])
-
   // 找到当前时间对应的位置，自动滚动
   useEffect(() => {
     if (currentRef.current) {
       currentRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }, [])
-
   // 加载应用图标
   useEffect(() => {
     const appNames = [...new Set(items.filter(i => i.appName).map(i => i.appName!))]
@@ -133,20 +118,16 @@ export default function TodayTimeline({
     })()
     return () => { cancelled = true }
   }, [items])
-
   const now = dayjs().format('HH:mm')
-
   const getCategoryColor = (category?: string) => {
     if (!category) return 'var(--cd-text-tertiary)'
     return CATEGORY_COLORS[category] || 'var(--cd-text-tertiary)'
   }
-
   const getStatusIcon = (item: TimelineItem) => {
     if (item.status === 'done') return <CheckCircle2 size={14} className="text-cd-green" />
     if (item.status === 'doing') return <Clock size={14} className="text-cd-green animate-pulse" />
     return <Circle size={14} className="text-cd-text-tertiary" />
   }
-
   return (
     <div className="relative">
       {/* 时间线标题 */}
@@ -159,12 +140,10 @@ export default function TodayTimeline({
           现在 {now} · {items.filter(i => i.status === 'done').length} 项已完成
         </span>
       </div>
-
       {/* 时间线主体 */}
       <div className="relative pl-6">
         {/* 垂直轴线 */}
         <div className="absolute left-[7px] top-2 bottom-2 w-px bg-cd-border" />
-
         <div className="space-y-1">
           {items.length === 0 && (
             <div className="text-center py-6 text-cd-text-tertiary text-sm">
@@ -172,13 +151,11 @@ export default function TodayTimeline({
               正在记录你的活动，稍等片刻即可看到时间线
             </div>
           )}
-
-          {items.slice(0, 4).map((item, idx) => {
+          {items.slice(0, 4).map((item, _idx) => {
             const isExpanded = expandedId === item.id
             const isCurrent = item.status === 'doing' ||
               (currentActivity && item.id === `act-${currentActivity.id}`)
             const color = getCategoryColor(item.category)
-
             return (
               <div key={item.id} ref={isCurrent ? currentRef : undefined}>
                 {/* 时间线节点 */}
@@ -198,7 +175,6 @@ export default function TodayTimeline({
                   >
                     {isCurrent && <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
                   </div>
-
                   {/* 时间 */}
                   <div className="w-12 shrink-0 pt-0.5">
                     <span className={`text-xs font-mono ${
@@ -207,7 +183,6 @@ export default function TodayTimeline({
                       {item.time}
                     </span>
                   </div>
-
                   {/* 内容 */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -234,7 +209,6 @@ export default function TodayTimeline({
                         {item.subtitle}
                       </p>
                     )}
-
                     {/* 展开详情 */}
                     {isExpanded && item.raw && (
                       <div className="mt-2 ml-5 p-3 bg-cd-bg-secondary rounded-2xl text-xs space-y-1.5 animate-fade-in">
@@ -267,7 +241,6 @@ export default function TodayTimeline({
                             <p className="text-cd-text mt-0.5">{item.raw.ai_detail}</p>
                           </div>
                         )}
-
                         {/* 待办操作按钮 */}
                         {item.type === 'todo' && item.status === 'planned' && onStartTodo && (
                           <div className="flex gap-2 mt-2 pt-2 border-t border-cd-border">
@@ -296,7 +269,6 @@ export default function TodayTimeline({
                       </div>
                     )}
                   </div>
-
                   {/* 展开箭头 */}
                   <div className="shrink-0 pt-1">
                     {isExpanded ? (

@@ -1,44 +1,30 @@
-﻿/**
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Trophy, Crown, TrendingUp, TrendingDown, Minus, Upload, X, ChevronLeft, ChevronRight, Shield, Loader2, Target } from 'lucide-react'
+import { RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ResponsiveContainer, Tooltip } from 'recharts'
+import { getSeasonLeaderboard, getSeasonLeaderboardSummary, submitSeasonScore, type SeasonLeaderboardData, type SeasonSummaryData } from '../api/client'
+import { useToast } from './Toast'
+
+/**
  * 赛季排行榜组件 — 基于匿名 benchmark 的群组对比
  * 参考 Habitica 赛季排名，隐私优先设计
  */
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Trophy, Crown, TrendingUp, TrendingDown, Minus, Upload,
-  X, ChevronLeft, ChevronRight, Shield, Loader2, Target,
-} from 'lucide-react'
-import {
-  RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, ResponsiveContainer,
-  Tooltip,
-} from 'recharts'
-import {
-  getSeasonLeaderboard, getSeasonLeaderboardSummary, submitSeasonScore,
-  type SeasonLeaderboardData, type SeasonSummaryData,
-} from '../api/client'
-import { useToast } from './Toast'
-
 // 组件实例序号（用于无障碍 id，替代随机串）
 let lbSeq = 0
-
 interface Props {
   open: boolean
   onClose: () => void
 }
-
 const METRICS = [
   { key: 'productivity', label: '生产力' },
   { key: 'exp', label: '经验值' },
   { key: 'habit_streak', label: '习惯连续' },
   { key: 'focus_min', label: '专注时长' },
 ]
-
 // 奖牌颜色（金银铜）：#FFD700 / #C0C0C0 / #CD7F32
 const MEDAL_EMOJI = ['🥇', '🥈', '🥉']
-
 // 紫橙渐变（用于我的位置高亮）
 const MY_GRADIENT = 'linear-gradient(135deg, #7B68EE 0%, #F0A030 100%)'
-
 /** 根据 avatar_seed 生成确定性彩色头像 */
 function AvatarCircle({ seed, name, size = 32 }: { seed: string; name: string; size?: number }) {
   const isMe = seed === 'me'
@@ -50,7 +36,6 @@ function AvatarCircle({ seed, name, size = 32 }: { seed: string; name: string; s
     const hue = Math.abs(h) % 360
     return `hsl(${hue}, 55%, 55%)`
   }, [seed, isMe])
-
   const initial = isMe ? '我' : (name?.[0] || '?')
   return (
     <div
@@ -66,7 +51,6 @@ function AvatarCircle({ seed, name, size = 32 }: { seed: string; name: string; s
     </div>
   )
 }
-
 /** 月份选择器 */
 function MonthSelector({ month, onChange }: { month: string; onChange: (m: string) => void }) {
   const shift = (delta: number) => {
@@ -87,7 +71,6 @@ function MonthSelector({ month, onChange }: { month: string; onChange: (m: strin
   const now = new Date()
   const currentMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`
   const isCurrent = month === currentMonth
-
   return (
     <div className="flex items-center gap-2">
       <button onClick={() => shift(-1)} className="p-1 rounded-lg hover:bg-cd-hover text-cd-text-secondary">
@@ -101,7 +84,6 @@ function MonthSelector({ month, onChange }: { month: string; onChange: (m: strin
     </div>
   )
 }
-
 export default function SeasonLeaderboard({ open, onClose }: Props) {
   const toast = useToast()
   const [data, setData] = useState<SeasonLeaderboardData | null>(null)
@@ -115,13 +97,11 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
   })
   const [metric, setMetric] = useState('productivity')
   const [participated, setParticipated] = useState(false)
-
   // M4 修复：切换月份时重置 participated 状态（避免上月已提交状态误显示到本月）
   const handleMonthChange = useCallback((m: string) => {
     setMonth(m)
     setParticipated(false)
   }, [])
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -137,11 +117,9 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
       setLoading(false)
     }
   }, [month, metric, toast])
-
   useEffect(() => {
     if (open) load()
   }, [open, load])
-
   const handleSubmit = async () => {
     setSubmitting(true)
     try {
@@ -156,7 +134,6 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
       setSubmitting(false)
     }
   }
-
   // H3 修复：Modal 焦点管理 — ESC 键关闭 + 打开时聚焦 + role/aria 无障碍
   // 注意：hooks 必须在 early return 之前调用，否则违反 React Hooks 规则
   const modalRef = useRef<HTMLDivElement>(null)
@@ -177,9 +154,7 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
       clearTimeout(timer)
     }
   }, [open, onClose])
-
   if (!open) return null
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
@@ -208,7 +183,6 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
             <X size={18} />
           </button>
         </div>
-
         {/* 内容区 */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5" style={{ minHeight: 0 }}>
           {loading && !data ? (
@@ -234,22 +208,16 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
                   ))}
                 </div>
               </div>
-
               {/* 我的排名卡片 */}
               <MyRankCard data={data} summary={summary} />
-
               {/* Top 10 排行榜 */}
               <TopLeaderboard data={data} />
-
               {/* 分数分布直方图 */}
               <DistributionChart data={data} />
-
               {/* 赛季成就进度 */}
               <SeasonGoals data={data} />
-
               {/* 维度对比雷达图 */}
               {summary && <DimensionRadar summary={summary} />}
-
               {/* 隐私声明 + 提交按钮 */}
               <div className="flex items-start gap-3 p-3 rounded-2xl" style={{ background: 'var(--cd-bg-secondary)' }}>
                 <Shield size={16} className="text-cd-green shrink-0 mt-0.5" />
@@ -280,13 +248,11 @@ export default function SeasonLeaderboard({ open, onClose }: Props) {
     </div>
   )
 }
-
 // ── 我的排名卡片 ──────────────────────────────────
 function MyRankCard({ data, summary }: { data: SeasonLeaderboardData; summary: SeasonSummaryData | null }) {
   const rankChange = summary?.rank_change ?? 0
   const ChangeIcon = rankChange > 0 ? TrendingUp : rankChange < 0 ? TrendingDown : Minus
   const changeColor = rankChange > 0 ? 'text-cd-green' : rankChange < 0 ? 'text-cd-red' : 'text-cd-text-tertiary'
-
   return (
     <div
       className="rounded-2xl p-5 relative overflow-hidden"
@@ -347,7 +313,6 @@ function MyRankCard({ data, summary }: { data: SeasonLeaderboardData; summary: S
     </div>
   )
 }
-
 // ── Top 10 排行榜列表 ──────────────────────────────
 function TopLeaderboard({ data }: { data: SeasonLeaderboardData }) {
   return (
@@ -400,7 +365,6 @@ function TopLeaderboard({ data }: { data: SeasonLeaderboardData }) {
     </div>
   )
 }
-
 // ── 分数分布直方图 ──────────────────────────────────
 function DistributionChart({ data }: { data: SeasonLeaderboardData }) {
   const maxCount = Math.max(...data.distribution.map(d => d.count), 1)
@@ -438,7 +402,6 @@ function DistributionChart({ data }: { data: SeasonLeaderboardData }) {
     </div>
   )
 }
-
 // ── 赛季成就进度 ──────────────────────────────────
 function SeasonGoals({ data }: { data: SeasonLeaderboardData }) {
   return (
@@ -476,7 +439,6 @@ function SeasonGoals({ data }: { data: SeasonLeaderboardData }) {
     </div>
   )
 }
-
 // ── 维度对比雷达图 ──────────────────────────────────
 function DimensionRadar({ summary }: { summary: SeasonSummaryData }) {
   // 将各维度归一化到 0-100（用 group_avg 作为 50 基准）
@@ -489,7 +451,6 @@ function DimensionRadar({ summary }: { summary: SeasonSummaryData }) {
       群组均值: groupNorm,
     }
   })
-
   return (
     <div>
       <h3 className="text-sm font-semibold text-cd-text mb-3">六维对比 vs 群组均值</h3>

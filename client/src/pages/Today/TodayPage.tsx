@@ -1,36 +1,14 @@
-﻿import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  ResponsiveContainer, Tooltip,
-  LineChart, Line, XAxis, YAxis, CartesianGrid,
-} from 'recharts'
-import dayjs from 'dayjs'
-import {
-  getTodayStats,
-  getStatus,
-  getActivities,
-  getTodayTodos,
-  updateTodo,
-  startPomodoro,
-  getPomodoroSessions,
-  getMorningInsights,
-  pauseCollector,
-  resumeCollector,
-  getTrendStats,
-  getRhythmStats,
-  getAppIconUrl,
-  getRecentHeatmap,
-  CATEGORY_COLORS,
-  type TodayStats,
-  type CollectorStatus,
-  type Activity,
-  type Todo,
-  type MorningInsight,
-  type RecentHeatmapDay,
-} from '../../api/client'
-import TodayTimeline from './TodayTimeline'
+import { ResponsiveContainer, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
+import { getTodayStats, getStatus, getActivities, getTodayTodos, updateTodo, startPomodoro, getPomodoroSessions, getMorningInsights, pauseCollector, resumeCollector, getTrendStats, getRhythmStats, getAppIconUrl, getRecentHeatmap, CATEGORY_COLORS, type TodayStats, type CollectorStatus, type Activity, type Todo, type MorningInsight, type RecentHeatmapDay } from '../../api/client'
 import { getTodaySummary, type TodaySummary } from '../../api/todaySummary'
 import { useRelayEngine } from '../../components/relay/RelayEngine'
+import { useGrowthStore } from '../../stores/growthStore'
+import { Play, Zap, CheckCircle2, Sparkles, RefreshCw, Target, Flame, ArrowRight, Trophy, Activity as ActivityIcon } from 'lucide-react'
+
+import dayjs from 'dayjs'
+import TodayTimeline from './TodayTimeline'
 import HeroInfo from '../../components/HeroInfo'
 import EmotionalCare from '../../components/EmotionalCare'
 import SmartCoachPanel from '../../components/SmartCoachPanel'
@@ -41,14 +19,6 @@ import DistractionHeatmap from '../../components/DistractionHeatmap'
 import FocusScoreRing from '../../components/FocusScoreRing'
 import AnomalyAlert from '../../components/AnomalyAlert'
 import InfoTooltip from '../../components/InfoTooltip'
-import { useGrowthStore } from '../../stores/growthStore'
-import {
-  Play, Pause, Sun, Moon, Sunrise, Sunset, Coffee,
-  TrendingUp, Clock, Zap, CheckCircle2, Sparkles, RefreshCw,
-  ChevronRight, Calendar, Target, Flame, ArrowRight,
-  Trophy, Focus, CalendarDays, Activity as ActivityIcon,
-} from 'lucide-react'
-
 /** 卡片标题栏：标题在左，"更多" 在右 */
 function CardHeader({ title, subtitle, linkTo, onNavigate }: {
   title: string
@@ -72,7 +42,6 @@ function CardHeader({ title, subtitle, linkTo, onNavigate }: {
     </div>
   )
 }
-
 function getDisplayAppName(appName: string): string {
   const lower = appName.toLowerCase()
   const map: Record<string, string> = {
@@ -83,9 +52,7 @@ function getDisplayAppName(appName: string): string {
   if (map[lower]) return map[lower]
   return appName.replace(/\.exe$/i, '')
 }
-
 const formatDur = (m: number) => m >= 60 ? `${(m / 60).toFixed(1)}h` : `${Math.round(m)}min`
-
 const rhythmIcons: Record<string, string> = {
   '凌晨 (0-6)': '🌑', '早晨 (6-8)': '🌅', '上午 (8-11)': '🌞',
   '中午 (11-14)': '🍜', '下午 (14-19)': '☀️', '晚间 (19-22)': '🌆', '夜间 (22-24)': '🌙',
@@ -94,11 +61,9 @@ const rhythmShort: Record<string, string> = {
   '凌晨 (0-6)': '凌晨', '早晨 (6-8)': '早晨', '上午 (8-11)': '上午',
   '中午 (11-14)': '中午', '下午 (14-19)': '下午', '晚间 (19-22)': '晚间', '夜间 (22-24)': '夜间',
 }
-
 export default function TodayPage() {
   const navigate = useNavigate()
   const { triggerEvent } = useRelayEngine()
-
   // 核心数据
   const [stats, setStats] = useState<TodayStats | null>(null)
   const [status, setStatus] = useState<CollectorStatus | null>(null)
@@ -106,27 +71,21 @@ export default function TodayPage() {
   const [todos, setTodos] = useState<Todo[]>([])
   const [morningInsights, setMorningInsights] = useState<MorningInsight[]>([])
   const [pomodoroSessions, setPomodoroSessions] = useState<any[]>([])
-
   // 丰富可视化数据
   const [heatmapData, setHeatmapData] = useState<RecentHeatmapDay[]>([])
   const [trendData, setTrendData] = useState<Array<{ date: string; count: number; category_count: number; duration_min: number }>>([])
   const [rhythmData, setRhythmData] = useState<Array<{ period: string; count: number; percentage: number; duration_min: number }>>([])
-  const [peakPeriod, setPeakPeriod] = useState('')
+  const [, setPeakPeriod] = useState('')
   const [iconUrls, setIconUrls] = useState<Record<string, string>>({})
-
   // UI 状态
   const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
+  const [, setRefreshing] = useState(false)
   const [activePomodoro, setActivePomodoro] = useState<{ taskTitle: string; startMin: number } | null>(null)
-
   // P0-4: 今日一句话 AI 摘要
   const [todaySummary, setTodaySummary] = useState<TodaySummary | null>(null)
   const [summaryLoading, setSummaryLoading] = useState(true)
   const [summaryRefreshing, setSummaryRefreshing] = useState(false)
-
   const timeOfDay = getTimeOfDay()
-  const greeting = getGreeting(timeOfDay)
-
   // 加载所有数据
   useEffect(() => {
     let isFirst = true
@@ -146,7 +105,6 @@ export default function TodayPage() {
         setActivities(actsPage.activities)
         setTodos(td.todos || [])
         setPomodoroSessions(ps.sessions || [])
-
         // 并行加载非关键数据
         Promise.allSettled([
           getRecentHeatmap(3).then(r => setHeatmapData(r.data)).catch(() => {}),
@@ -167,7 +125,6 @@ export default function TodayPage() {
     document.addEventListener('visibilitychange', onVisible)
     return () => { clearInterval(interval); document.removeEventListener('visibilitychange', onVisible) }
   }, [])
-
   // 晨报
   useEffect(() => {
     if (timeOfDay === 'morning' || timeOfDay === 'forenoon') {
@@ -179,7 +136,6 @@ export default function TodayPage() {
       if (hour >= 14 && hour < 16) triggerEvent('low_energy', { hour })
     }
   }, [timeOfDay, triggerEvent])
-
   // P0-4: 加载今日一句话摘要（自动加载 + 手动刷新）
   const loadTodaySummary = useCallback(async (silent = false) => {
     if (!silent) setSummaryRefreshing(true)
@@ -194,7 +150,6 @@ export default function TodayPage() {
     }
   }, [])
   useEffect(() => { loadTodaySummary() }, [loadTodaySummary])
-
   // 应用图标
   const topAppsKey = useMemo(() => stats?.top_apps?.map(a => a.app_name).join('|'), [stats?.top_apps])
   useEffect(() => {
@@ -212,27 +167,21 @@ export default function TodayPage() {
     })()
     return () => { cancelled = true }
   }, [topAppsKey])
-
   // 计算值
   const totalMin = stats?.total_duration_min || 0
   const hours = Math.floor(totalMin / 60)
   const mins = Math.round(totalMin % 60)
   const timeStr = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`
-  const captureCount = status?.total_captures || 0
   const focusSessions = stats?.focus_sessions || 0
-  const longestFocus = stats?.longest_focus_min || 0
   const isRecording = status?.running && !status?.paused
   const isPaused = status !== null && !status.running
   const intervalSec = status?.interval_sec || 60
   const topApps = stats?.top_apps || []
   const maxTopAppMin = Math.max(...topApps.map(a => a.duration_min), 1)
-
   const categoryBars = stats?.categories
     ? Object.entries(stats.categories).map(([name, value]) => ({ name, value: Math.round(value) })).filter(d => d.value > 0).sort((a, b) => b.value - a.value)
     : []
   const totalCategoryMin = categoryBars.reduce((s, d) => s + d.value, 0)
-  const topCategory = categoryBars[0]?.name || '-'
-
   const heatmapBins = heatmapData.map(day => {
     const cells: number[] = []
     for (let b = 0; b < 12; b++) cells.push((day.hours[2 * b] || 0) + (day.hours[2 * b + 1] || 0))
@@ -240,9 +189,7 @@ export default function TodayPage() {
   })
   const maxHeatVal = Math.max(...heatmapBins.flatMap(d => d.cells), 1)
   const validTrend = trendData.filter(d => d.duration_min > 0)
-  const recentActivities = activities.slice(0, 8)
   const isEmptyState = !stats?.total_duration_min && activities.length === 0
-
   // 今日评分
   const todayScore = useMemo(() => {
     if (!stats) return 0
@@ -252,11 +199,9 @@ export default function TodayPage() {
     const todoScore = todos.length > 0 ? (completed / todos.length) * 25 : 12
     return Math.round(timeScore + pomoScore + todoScore + 15)
   }, [stats, totalMin, pomodoroSessions, focusSessions, todos])
-
   // 操作
   const handleResume = async () => { try { await resumeCollector(); const s = await getStatus(); setStatus(s) } catch (e) { console.error(e) } }
   const handlePause = async () => { try { await pauseCollector(); const s = await getStatus(); setStatus(s) } catch (e) { console.error(e) } }
-
   const handleCompleteTodo = useCallback(async (todo: Todo) => {
     try {
       await updateTodo(todo.id, { status: 'completed' })
@@ -265,23 +210,19 @@ export default function TodayPage() {
       triggerEvent('todo_completed', { todoId: todo.id, todoTitle: todo.title, nextTodoId: nextTodo?.id, nextTodoTitle: nextTodo?.title, nextTodo: !!nextTodo })
     } catch (err) { console.error('Failed to complete todo:', err) }
   }, [todos, triggerEvent])
-
   const handleStartPomodoro = useCallback(async (todo?: Todo) => {
     try {
-      await startPomodoro({ task_title: todo?.title || '专注工作', duration_min: 25 })
+      await startPomodoro({ task: todo?.title || '专注工作', duration_min: 25 })
       setActivePomodoro({ taskTitle: todo?.title || '专注工作', startMin: dayjs().hour() * 60 + dayjs().minute() })
     } catch (err) { console.error('Failed to start pomodoro:', err) }
   }, [])
-
   const handleEndPomodoro = useCallback(() => {
     setActivePomodoro(null)
     triggerEvent('pomodoro_completed', { durationMin: 25, taskTitle: activePomodoro?.taskTitle })
   }, [activePomodoro, triggerEvent])
-
   if (loading) {
     return <div className="animate-pulse text-cd-text-tertiary text-base p-6">加载中...</div>
   }
-
   if (isEmptyState) {
     return (
       <div className="animate-fade-in flex items-center justify-center h-full">
@@ -304,14 +245,12 @@ export default function TodayPage() {
       </div>
     )
   }
-
 return (
     <div className="animate-fade-in pb-4 relative">
       <div className="bg-glow-top" />
       {(timeOfDay === 'morning' || timeOfDay === 'forenoon') && (
         <div className="mb-3"><MorningRitual /></div>
       )}
-
       {/* 紧凑状态栏 */}
       <div className="flex items-center justify-between mb-3 px-1 flex-wrap gap-2">
         <div className="flex items-center gap-4 flex-wrap">
@@ -350,7 +289,6 @@ return (
           </button>
         </div>
       </div>
-
       {/* P0-4: 今日一句话 AI 摘要卡片 */}
       <div className="mb-3 card-gradient-border rounded-2xl p-4 flex items-center gap-3">
         <div className="w-8 h-8 rounded-full bg-cd-purple/10 flex items-center justify-center shrink-0">
@@ -377,20 +315,17 @@ return (
           <RefreshCw size={13} className={summaryRefreshing ? 'animate-spin' : ''} />
         </button>
       </div>
-
       <div className="mb-3"><EmotionalCare /></div>
       <div className="mb-3"><FocusScoreRing /></div>
       <div className="mb-3"><AnomalyAlert /></div>
       <div className="mb-3"><SmartCoachPanel /></div>
-
       {/* ── 第一行：时间线(左2) + 快捷面板(右1) ── */}
       <div className="grid grid-cols-3 gap-3 mb-3">
         {/* 今日时间线 */}
         <div className="col-span-2">
           <CardHeader title="今日时间线" linkTo="/timeline" onNavigate={navigate} />
-          <div><TodayTimeline activities={activities} todos={todos} onStartPomodoro={handleStartPomodoro} onCompleteTodo={handleCompleteTodo} /></div>
+          <div><TodayTimeline activities={activities} todos={todos} onStartTodo={handleStartPomodoro} onCompleteTodo={handleCompleteTodo} /></div>
         </div>
-
         {/* 右侧快捷面板堆叠 */}
         <div className="space-y-2">
           {/* 番茄钟 */}
@@ -427,7 +362,6 @@ return (
               </div>
             </div>
           )}
-
           {/* 待办 */}
           {todos.length > 0 && (
             <div className="bg-cd-card border border-cd-border rounded-2xl p-2.5">
@@ -454,7 +388,6 @@ return (
               </div>
             </div>
           )}
-
           {/* 时间分布 */}
           <div className="bg-cd-card border border-cd-border rounded-2xl p-2.5">
             <div className="flex items-center justify-between mb-2">
@@ -489,7 +422,6 @@ return (
           </div>
         </div>
       </div>
-
       {/* ── 第二行：应用使用 + 效率趋势 + 个人节奏 ── */}
       <div className="grid grid-cols-3 gap-3 mb-3">
         {/* 应用使用 */}
@@ -527,7 +459,6 @@ return (
             </div>
           ) : <p className="text-[11px] text-cd-text-tertiary text-center py-2">暂无记录</p>}
         </div>
-
         {/* 效率趋势 */}
         <div className="bg-cd-card border border-cd-border rounded-2xl p-2.5">
           <div className="flex items-center justify-between mb-2">
@@ -553,7 +484,6 @@ return (
             ) : <div className="h-full flex items-center justify-center"><p className="text-[11px] text-cd-text-tertiary">数据积累中</p></div>}
           </div>
         </div>
-
         {/* 个人节奏 */}
         <div className="bg-cd-card border border-cd-border rounded-2xl p-2.5">
           <div className="flex items-center justify-between mb-2">
@@ -585,7 +515,6 @@ return (
           ) : <p className="text-[11px] text-cd-text-tertiary text-center py-2">暂无数据</p>}
         </div>
       </div>
-
       {/* ── 第三行：热力图(左2) + 行业基准(右1)；窄窗改为上下堆叠，避免抢宽度 ── */}
       <div className="grid grid-cols-1 gap-3 mb-3 lg:grid-cols-3">
         {/* 近三天热力图 */}
@@ -670,7 +599,6 @@ return (
             })}
           </div>
         </div>
-
         {/* 行业基准 */}
         <div className="bg-cd-card border border-cd-border rounded-2xl p-2.5">
           <div className="flex items-center gap-1.5 mb-2">
@@ -680,7 +608,6 @@ return (
           <BenchmarkPanel />
         </div>
       </div>
-
       {/* 晨报洞察 */}
       {(timeOfDay === 'morning' || timeOfDay === 'forenoon') && morningInsights.length > 0 && (
         <div className="mb-3">
@@ -689,16 +616,14 @@ return (
             {morningInsights.slice(0, 3).map((insight, i) => (
               <div key={i} className="flex items-start gap-2">
                 <Sparkles size={12} className="text-cd-purple mt-0.5 shrink-0" />
-                <p className="text-xs text-cd-text-secondary leading-relaxed">{insight.content || insight.insight || String(insight)}</p>
+                <p className="text-xs text-cd-text-secondary leading-relaxed">{insight.body || insight.title || String(insight)}</p>
               </div>
             ))}
           </div>
         </div>
       )}
-
       {/* 分心热点图 */}
       <div className="mb-3"><DistractionHeatmap /></div>
-
       {/* 晚间回顾 */}
       {(timeOfDay === 'evening' || timeOfDay === 'night') && (
         <div className="mt-2"><EveningRitual /></div>
@@ -706,8 +631,6 @@ return (
     </div>
   )
 }
-
-
 function getTimeOfDay(): 'morning' | 'forenoon' | 'noon' | 'afternoon' | 'evening' | 'night' {
   const h = dayjs().hour()
   if (h >= 6 && h < 9) return 'morning'
@@ -716,12 +639,4 @@ function getTimeOfDay(): 'morning' | 'forenoon' | 'noon' | 'afternoon' | 'evenin
   if (h >= 14 && h < 18) return 'afternoon'
   if (h >= 18 && h < 22) return 'evening'
   return 'night'
-}
-
-function getGreeting(t: string): string {
-  const map: Record<string, string> = {
-    morning: '早上好', forenoon: '上午好', noon: '中午好',
-    afternoon: '下午好', evening: '晚上好', night: '夜深了',
-  }
-  return map[t] || '你好'
 }

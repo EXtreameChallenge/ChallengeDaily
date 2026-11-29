@@ -1,9 +1,9 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Target, Plus, Trash2, CheckCircle2, Circle, Calendar, TrendingUp, X, Smile } from 'lucide-react'
 import { getGoals, createGoal, updateGoal, deleteGoal, getMoodHeatmap, type Goal, type MoodEntry } from '../api/client'
 import { useToast } from '../components/Toast'
-import dayjs from 'dayjs'
 
+import dayjs from 'dayjs'
 const CATEGORIES = [
   { value: 'personal', label: '个人', color: '#6366f1' },
   { value: 'work', label: '工作', color: '#3b82f6' },
@@ -16,14 +16,12 @@ const TIMEFRAMES = [
   { value: 'quarterly', label: '季度' },
   { value: 'monthly', label: '月度' },
 ]
-
 // 心情 emoji 映射
 const MOOD_EMOJI: Record<string, string> = {
   'great': '😄', 'good': '🙂', 'okay': '😐', 'bad': '😕', 'terrible': '😢',
   'happy': '😄', 'excited': '🤩', 'calm': '😌', 'tired': '😴', 'stressed': '😣',
   'proud': '🌟', 'focused': '🎯', 'balanced': '☕', 'scattered': '🍃', 'warm': '🌸',
 }
-
 export default function Goals() {
   const { toast } = useToast()
   const [goals, setGoals] = useState<Goal[]>([])
@@ -31,7 +29,6 @@ export default function Goals() {
   const [showModal, setShowModal] = useState(false)
   const [moodData, setMoodData] = useState<MoodEntry[]>([])
   const [filter, setFilter] = useState<string>('active')
-
   // 新建目标表单
   const [form, setForm] = useState({
     title: '',
@@ -40,7 +37,6 @@ export default function Goals() {
     timeframe: 'yearly' as Goal['timeframe'],
     target_date: '',
   })
-
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -53,9 +49,7 @@ export default function Goals() {
     } catch { toast('error', '加载失败') }
     setLoading(false)
   }, [filter, toast])
-
   useEffect(() => { load() }, [load])
-
   const handleCreate = async () => {
     if (!form.title.trim()) { toast('error', '目标标题不能为空'); return }
     try {
@@ -72,7 +66,6 @@ export default function Goals() {
       load()
     } catch { toast('error', '创建失败') }
   }
-
   const handleToggleKR = async (goal: Goal, idx: number) => {
     const newKRs = goal.key_results.map((kr, i) =>
       i === idx ? { ...kr, done: !kr.done } : kr
@@ -84,7 +77,6 @@ export default function Goals() {
       load()
     } catch { toast('error', '更新失败') }
   }
-
   const handleDelete = async (id: number) => {
     try {
       await deleteGoal(id)
@@ -92,7 +84,6 @@ export default function Goals() {
       load()
     } catch { toast('error', '删除失败') }
   }
-
   const handleComplete = async (goal: Goal) => {
     const newStatus = goal.status === 'completed' ? 'active' : 'completed'
     try {
@@ -101,18 +92,15 @@ export default function Goals() {
       load()
     } catch { toast('error', '更新失败') }
   }
-
   const daysLeft = (targetDate: string) => {
     const diff = dayjs(targetDate).diff(dayjs(), 'day')
     return diff
   }
-
   // 心情热力图统计
   const moodStats = moodData.reduce((acc, m) => {
     acc[m.mood] = (acc[m.mood] || 0) + 1
     return acc
   }, {} as Record<string, number>)
-
   return (
     <div className="max-w-5xl mx-auto p-6">
       {/* 标题区 */}
@@ -128,7 +116,6 @@ export default function Goals() {
           <Plus size={14} /> 新建目标
         </button>
       </div>
-
       {/* 筛选 */}
       <div className="flex gap-2 mb-4">
         {['active', 'completed', 'all'].map(f => (
@@ -142,14 +129,13 @@ export default function Goals() {
           </button>
         ))}
       </div>
-
       {/* 目标列表 */}
       {loading ? (
         <div className="text-center py-12 text-cd-text-tertiary">加载中...</div>
       ) : goals.length === 0 ? (
         <div className="text-center py-12 text-cd-text-tertiary">
           <Target size={40} className="mx-auto mb-3 opacity-30" />
-          <p>还没有目标，点击"新建目标"开始你的长期规划</p>
+          <p>还没有目标，点击“新建目标”开始你的长期规划</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -196,7 +182,6 @@ export default function Goals() {
                     </button>
                   </div>
                 </div>
-
                 {/* 进度条 */}
                 <div className="mt-3">
                   <div className="flex items-center justify-between text-[10px] text-cd-text-tertiary mb-1">
@@ -208,7 +193,6 @@ export default function Goals() {
                       style={{ width: `${goal.progress}%`, background: goal.color || cat.color }} />
                   </div>
                 </div>
-
                 {/* 关键结果 */}
                 {goal.key_results.length > 0 && (
                   <div className="mt-3 space-y-1">
@@ -227,7 +211,6 @@ export default function Goals() {
                     ))}
                   </div>
                 )}
-
                 {/* 底部信息 */}
                 <div className="flex items-center gap-3 mt-3 text-[10px] text-cd-text-tertiary">
                   <span className="flex items-center gap-1">
@@ -245,7 +228,6 @@ export default function Goals() {
           })}
         </div>
       )}
-
       {/* 心情热力图 */}
       {moodData.length > 0 && (
         <div className="mt-8 bg-cd-bg-card rounded-2xl p-5 border border-white/5">
@@ -275,7 +257,6 @@ export default function Goals() {
           <div className="text-[10px] text-cd-text-tertiary mt-2">最近 {Math.min(30, moodData.length)} 天的心情记录</div>
         </div>
       )}
-
       {/* 新建目标弹窗 */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowModal(false)}>

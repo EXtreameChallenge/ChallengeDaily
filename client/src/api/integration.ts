@@ -1,9 +1,8 @@
-// ── 集成功能：Webhook、成就、目标、习惯、日历、Git、基准、本地模型、记忆等 ──
 import { request, getApiToken, getBaseUrl, _triggerDownload } from './core'
 import { formatLocalDate } from './utils'
 
+// ── 集成功能：Webhook、成就、目标、习惯、日历、Git、基准、本地模型、记忆等 ──
 // ── Agent / Webhook 类型 ──────────────────────────
-
 export interface Webhook {
   id: string
   name: string
@@ -13,13 +12,11 @@ export interface Webhook {
   enabled: boolean
   created_at: string
 }
-
 /** 获取 Webhook 列表 */
 export async function getWebhooks(): Promise<Webhook[]> {
   const data = await request('/api/webhooks') as { webhooks: Webhook[] }
   return data.webhooks || []
 }
-
 /** 添加 Webhook */
 export async function addWebhook(wh: { url: string; name?: string; type?: string; events?: string[] }): Promise<Webhook> {
   const data = await request('/api/webhooks', {
@@ -28,33 +25,27 @@ export async function addWebhook(wh: { url: string; name?: string; type?: string
   }) as { webhook: Webhook }
   return data.webhook
 }
-
 /** 删除 Webhook */
 export async function deleteWebhook(id: string): Promise<{ status: string }> {
   return request(`/api/webhooks/${id}`, { method: 'DELETE' }) as Promise<{ status: string }>
 }
-
 /** 测试 Webhook */
 export async function testWebhook(id: string): Promise<{ ok: boolean; message: string }> {
   return request(`/api/webhooks/${id}/test`, { method: 'POST' }) as Promise<{ ok: boolean; message: string }>
 }
-
 /** 启用/禁用 Webhook */
 export async function toggleWebhook(id: string): Promise<{ status: string; enabled: boolean }> {
   return request(`/api/webhooks/${id}/toggle`, { method: 'POST' }) as Promise<{ status: string; enabled: boolean }>
 }
-
 /** 手动触发自动日报 + Webhook 推送 */
 export async function triggerAutoReport(): Promise<{ status: string; report_generated: boolean; webhooks_pushed: number }> {
   return request('/api/agent/auto-report', { method: 'POST' }) as Promise<{ status: string; report_generated: boolean; webhooks_pushed: number }>
 }
-
 /** 获取自动日报配置 */
 export type AutoReportConfig = { enabled: boolean; auto_time: string; auto_push: boolean }
 export async function getAutoReportConfig(): Promise<AutoReportConfig> {
   return request('/api/auto-report/config') as Promise<AutoReportConfig>
 }
-
 /** 更新自动日报配置 */
 export async function updateAutoReportConfig(config: { enabled?: boolean; auto_time?: string; auto_push?: boolean }): Promise<{ status: string; config: AutoReportConfig }> {
   return request('/api/auto-report/config', {
@@ -62,9 +53,7 @@ export async function updateAutoReportConfig(config: { enabled?: boolean; auto_t
     body: JSON.stringify(config),
   }) as Promise<{ status: string; config: AutoReportConfig }>
 }
-
 // ── P10-3：数据导入（Toggl / RescueTime CSV） ──
-
 export interface ImportResult {
   status: string
   source: string
@@ -86,7 +75,6 @@ export async function importRescueTimeCsv(csv: string, dryRun = false): Promise<
     body: JSON.stringify({ csv, dry_run: dryRun }),
   }) as Promise<ImportResult>
 }
-
 // P15-3：数据自毁（永久删除所有用户数据）
 export interface WipeResult {
   status: string
@@ -97,14 +85,12 @@ export interface WipeResult {
     reports: number
   }
 }
-
 export async function wipeAllData(confirmText: string): Promise<WipeResult> {
   return request('/api/exports/wipe', {
     method: 'POST',
     body: JSON.stringify({ confirm: true, confirm_text: confirmText }),
   }) as Promise<WipeResult>
 }
-
 // ── P10-4：赛季成就 ──
 export interface SeasonAchievement {
   key: string
@@ -138,7 +124,6 @@ export interface SeasonHistoryItem {
 export async function getSeasonHistory(months = 6): Promise<{ history: SeasonHistoryItem[] }> {
   return request(`/api/achievements/season/history?months=${months}`) as Promise<{ history: SeasonHistoryItem[] }>
 }
-
 // ── 赛季排行榜（匿名 benchmark 群组）──────────────────────────
 export interface SeasonLeaderboardUser {
   rank: number
@@ -215,11 +200,11 @@ export async function submitSeasonScore(month?: string): Promise<{ ok: boolean; 
     body: JSON.stringify(month ? { month } : {}),
   }) as Promise<{ ok: boolean; month: string; message: string }>
 }
-
 /** 创建备份（安全下载：使用 header 传 token） */
 export async function downloadBackup(): Promise<void> {
   const token = await getApiToken()
   const res = await fetch(`${getBaseUrl()}/api/backup`, {
+    method: 'POST',
     headers: token ? { 'X-API-Token': token } : {},
   })
   if (!res.ok) throw new Error(`备份失败: HTTP ${res.status}`)
@@ -227,9 +212,7 @@ export async function downloadBackup(): Promise<void> {
   const date = formatLocalDate(new Date())
   _triggerDownload(blob, `challengedaily_backup_${date}.zip`)
 }
-
 // ── 数据校准 / 健康度 ──────────────────────────────
-
 export interface SystemSession {
   start: string
   end: string
@@ -241,7 +224,6 @@ export interface SystemSession {
   truncated_start?: boolean
   truncated_end?: boolean
 }
-
 export interface HealthCoverage {
   date: string
   system: {
@@ -274,7 +256,6 @@ export interface HealthCoverage {
     }>
   }
 }
-
 export interface HealthSystemEvents {
   date: string
   boot_events: Array<{ timestamp: string; event_type: string; source: string }>
@@ -283,7 +264,6 @@ export interface HealthSystemEvents {
   current_boot_time: string | null
   uptime_sec: number
 }
-
 export interface SamplingDeviation {
   date: string
   sample_count: number
@@ -303,22 +283,18 @@ export interface SamplingDeviation {
   }
   intervals: number[]
 }
-
 export async function getHealthCoverage(date?: string): Promise<HealthCoverage> {
   const params = date ? `?date=${date}` : ''
   return await request(`/api/health/coverage${params}`) as HealthCoverage
 }
-
 export async function getHealthSystemEvents(date?: string): Promise<HealthSystemEvents> {
   const params = date ? `?date=${date}` : ''
   return await request(`/api/health/system-events${params}`) as HealthSystemEvents
 }
-
 export async function getSamplingDeviation(date?: string): Promise<SamplingDeviation> {
   const params = date ? `?date=${date}` : ''
   return await request(`/api/health/sampling-deviation${params}`) as SamplingDeviation
 }
-
 // ── 成就系统 ──
 export interface Achievement {
   id: number
@@ -328,31 +304,25 @@ export interface Achievement {
   icon: string
   unlocked_at: string | null
 }
-
 export async function getAchievements(): Promise<{ achievements: Achievement[] }> {
   return request('/api/achievements') as Promise<{ achievements: Achievement[] }>
 }
-
 export async function checkAchievements(): Promise<{ unlocked: Array<{ code: string; name: string; icon: string }> }> {
   return request('/api/achievements/check', { method: 'POST' }) as Promise<{ unlocked: Array<{ code: string; name: string; icon: string }> }>
 }
-
 export async function getQuote(): Promise<{ quote: string }> {
   return request('/api/achievements/quote') as Promise<{ quote: string }>
 }
-
 // ── P9-2: AI 主动洞察推送 ──
 export interface MorningInsight {
   type: 'positive' | 'suggestion' | 'warning' | 'care' | 'fun'
   title: string
   body: string
 }
-
 export async function getMorningInsights(force = false): Promise<{ date: string; insights: MorningInsight[]; count: number }> {
   const params = force ? '?force=1' : ''
   return request(`/api/insight/morning${params}`) as Promise<{ date: string; insights: MorningInsight[]; count: number }>
 }
-
 // ── 倒数日 ──
 export interface Countdown {
   id: number
@@ -361,19 +331,15 @@ export interface Countdown {
   color: string
   created_at: string
 }
-
 export async function getCountdowns(): Promise<{ countdowns: Countdown[] }> {
   return request('/api/countdowns') as Promise<{ countdowns: Countdown[] }>
 }
-
 export async function createCountdown(data: { title: string; target_date: string; color?: string }): Promise<{ status: string; id: number }> {
   return request('/api/countdowns', { method: 'POST', body: JSON.stringify(data) }) as Promise<{ status: string; id: number }>
 }
-
 export async function deleteCountdown(id: number): Promise<{ status: string }> {
   return request(`/api/countdowns/${id}`, { method: 'DELETE' }) as Promise<{ status: string }>
 }
-
 // ── 番茄自习室 ──
 export interface StudyRoomMember {
   id: string; name: string; status: string; task: string;
@@ -389,7 +355,6 @@ export async function updateStudyRoomStatus(status: string, task: string = '', s
 export async function broadcastStudyRoom(): Promise<{ status: string; broadcasted: number; subnet: string }> {
   return request('/api/study-room/broadcast', { method: 'POST' }, 20000) as Promise<{ status: string; broadcasted: number; subnet: string }>
 }
-
 // ── 长期目标管理（GoalDay集大成） ──
 export interface Goal {
   id: number
@@ -409,7 +374,6 @@ export interface Goal {
   updated_at: string
 }
 export interface MoodEntry { date: string; mood: string }
-
 export async function getGoals(status?: string, timeframe?: string): Promise<{ goals: Goal[] }> {
   const params = new URLSearchParams()
   if (status) params.set('status', status)
@@ -436,7 +400,6 @@ export async function getGoalProgress(id: number): Promise<{ total_todos: number
 export async function getGoalSummary(): Promise<{ goals: Array<{ id: number; title: string; category: string; timeframe: string; target_date: string; progress: number; color: string; status: string }> }> {
   return request('/api/goals/summary') as Promise<{ goals: Array<{ id: number; title: string; category: string; timeframe: string; target_date: string; progress: number; color: string; status: string }> }>
 }
-
 // ── 数据迁移导入 ──
 export interface ImportPreview {
   source: string
@@ -459,7 +422,6 @@ export async function previewImport(source: string, format: 'json' | 'csv', data
 export async function executeImport(source: string, format: 'json' | 'csv', data: string, target_table?: string, dry_run?: boolean): Promise<ImportResultV2> {
   return request('/api/data-import/execute', { method: 'POST', body: JSON.stringify({ source, format, data, target_table, dry_run }) }) as Promise<ImportResultV2>
 }
-
 // ── 规则引擎 ──
 export interface Rule {
   id: number; name: string; description: string;
@@ -496,7 +458,6 @@ export async function toggleRule(id: number, enabled: boolean): Promise<{ status
 export async function evaluateRules(): Promise<{ triggered: RuleEvalResult[]; count: number }> {
   return request('/api/rules/evaluate') as Promise<{ triggered: RuleEvalResult[]; count: number }>
 }
-
 // ── 习惯追踪 ──
 export interface Habit {
   id: number
@@ -507,38 +468,30 @@ export interface Habit {
   sort_order: number
   auto_category?: string | null
 }
-
 export interface HabitLog {
   id: number
   habit_id: number
   log_date: string
   count: number
 }
-
 export async function getHabits(): Promise<{ habits: Habit[]; logs: HabitLog[] }> {
   return request('/api/habits') as Promise<{ habits: Habit[]; logs: HabitLog[] }>
 }
-
 export async function createHabit(data: { name: string; target_count?: number; period?: string; color?: string }): Promise<{ status: string; id: number }> {
   return request('/api/habits', { method: 'POST', body: JSON.stringify(data) }) as Promise<{ status: string; id: number }>
 }
-
 export async function logHabit(habitId: number, logDate?: string, count?: number): Promise<{ status: string }> {
   return request(`/api/habits/${habitId}/log`, { method: 'POST', body: JSON.stringify({ log_date: logDate, count }) }) as Promise<{ status: string }>
 }
-
 export async function deleteHabit(id: number): Promise<{ status: string }> {
   return request(`/api/habits/${id}`, { method: 'DELETE' }) as Promise<{ status: string }>
 }
-
 export async function updateHabit(id: number, data: Partial<Habit>): Promise<{ status: string }> {
   return request(`/api/habits/${id}`, { method: 'PUT', body: JSON.stringify(data) }) as Promise<{ status: string }>
 }
-
 export async function autoCheckHabits(date?: string): Promise<{ status: string; auto_logged: Array<{ habit_id: number; habit_name: string; auto_category: string; minutes: number; target_count: number }>; count: number }> {
   return request('/api/habits/auto-check', { method: 'POST', body: JSON.stringify({ date }) }) as Promise<{ status: string; auto_logged: Array<{ habit_id: number; habit_name: string; auto_category: string; minutes: number; target_count: number }>; count: number }>
 }
-
 // P14-2：智能习惯推荐
 export interface HabitSuggestion {
   name: string
@@ -549,12 +502,10 @@ export interface HabitSuggestion {
   source: 'behavior' | 'classic'
   score: number
 }
-
 export async function getHabitRecommendations(limit?: number): Promise<{ status: string; suggestions: HabitSuggestion[] }> {
   const qs = limit ? `?limit=${limit}` : ''
   return request(`/api/habits/recommend${qs}`) as Promise<{ status: string; suggestions: HabitSuggestion[] }>
 }
-
 // ── P13-2：习惯统计 ──
 export interface HabitStats {
   habit_id: number
@@ -568,7 +519,6 @@ export interface HabitStats {
 export async function getHabitStats(habitId: number, days = 30): Promise<{ status: string; stats: HabitStats }> {
   return request(`/api/habits/${habitId}/stats?days=${days}`) as Promise<{ status: string; stats: HabitStats }>
 }
-
 // ── 每日日记 ──
 export interface DiaryMedia {
   type: 'image' | 'audio' | 'link'
@@ -591,19 +541,15 @@ export interface Diary {
   created_at: string
   updated_at: string
 }
-
 export async function getDiary(diaryDate: string): Promise<{ diary: Diary | null }> {
   return request(`/api/diaries/${diaryDate}`) as Promise<{ diary: Diary | null }>
 }
-
 export async function saveDiary(data: Partial<Diary>): Promise<{ status: string; diary_date: string }> {
   return request('/api/diaries', { method: 'POST', body: JSON.stringify(data) }) as Promise<{ status: string; diary_date: string }>
 }
-
 export async function getDiaries(limit?: number): Promise<{ diaries: Diary[]; dates: string[] }> {
   return request(`/api/diaries/list?limit=${limit || 30}`) as Promise<{ diaries: Diary[]; dates: string[] }>
 }
-
 // ── 「今日完成」自动卡片 ──
 export interface DailyCardData {
   date: string
@@ -631,17 +577,14 @@ export interface DailyCardData {
     grade: string
   }
 }
-
 export async function getDailyCard(date?: string): Promise<DailyCardData> {
   const d = date || new Date().toISOString().slice(0, 10)
   return request(`/api/daily-card?date=${d}`) as Promise<DailyCardData>
 }
-
 export async function getDailyCardText(date?: string): Promise<{ date: string; text: string; summary: any }> {
   const d = date || new Date().toISOString().slice(0, 10)
   return request(`/api/daily-card/text?date=${d}`) as Promise<{ date: string; text: string; summary: any }>
 }
-
 // ── P12-4：宠物情绪化 ──
 export type PetMood = 'idle' | 'focused' | 'flowing' | 'distracted' | 'overworked' | 'sleepy' | 'milestone'
 export interface PetMoodData {
@@ -656,7 +599,6 @@ export interface PetMoodData {
 export async function getPetMood(): Promise<PetMoodData> {
   return request('/api/pet/mood') as Promise<PetMoodData>
 }
-
 // ── P11-2：用户个性化偏好 ──
 export interface UserPreferences {
   nickname: string
@@ -679,7 +621,6 @@ export async function updatePreferences(data: Partial<UserPreferences>): Promise
 export async function resetPreferences(): Promise<{ status: string; preferences: UserPreferences }> {
   return request('/api/preferences/reset', { method: 'POST' }) as Promise<{ status: string; preferences: UserPreferences }>
 }
-
 // ── P11-3：审计日志 ──
 export interface AuditLog {
   id: number
@@ -712,9 +653,7 @@ export async function getAuditStats(): Promise<{ stats: AuditStats }> {
 export async function cleanupAuditLogs(): Promise<{ status: string; deleted: number }> {
   return request('/api/audit/cleanup', { method: 'POST' }) as Promise<{ status: string; deleted: number }>
 }
-
 // ─── P18-1: 日历集成 ──────────────────────────────
-
 export interface CalendarSubscription {
   id: string
   name: string
@@ -724,7 +663,6 @@ export interface CalendarSubscription {
   last_sync: string | null
   last_error: string | null
 }
-
 export interface CalendarEvent {
   summary: string
   start: string
@@ -737,47 +675,37 @@ export interface CalendarEvent {
   calendar_name: string
   calendar_color: string
 }
-
 export async function listCalendarSubscriptions(): Promise<{ subscriptions: CalendarSubscription[] }> {
   return request('/api/calendar/subscriptions') as Promise<{ subscriptions: CalendarSubscription[] }>
 }
-
 export async function addCalendarSubscription(data: { name: string; url: string; color?: string }): Promise<{ subscription: CalendarSubscription }> {
   return request('/api/calendar/subscriptions', {
     method: 'POST',
     body: JSON.stringify(data),
   }) as Promise<{ subscription: CalendarSubscription }>
 }
-
 export async function updateCalendarSubscription(subId: string, data: Partial<CalendarSubscription>): Promise<{ subscription: CalendarSubscription }> {
   return request(`/api/calendar/subscriptions/${subId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   }) as Promise<{ subscription: CalendarSubscription }>
 }
-
 export async function removeCalendarSubscription(subId: string): Promise<{ ok: boolean }> {
   return request(`/api/calendar/subscriptions/${subId}`, { method: 'DELETE' }) as Promise<{ ok: boolean }>
 }
-
 export async function refreshCalendarAll(): Promise<{ refreshed: number; failed: number; total: number }> {
   return request('/api/calendar/refresh', { method: 'POST' }) as Promise<{ refreshed: number; failed: number; total: number }>
 }
-
 export async function getCalendarTodayEvents(): Promise<{ events: CalendarEvent[] }> {
   return request('/api/calendar/today') as Promise<{ events: CalendarEvent[] }>
 }
-
 export async function getCalendarUpcomingEvents(hours = 24): Promise<{ events: CalendarEvent[] }> {
   return request(`/api/calendar/upcoming?hours=${hours}`) as Promise<{ events: CalendarEvent[] }>
 }
-
 export async function getCalendarCurrentMeeting(): Promise<{ meeting: CalendarEvent | null; in_meeting: boolean }> {
   return request('/api/calendar/current-meeting') as Promise<{ meeting: CalendarEvent | null; in_meeting: boolean }>
 }
-
 // ─── P18-2: Git 集成 ───────────────────────────────
-
 export interface GitRepository {
   path: string
   name: string
@@ -787,7 +715,6 @@ export interface GitRepository {
   has_git: boolean
   status: 'ok' | 'missing' | 'not_a_repo'
 }
-
 export interface GitCodeReport {
   date: string
   repositories: Array<{
@@ -807,30 +734,25 @@ export interface GitCodeReport {
   total_deletions: number
   summary: string
 }
-
 export async function listGitRepositories(): Promise<{ repositories: GitRepository[] }> {
   return request('/api/git/repositories') as Promise<{ repositories: GitRepository[] }>
 }
-
 export async function addGitRepository(data: { path: string; name?: string; enabled?: boolean }): Promise<{ repository: GitRepository }> {
   return request('/api/git/repositories', {
     method: 'POST',
     body: JSON.stringify(data),
   }) as Promise<{ repository: GitRepository }>
 }
-
 export async function removeGitRepository(path: string): Promise<{ ok: boolean }> {
   return request('/api/git/repositories', {
     method: 'DELETE',
     body: JSON.stringify({ path }),
   }) as Promise<{ ok: boolean }>
 }
-
 export async function getGitCodeReport(date?: string): Promise<GitCodeReport> {
   const q = date ? `?date=${encodeURIComponent(date)}` : ''
   return request(`/api/git/code-report${q}`) as Promise<GitCodeReport>
 }
-
 export async function getGitWeeklyReport(endDate?: string): Promise<{
   total_commits: number
   active_days: number
@@ -844,9 +766,7 @@ export async function getGitWeeklyReport(endDate?: string): Promise<{
   const q = endDate ? `?end_date=${encodeURIComponent(endDate)}` : ''
   return request(`/api/git/weekly-report${q}`) as Promise<any>
 }
-
 // ─── P18-3: 匿名群组对比 ───────────────────────────
-
 export interface BenchmarkMetric {
   key: string
   label: string
@@ -858,7 +778,6 @@ export interface BenchmarkMetric {
   higher_better: boolean
   verdict: string
 }
-
 export interface BenchmarkResult {
   occupation: string
   occupation_label: string
@@ -874,7 +793,6 @@ export interface BenchmarkResult {
     streak_days: number
   }
 }
-
 export interface BenchmarkProfile {
   occupation: string
   anonymous_id: string
@@ -882,7 +800,6 @@ export interface BenchmarkProfile {
   created_at: string
   updated_at?: string
 }
-
 export interface GroupLeaderboardEntry {
   anonymous_id: string
   name: string
@@ -892,48 +809,39 @@ export interface GroupLeaderboardEntry {
   score: number
   updated_at: string
 }
-
 export async function listBenchmarkOccupations(): Promise<{ occupations: Array<{ key: string; label: string }> }> {
   return request('/api/benchmark/occupations') as Promise<{ occupations: Array<{ key: string; label: string }> }>
 }
-
 export async function getBenchmarkProfile(): Promise<BenchmarkProfile> {
   return request('/api/benchmark/profile') as Promise<BenchmarkProfile>
 }
-
 export async function updateBenchmarkProfile(data: { occupation?: string; group_code?: string }): Promise<BenchmarkProfile> {
   return request('/api/benchmark/profile', {
     method: 'PUT',
     body: JSON.stringify(data),
   }) as Promise<BenchmarkProfile>
 }
-
 export async function compareBenchmark(days = 7): Promise<BenchmarkResult> {
   return request(`/api/benchmark/compare?days=${days}`) as Promise<BenchmarkResult>
 }
-
 export async function listBenchmarkGroups(): Promise<{ groups: any[] }> {
   return request('/api/benchmark/groups') as Promise<{ groups: any[] }>
 }
-
 export async function createBenchmarkGroup(name: string): Promise<{ group: any }> {
   return request('/api/benchmark/groups', {
     method: 'POST',
     body: JSON.stringify({ name }),
   }) as Promise<{ group: any }>
 }
-
 export async function joinBenchmarkGroup(code: string, name?: string): Promise<{ group: any }> {
   return request(`/api/benchmark/groups/${code}/join`, {
     method: 'POST',
     body: JSON.stringify({ name }),
   }) as Promise<{ group: any }>
 }
-
 export async function leaveBenchmarkGroup(code: string): Promise<{ ok: boolean }> {
   return request(`/api/benchmark/groups/${code}/leave`, { method: 'POST' }) as Promise<{ ok: boolean }>
 }
-
 export async function getBenchmarkGroupLeaderboard(code: string): Promise<{
   code: string
   name: string
@@ -942,13 +850,10 @@ export async function getBenchmarkGroupLeaderboard(code: string): Promise<{
 }> {
   return request(`/api/benchmark/groups/${code}/leaderboard`) as Promise<any>
 }
-
 export async function exportBenchmarkMetrics(): Promise<any> {
   return request('/api/benchmark/export') as Promise<any>
 }
-
 // ─── P18-4: 本地小模型降级 ─────────────────────────
-
 export interface LocalModelConfig {
   enabled: boolean
   base_url: string
@@ -958,7 +863,6 @@ export interface LocalModelConfig {
   auto_fallback: boolean
   timeout_sec: number
 }
-
 export interface LocalModelStatus {
   config: LocalModelConfig
   health: {
@@ -970,35 +874,28 @@ export interface LocalModelStatus {
     cached?: boolean
   }
 }
-
 export async function getLocalModelStatus(): Promise<LocalModelStatus> {
   return request('/api/local-model/status') as Promise<LocalModelStatus>
 }
-
 export async function getLocalModelConfig(): Promise<LocalModelConfig> {
   return request('/api/local-model/config') as Promise<LocalModelConfig>
 }
-
 export async function updateLocalModelConfig(data: Partial<LocalModelConfig>): Promise<LocalModelConfig> {
   return request('/api/local-model/config', {
     method: 'PUT',
     body: JSON.stringify(data),
   }) as Promise<LocalModelConfig>
 }
-
 export async function listLocalModels(): Promise<{ models: Array<{ name: string; size_mb: number; modified_at: string }> }> {
   return request('/api/local-model/models') as Promise<{ models: Array<{ name: string; size_mb: number; modified_at: string }> }>
 }
-
 export async function testLocalModel(type: 'text' | 'vision' = 'text'): Promise<{ ok: boolean; type: string; result: any }> {
   return request('/api/local-model/test', {
     method: 'POST',
     body: JSON.stringify({ type }),
   }) as Promise<{ ok: boolean; type: string; result: any }>
 }
-
 // ─── 记忆系统（向量检索 / 事实抽取） ─────────────────────────
-
 /** 记忆条目 */
 export interface MemoryItem {
   id: string
@@ -1010,7 +907,6 @@ export interface MemoryItem {
   created_at?: string
   updated_at?: string
 }
-
 /** 记忆搜索结果条目 */
 export interface MemorySearchResult {
   id: string
@@ -1023,7 +919,6 @@ export interface MemorySearchResult {
   metadata?: Record<string, unknown>
   created_at?: string
 }
-
 /** 向量化状态 */
 export interface MemoryStatus {
   total: number
@@ -1034,7 +929,6 @@ export interface MemoryStatus {
   indexing?: boolean
   [key: string]: unknown
 }
-
 /** 搜索记忆（语义检索） */
 export async function searchMemory(query: string, limit: number = 10): Promise<{ results: MemorySearchResult[]; query?: string; count?: number }> {
   const data = await request('/api/memory/search', {
@@ -1047,12 +941,10 @@ export async function searchMemory(query: string, limit: number = 10): Promise<{
   }
   return { results: data?.results || [], query: data?.query, count: data?.count }
 }
-
 /** 获取向量化状态 */
 export async function getMemoryStatus(): Promise<MemoryStatus> {
   return request('/api/memory/status') as Promise<MemoryStatus>
 }
-
 /** 获取记忆列表 */
 export async function getMemoryList(limit: number = 50): Promise<{ memories: MemoryItem[]; total?: number }> {
   const data = await request(`/api/memory/list?limit=${limit}`) as { memories?: MemoryItem[]; total?: number }
@@ -1062,12 +954,10 @@ export async function getMemoryList(limit: number = 50): Promise<{ memories: Mem
   }
   return { memories: data?.memories || [], total: data?.total }
 }
-
 /** 删除记忆条目 */
 export async function deleteMemory(id: string): Promise<{ status: string }> {
   return request(`/api/memory/${encodeURIComponent(id)}`, { method: 'DELETE' }) as Promise<{ status: string }>
 }
-
 /** 手动触发向量化索引 */
 export async function triggerIndexing(source?: string): Promise<{ status: string; indexed?: number; [k: string]: unknown }> {
   const body = source ? JSON.stringify({ source }) : '{}'
@@ -1076,7 +966,6 @@ export async function triggerIndexing(source?: string): Promise<{ status: string
     body,
   }) as Promise<{ status: string; indexed?: number; [k: string]: unknown }>
 }
-
 /** 手动触发事实抽取 */
 export async function triggerExtraction(): Promise<{ status: string; extracted?: number; [k: string]: unknown }> {
   return request('/api/memory/extract', {
@@ -1084,7 +973,6 @@ export async function triggerExtraction(): Promise<{ status: string; extracted?:
     body: '{}',
   }) as Promise<{ status: string; extracted?: number; [k: string]: unknown }>
 }
-
 /** 上传 OPML 文件至幕布导入接口（multipart/form-data） */
 export async function uploadOpmlFile(file: File): Promise<{ status: string; imported?: number; skipped?: number; [k: string]: unknown }> {
   const token = await getApiToken()

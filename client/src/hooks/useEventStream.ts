@@ -6,7 +6,6 @@ export interface SSEEvent {
   data: Record<string, unknown>
   timestamp: number
 }
-
 /**
  * SSE 事件流 Hook
  *
@@ -21,7 +20,6 @@ export function useEventStream() {
   const esRef = useRef<EventSource | null>(null)
   const retryRef = useRef<number>(0)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
   const connect = useCallback(async () => {
     // 确保 BASE_URL 已初始化
     await ensureBaseUrl()
@@ -34,12 +32,10 @@ export function useEventStream() {
     const url = `${getBaseUrl()}/api/events/stream?token=${encodeURIComponent(token)}`
     const es = new EventSource(url)
     esRef.current = es
-
     es.onopen = () => {
       setConnected(true)
       retryRef.current = 0
     }
-
     es.onmessage = (e) => {
       try {
         const parsed = JSON.parse(e.data) as SSEEvent
@@ -48,7 +44,6 @@ export function useEventStream() {
         // 忽略心跳/解析失败
       }
     }
-
     es.onerror = () => {
       setConnected(false)
       es.close()
@@ -59,7 +54,6 @@ export function useEventStream() {
       timerRef.current = setTimeout(connect, delay)
     }
   }, [])
-
   useEffect(() => {
     connect()
     return () => {
@@ -70,6 +64,5 @@ export function useEventStream() {
       }
     }
   }, [connect])
-
   return { event, connected }
 }

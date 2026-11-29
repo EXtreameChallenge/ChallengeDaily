@@ -1,10 +1,9 @@
-import GitRepoManager from '../../../components/GitRepoManager'
 import { GitBranch } from 'lucide-react'
 
+import GitRepoManager from '../../../components/GitRepoManager'
 interface GitSectionProps {
   highlighted: boolean
 }
-
 export function GitSection({ highlighted }: GitSectionProps) {
   return (
       <section
@@ -22,5 +21,3 @@ export function GitSection({ highlighted }: GitSectionProps) {
       </section>
   )
 }
-
-

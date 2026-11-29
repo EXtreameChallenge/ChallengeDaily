@@ -1,21 +1,19 @@
-﻿import { useState, useEffect, useRef } from 'react'
-import Modal from './Modal'
+import { useState, useEffect, useRef } from 'react'
 import { useToast } from './Toast'
 import { addWebhook } from '../api/client'
 
+import Modal from './Modal'
 interface WebhookCreateModalProps {
   open: boolean
   onClose: () => void
   onCreated?: () => void
 }
-
 const WH_TYPE_INFO: Record<string, { label: string; color: string; desc: string }> = {
   feishu: { label: '飞书', color: '#3370FF', desc: '飞书群机器人 Webhook' },
   dingtalk: { label: '钉钉', color: '#0089FF', desc: '钉钉群自定义机器人' },
   wecom: { label: '企业微信', color: '#07C160', desc: '企业微信群机器人' },
   custom: { label: '自定义', color: 'var(--cd-text-tertiary)', desc: '自定义 HTTP Webhook' },
 }
-
 export default function WebhookCreateModal({ open, onClose, onCreated }: WebhookCreateModalProps) {
   const toast = useToast()
   const [type, setType] = useState<'feishu' | 'dingtalk' | 'wecom' | 'custom'>('feishu')
@@ -23,7 +21,6 @@ export default function WebhookCreateModal({ open, onClose, onCreated }: Webhook
   const [url, setUrl] = useState('')
   const [saving, setSaving] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
-
   useEffect(() => {
     if (open) {
       setType('feishu')
@@ -33,7 +30,6 @@ export default function WebhookCreateModal({ open, onClose, onCreated }: Webhook
       setTimeout(() => nameRef.current?.focus(), 100)
     }
   }, [open])
-
   const handleCreate = async () => {
     if (!url.trim() || saving) return
     setSaving(true)
@@ -54,7 +50,6 @@ export default function WebhookCreateModal({ open, onClose, onCreated }: Webhook
       setSaving(false)
     }
   }
-
   return (
     <Modal
       open={open}
@@ -97,7 +92,6 @@ export default function WebhookCreateModal({ open, onClose, onCreated }: Webhook
         </div>
         <p className="mt-1.5 text-xs text-cd-text-tertiary">{WH_TYPE_INFO[type].desc}</p>
       </div>
-
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">名称（可选）</label>
         <input
@@ -109,7 +103,6 @@ export default function WebhookCreateModal({ open, onClose, onCreated }: Webhook
           className="w-full bg-cd-bg-input border border-cd-border rounded-2xl px-3 py-2 text-sm text-cd-text placeholder:text-cd-text-tertiary focus:outline-none focus:border-cd-accent/50"
         />
       </div>
-
       <div>
         <label className="block text-xs font-medium text-cd-text-secondary mb-1.5">Webhook URL</label>
         <input

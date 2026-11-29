@@ -1,11 +1,10 @@
-﻿import { useState, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { BarChart3, TrendingUp, Calendar, Database, Download, Loader2, CheckCircle, FileText, ListTree, Upload, AlertCircle, Trash2, AlertTriangle } from 'lucide-react'
 import { getApiToken, getBaseUrl, ensureBaseUrl, importTogglCsv, importRescueTimeCsv, wipeAllData, type WipeResult } from '../api/client'
 import { useToast } from '../components/Toast'
 
 // ── 下载状态 ──
 type DownloadState = 'idle' | 'loading' | 'success' | 'error'
-
 // ── 通用下载函数：调用后端导出接口并触发文件下载 ──
 async function downloadExport(endpoint: string, params: Record<string, string>): Promise<void> {
   await ensureBaseUrl()
@@ -34,7 +33,6 @@ async function downloadExport(endpoint: string, params: Record<string, string>):
   if (!filename.includes('.') && ct.includes('markdown')) filename += '.md'
   else if (!filename.includes('.') && ct.includes('csv')) filename += '.csv'
   else if (!filename.includes('.') && ct.includes('json')) filename += '.json'
-
   const blob = await res.blob()
   const objUrl = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -45,7 +43,6 @@ async function downloadExport(endpoint: string, params: Record<string, string>):
   document.body.removeChild(a)
   URL.revokeObjectURL(objUrl)
 }
-
 // ── 单个格式按钮 ──
 function FormatButton({
   format,
@@ -84,7 +81,6 @@ function FormatButton({
     </button>
   )
 }
-
 // ── 导出卡片 ──
 interface ExportCardProps {
   icon: typeof BarChart3
@@ -93,7 +89,6 @@ interface ExportCardProps {
   accentColor: string
   children: React.ReactNode
 }
-
 function ExportCard({ icon: Icon, title, description, accentColor, children }: ExportCardProps) {
   return (
     <div className="bg-cd-bg-secondary border border-cd-border rounded-2xl p-5 hover:border-cd-green/30 transition-colors">
@@ -113,7 +108,6 @@ function ExportCard({ icon: Icon, title, description, accentColor, children }: E
     </div>
   )
 }
-
 export default function ExportCenter() {
   // 周报告
   const [weekStart, setWeekStart] = useState(() => {
@@ -124,18 +118,14 @@ export default function ExportCenter() {
     return monday.toISOString().slice(0, 10)
   })
   const [weekStates, setWeekStates] = useState<Record<string, DownloadState>>({})
-
   // 月报告
   const [monthKey, setMonthKey] = useState(() => new Date().toISOString().slice(0, 7))
   const [monthStates, setMonthStates] = useState<Record<string, DownloadState>>({})
-
   // 年度总结
   const [year, setYear] = useState(() => String(new Date().getFullYear()))
   const [yearStates, setYearStates] = useState<Record<string, DownloadState>>({})
-
   // 全部数据
   const [allStates, setAllStates] = useState<Record<string, DownloadState>>({})
-
   // P8-4：报告导出 + 活动明细聚合导出
   const todayStr = new Date().toISOString().slice(0, 10)
   const monthAgoStr = (() => {
@@ -147,9 +137,7 @@ export default function ExportCenter() {
   const [reportsStates, setReportsStates] = useState<Record<string, DownloadState>>({})
   const [activitiesRange, setActivitiesRange] = useState({ start: monthAgoStr, end: todayStr })
   const [activitiesStates, setActivitiesStates] = useState<Record<string, DownloadState>>({})
-
   const [errorMsg, setErrorMsg] = useState('')
-
   const handleDownload = async (
     endpoint: string,
     params: Record<string, string>,
@@ -174,7 +162,6 @@ export default function ExportCenter() {
       }, 2000)
     }
   }
-
   return (
     <div className="max-w-5xl mx-auto">
       {/* 标题 */}
@@ -187,14 +174,12 @@ export default function ExportCenter() {
           一键导出你的工作数据，支持 Markdown / JSON / CSV 多种格式，方便归档与分享 📦
         </p>
       </div>
-
       {/* 错误提示 */}
       {errorMsg && (
         <div className="mb-4 px-4 py-3 rounded-2xl bg-cd-red/10 border border-cd-red/20 text-sm text-cd-red">
           {errorMsg}
         </div>
       )}
-
       {/* 2×2 网格 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 📊 周报告导出 */}
@@ -239,7 +224,6 @@ export default function ExportCenter() {
             </div>
           </div>
         </ExportCard>
-
         {/* 📈 月报告导出 */}
         <ExportCard
           icon={TrendingUp}
@@ -275,7 +259,6 @@ export default function ExportCenter() {
             </div>
           </div>
         </ExportCard>
-
         {/* 📅 年度总结导出 */}
         <ExportCard
           icon={Calendar}
@@ -313,7 +296,6 @@ export default function ExportCenter() {
             </div>
           </div>
         </ExportCard>
-
         {/* 💾 全部数据导出 */}
         <ExportCard
           icon={Database}
@@ -345,7 +327,6 @@ export default function ExportCenter() {
             </div>
           </div>
         </ExportCard>
-
         {/* 📄 P8-4：历史报告导出 */}
         <ExportCard
           icon={FileText}
@@ -391,7 +372,6 @@ export default function ExportCenter() {
             </div>
           </div>
         </ExportCard>
-
         {/* 🌳 P8-4：活动明细聚合导出 */}
         <ExportCard
           icon={ListTree}
@@ -431,13 +411,10 @@ export default function ExportCenter() {
           </div>
         </ExportCard>
       </div>
-
       {/* P10-3：数据导入 */}
       <ImportSection />
-
       {/* P15-3：数据自毁 */}
       <WipeSection />
-
       {/* 底部提示 */}
       <div className="mt-6 text-xs text-cd-text-tertiary text-center">
         💡 导出文件会自动下载到浏览器默认下载目录，可在设置中查看存储路径
@@ -445,14 +422,12 @@ export default function ExportCenter() {
     </div>
   )
 }
-
 // ── P10-3：数据导入区块 ──
 function ImportSection() {
   const [importing, setImporting] = useState<'toggl' | 'rescuetime' | null>(null)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [pendingSource, setPendingSource] = useState<'toggl' | 'rescuetime' | null>(null)
-
   const handleFile = async (file: File, source: 'toggl' | 'rescuetime') => {
     setImporting(source)
     setResult(null)
@@ -477,12 +452,10 @@ function ImportSection() {
       if (fileRef.current) fileRef.current.value = ''
     }
   }
-
   const triggerFile = (source: 'toggl' | 'rescuetime') => {
     setPendingSource(source)
     fileRef.current?.click()
   }
-
   return (
     <div className="mt-6 bg-cd-bg-card border border-white/5 rounded-2xl p-5">
       <h2 className="text-lg font-bold text-cd-text flex items-center gap-2 mb-1">
@@ -491,7 +464,6 @@ function ImportSection() {
       <p className="text-xs text-cd-text-tertiary mb-4">
         从其他时间追踪工具迁移数据，导入记录会标记为 [imported]，仅用于历史对比
       </p>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <button
           onClick={() => triggerFile('toggl')}
@@ -516,7 +488,6 @@ function ImportSection() {
           </div>
         </button>
       </div>
-
       <input
         ref={fileRef}
         type="file"
@@ -527,7 +498,6 @@ function ImportSection() {
           if (f && pendingSource) handleFile(f, pendingSource)
         }}
       />
-
       {result && (
         <div className={`mt-3 flex items-start gap-2 p-3 rounded-2xl text-sm ${
           result.ok
@@ -541,17 +511,14 @@ function ImportSection() {
     </div>
   )
 }
-
 // ── P15-3：数据自毁区块 ──
 function WipeSection() {
   const toast = useToast()
   const [step, setStep] = useState<'idle' | 'confirm' | 'wiping' | 'done'>('idle')
   const [confirmText, setConfirmText] = useState('')
   const [wipeResult, setWipeResult] = useState<WipeResult | null>(null)
-
   const handleStart = () => { setStep('confirm'); setConfirmText(''); setWipeResult(null) }
   const handleCancel = () => { setStep('idle'); setConfirmText('') }
-
   const handleConfirmWipe = async () => {
     if (confirmText !== 'DELETE') {
       toast.error('请输入大写 DELETE 以确认')
@@ -568,7 +535,6 @@ function WipeSection() {
       setStep('confirm')
     }
   }
-
   if (step === 'idle') {
     return (
       <div className="mt-6 bg-red-500/5 border border-red-500/20 rounded-2xl p-5">
@@ -593,7 +559,6 @@ function WipeSection() {
       </div>
     )
   }
-
   if (step === 'confirm') {
     return (
       <div className="mt-6 bg-red-500/10 border border-red-500/30 rounded-2xl p-5">
@@ -632,7 +597,6 @@ function WipeSection() {
       </div>
     )
   }
-
   if (step === 'wiping') {
     return (
       <div className="mt-6 bg-red-500/10 border border-red-500/30 rounded-2xl p-8">
@@ -644,7 +608,6 @@ function WipeSection() {
       </div>
     )
   }
-
   // done
   const screenshots = wipeResult?.deleted?.screenshots || 0
   const reports = wipeResult?.deleted?.reports || 0

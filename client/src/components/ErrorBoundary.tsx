@@ -5,37 +5,30 @@ interface Props {
   children: ReactNode
   resetKey?: string
 }
-
 interface State {
   hasError: boolean
   error: Error | null
 }
-
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props)
     this.state = { hasError: false, error: null }
   }
-
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error }
   }
-
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[ErrorBoundary]', error, info.componentStack)
   }
-
   componentDidUpdate(prevProps: Props) {
     // 路由切换时自动清除错误状态，避免一个页面的错误阻塞所有页面
     if (this.props.resetKey !== prevProps.resetKey && this.state.hasError) {
       this.setState({ hasError: false, error: null })
     }
   }
-
   handleReload = () => {
     this.setState({ hasError: false, error: null })
   }
-
   render() {
     if (this.state.hasError) {
       return (

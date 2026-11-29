@@ -6,12 +6,10 @@ export interface Insight {
   action_label?: string
   action_type?: string
 }
-
 interface Props {
   insights: Insight[]
   onIgnore?: (index: number) => void
 }
-
 const TYPE_ICONS: Record<string, string> = {
   positive: '✅',
   suggestion: '💡',
@@ -22,10 +20,8 @@ const TYPE_ICONS: Record<string, string> = {
   rule: '📏',
   focus: '🍅',
 }
-
 export default function InsightCards({ insights, onIgnore }: Props) {
   const navigate = useNavigate()
-
   const handleAction = (actionType?: string) => {
     if (!actionType) return
     switch (actionType) {
@@ -42,9 +38,7 @@ export default function InsightCards({ insights, onIgnore }: Props) {
         break
     }
   }
-
   if (!insights.length) return null
-
   return (
     <div className="space-y-2">
       {insights.map((insight, idx) => (

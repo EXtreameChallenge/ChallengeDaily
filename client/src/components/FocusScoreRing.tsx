@@ -9,7 +9,6 @@ const GRADE_COLORS: Record<string, string> = {
   C: 'text-amber-400',
   D: 'text-red-400',
 }
-
 const GRADE_RING_COLORS: Record<string, string> = {
   S: '#10b981',
   A: '#22c55e',
@@ -17,7 +16,6 @@ const GRADE_RING_COLORS: Record<string, string> = {
   C: '#f59e0b',
   D: '#ef4444',
 }
-
 const BREAKDOWN_LABELS: Record<string, { label: string; icon: string }> = {
   productivity: { label: '生产力', icon: '⚡' },
   pomodoro_quality: { label: '番茄质量', icon: '🍅' },
@@ -25,17 +23,14 @@ const BREAKDOWN_LABELS: Record<string, { label: string; icon: string }> = {
   task_completion: { label: '任务完成', icon: '✅' },
   habit_completion: { label: '习惯打卡', icon: '📋' },
 }
-
 type FetchState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'empty' }
   | { status: 'data'; data: FocusScoreData }
-
 export default function FocusScoreRing() {
   const [state, setState] = useState<FetchState>({ status: 'loading' })
   const [expanded, setExpanded] = useState(false)
-
   const fetchData = useCallback(async () => {
     try {
       const result = await getFocusScore(7)
@@ -48,7 +43,6 @@ export default function FocusScoreRing() {
       setState({ status: 'error', message: err instanceof Error ? err.message : '专注评分加载失败' })
     }
   }, [])
-
   useEffect(() => {
     fetchData()
     const interval = setInterval(() => {
@@ -56,7 +50,6 @@ export default function FocusScoreRing() {
     }, 120000) // 2 分钟刷新
     return () => clearInterval(interval)
   }, [fetchData])
-
   if (state.status === 'loading') {
     return (
       <div className="bg-cd-card border border-cd-border rounded-2xl p-5">
@@ -70,7 +63,6 @@ export default function FocusScoreRing() {
       </div>
     )
   }
-
   if (state.status === 'error') {
     return (
       <div className="bg-cd-card border border-cd-border rounded-2xl p-5">
@@ -90,7 +82,6 @@ export default function FocusScoreRing() {
       </div>
     )
   }
-
   if (state.status === 'empty') {
     return (
       <div className="bg-cd-card border border-cd-border rounded-2xl p-5">
@@ -99,18 +90,15 @@ export default function FocusScoreRing() {
       </div>
     )
   }
-
   const { data } = state
   const ringColor = GRADE_RING_COLORS[data.grade] || '#6b7280'
   const score = data.score
   const circumference = 2 * Math.PI * 42
   const dashOffset = circumference * (1 - Math.min(Math.max(score, 0), 100) / 100)
-
   const trend = data.trend || []
   const trendDelta = trend.length >= 2
     ? trend[trend.length - 1].score - trend[trend.length - 2].score
     : 0
-
   return (
     <div className="bg-cd-card border border-cd-border rounded-2xl p-5">
       <div className="flex items-center gap-5">
@@ -131,7 +119,6 @@ export default function FocusScoreRing() {
             <span className="text-xs text-cd-text-tertiary mt-0.5">{score.toFixed(0)}分</span>
           </div>
         </div>
-
         {/* Summary */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
@@ -161,7 +148,6 @@ export default function FocusScoreRing() {
             </div>
           )}
         </div>
-
         {/* Expand button */}
         <button
           onClick={() => setExpanded(!expanded)}
@@ -170,7 +156,6 @@ export default function FocusScoreRing() {
           {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
       </div>
-
       {/* Breakdown details */}
       {expanded && data.breakdown && Object.keys(data.breakdown).length > 0 && (
         <div className="mt-4 pt-4 border-t border-cd-border space-y-2.5 animate-fade-in">

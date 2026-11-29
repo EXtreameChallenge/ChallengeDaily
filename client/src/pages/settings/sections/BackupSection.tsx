@@ -9,7 +9,6 @@ interface BackupSectionProps {
   handleRestore: (e: React.ChangeEvent<HTMLInputElement>) => void
   toast: ReturnType<typeof useToast>
 }
-
 export function BackupSection({ highlighted, backupInfo, restoring, handleRestore, toast }: BackupSectionProps) {
   return (
       <section
@@ -20,7 +19,6 @@ export function BackupSection({ highlighted, backupInfo, restoring, handleRestor
           <Database size={16} className="text-cd-green" />
           <h2 className="text-sm font-semibold text-cd-text">数据备份与恢复</h2>
         </div>
-
         {backupInfo && (
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-cd-bg-secondary rounded-2xl p-3 text-center">
@@ -37,7 +35,6 @@ export function BackupSection({ highlighted, backupInfo, restoring, handleRestor
             </div>
           </div>
         )}
-
         <div className="flex gap-3">
           <a
             onClick={async (e) => { e.preventDefault(); try { await downloadBackup() } catch (err) { toast.error('备份下载失败') } }}
@@ -60,7 +57,6 @@ export function BackupSection({ highlighted, backupInfo, restoring, handleRestor
             />
           </label>
         </div>
-
         <div className="text-xs text-cd-text-tertiary space-y-1">
           <p>• 备份包含数据库、设置和 Webhook 配置，导出为 ZIP 文件</p>
           <p>• 恢复前会自动备份当前数据，操作后需重启应用生效</p>
@@ -68,5 +64,3 @@ export function BackupSection({ highlighted, backupInfo, restoring, handleRestor
       </section>
   )
 }
-
-

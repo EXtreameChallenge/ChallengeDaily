@@ -11,19 +11,16 @@ const LEGAL_ROUTES = new Set([
   '/inspiration', '/daily-cards', '/memory', '/clipboard', '/toolbox',
   '/keyboard-heatmap', '/tools-hub', '/enterprise-hub', '/xiaohei-hub',
 ])
-
 // 屏蔽动作匹配到的进程预览项
 export interface BlockMatch {
   name: string
   pid?: number | string
 }
-
 // 休息会话（take_break）
 export interface BreakSession {
   duration_min: number
   session_id?: string
 }
-
 // 单个接力动作的运行时状态（执行结果 / 不支持原因 / 失败提示 / 待确认 / 洞察 / 休息会话）
 export interface ActionRuntime {
   status: 'pending' | 'ok' | 'unsupported' | 'error' | 'confirm'
@@ -32,7 +29,6 @@ export interface ActionRuntime {
   matches?: BlockMatch[]
   breakSession?: BreakSession
 }
-
 /**
  * 接力链引擎（Relay Engine）
  *
@@ -46,7 +42,6 @@ export interface ActionRuntime {
  * - 决策疲劳：系统推荐下一步，减少用户"该干什么"的决策消耗
  * - 习惯回路：提示（接力卡片）→ 行为（点击行动）→ 奖赏（完成反馈）
  */
-
 // 接力链触发事件类型
 export type RelayEventType =
   | 'pomodoro_completed'      // 番茄钟完成
@@ -59,7 +54,6 @@ export type RelayEventType =
   | 'habit_at_risk'            // 习惯即将中断
   | 'meeting_ended'            // 会议结束
   | 'low_energy'               // 低能量时段
-
 // 接力行动
 export interface RelayAction {
   type: RelayActionType
@@ -67,7 +61,6 @@ export interface RelayAction {
   data?: Record<string, unknown>
   primary?: boolean
 }
-
 // 接力卡片
 export interface RelayCard {
   id: string
@@ -82,7 +75,6 @@ export interface RelayCard {
   // 各动作的执行状态（按 actions 下标索引）
   actionRuntimes?: Record<number, ActionRuntime>
 }
-
 // 接力链规则
 export interface RelayRule {
   id: string
@@ -90,7 +82,6 @@ export interface RelayRule {
   condition?: (data: Record<string, unknown>) => boolean
   generateCard: (data: Record<string, unknown>) => Omit<RelayCard, 'id' | 'event' | 'createdAt'>
 }
-
 // 引擎上下文
 interface RelayEngineContextType {
   cards: RelayCard[]
@@ -100,16 +91,16 @@ interface RelayEngineContextType {
   confirmBlockAction: (cardId: string, actionIndex: number, confirm: boolean) => Promise<void>
   registerRule: (rule: RelayRule) => void
 }
-
 const RelayEngineContext = createContext<RelayEngineContextType | null>(null)
-
 export function useRelayEngine() {
   const ctx = useContext(RelayEngineContext)
   if (!ctx) throw new Error('useRelayEngine must be used within RelayEngineProvider')
   return ctx
 }
-
 // 内置接力链规则
+// SSE 事件数据为 Record<string, unknown>，取值前做归一化，避免 unknown 参与比较/赋值
+const numVal = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0)
+const strVal = (v: unknown): string => (typeof v === 'string' ? v : '')
 const BUILTIN_RULES: RelayRule[] = [
   // 规则1：番茄钟完成 → 休息或继续
   {
@@ -127,12 +118,11 @@ const BUILTIN_RULES: RelayRule[] = [
       expiresAt: Date.now() + 5 * 60 * 1000,
     }),
   },
-
   // 规则2：番茄钟分心 → 屏蔽干扰
   {
     id: 'pomodoro-distraction-shield',
     event: 'pomodoro_distraction',
-    condition: (data) => (data.switchCount || 0) >= 2,
+    condition: (data) => numVal(data.switchCount) >= 2,
     generateCard: (data) => ({
       title: '🤖 分心提醒',
       message: `你刚切到 ${data.appName || '干扰应用'} ${data.switchCount || 2} 次了。要帮你屏蔽一会儿吗？`,
@@ -145,7 +135,6 @@ const BUILTIN_RULES: RelayRule[] = [
       expiresAt: Date.now() + 2 * 60 * 1000,
     }),
   },
-
   // 规则3：待办完成 → 下一个任务
   {
     id: 'todo-complete-next',
@@ -167,14 +156,13 @@ const BUILTIN_RULES: RelayRule[] = [
       expiresAt: Date.now() + 3 * 60 * 1000,
     }),
   },
-
   // 规则4：日报异常 → 改进建议
   {
     id: 'report-anomaly-action',
     event: 'anomaly_detected',
     generateCard: (data) => ({
       title: '📊 发现一个模式',
-      message: data.message || '你的数据中有一个值得注意的模式。要看看怎么改进吗？',
+      message: strVal(data.message) || '你的数据中有一个值得注意的模式。要看看怎么改进吗？',
       icon: '📊',
       actions: [
         { type: 'show_insight', label: '🔍 查看详情', primary: true },
@@ -183,7 +171,6 @@ const BUILTIN_RULES: RelayRule[] = [
       dismissible: true,
     }),
   },
-
   // 规则5：低能量时段 → 轻量任务建议
   {
     id: 'low-energy-light-task',
@@ -200,7 +187,6 @@ const BUILTIN_RULES: RelayRule[] = [
       expiresAt: Date.now() + 30 * 60 * 1000,
     }),
   },
-
   // 规则6：会议结束 → 记录决策
   {
     id: 'meeting-ended-notes',
@@ -218,15 +204,12 @@ const BUILTIN_RULES: RelayRule[] = [
     }),
   },
 ]
-
 // 卡片 id 自增序号（避免随机数；同事件同规则下保持唯一）
 let cardSeq = 0
-
 export function RelayEngineProvider({ children }: { children: ReactNode }) {
   const [cards, setCards] = useState<RelayCard[]>([])
   const [rules, setRules] = useState<RelayRule[]>(BUILTIN_RULES)
   const navigate = useNavigate()
-
   // 清理过期卡片
   useEffect(() => {
     const interval = setInterval(() => {
@@ -235,14 +218,12 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
     }, 30000)
     return () => clearInterval(interval)
   }, [])
-
   const triggerEvent = useCallback((event: RelayEventType, data: Record<string, unknown> = {}) => {
     const matchingRules = rules.filter(r => {
       if (r.event !== event) return false
       if (r.condition && !r.condition(data)) return false
       return true
     })
-
     const newCards: RelayCard[] = matchingRules.map(rule => {
       const cardData = rule.generateCard(data)
       cardSeq += 1
@@ -253,16 +234,13 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
         createdAt: Date.now(),
       }
     })
-
     if (newCards.length > 0) {
       setCards(prev => [...prev, ...newCards])
     }
   }, [rules])
-
   const dismissCard = useCallback((id: string) => {
     setCards(prev => prev.filter(c => c.id !== id))
   }, [])
-
   const patchRuntime = useCallback((cardId: string, actionIndex: number, rt: ActionRuntime) => {
     setCards(prev => prev.map(c => {
       if (c.id !== cardId) return c
@@ -270,7 +248,6 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
       return { ...c, actionRuntimes: runtimes }
     }))
   }, [])
-
   // 按动作类型分发后端返回结果（契约 C：navigate / show_insight / take_break / block_app）
   const applyResult = useCallback((
     cardId: string,
@@ -342,7 +319,6 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
         })
     }
   }, [navigate, patchRuntime])
-
   // 执行接力动作：调用后端动作端点（POST /api/relay/actions）。
   // 后端返回 supported:false 时如实展示原因；网络/HTTP 失败时给出明确错误提示，
   // 不弹假成功、不静默关闭卡片。
@@ -350,7 +326,6 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
     const card = cards.find(c => c.id === cardId)
     const action = card?.actions[actionIndex]
     if (!card || !action) return
-
     patchRuntime(cardId, actionIndex, { status: 'pending', message: '正在执行…' })
     try {
       const res = await executeRelayAction(action.type, action.data)
@@ -362,18 +337,15 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
       })
     }
   }, [cards, applyResult, patchRuntime])
-
   // block_app 两阶段：取消 → 如实标记未执行；确认 → 带 confirm:true 再调一次
   const confirmBlockAction = useCallback(async (cardId: string, actionIndex: number, confirm: boolean) => {
     const card = cards.find(c => c.id === cardId)
     const action = card?.actions[actionIndex]
     if (!card || !action) return
-
     if (!confirm) {
       patchRuntime(cardId, actionIndex, { status: 'unsupported', message: '已取消屏蔽' })
       return
     }
-
     patchRuntime(cardId, actionIndex, { status: 'pending', message: '正在屏蔽…' })
     try {
       const res = await executeRelayAction(action.type, action.data, true)
@@ -385,11 +357,9 @@ export function RelayEngineProvider({ children }: { children: ReactNode }) {
       })
     }
   }, [cards, applyResult, patchRuntime])
-
   const registerRule = useCallback((rule: RelayRule) => {
     setRules(prev => [...prev, rule])
   }, [])
-
   return (
     <RelayEngineContext.Provider value={{
       cards,

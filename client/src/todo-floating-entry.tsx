@@ -9,13 +9,11 @@ interface Todo {
   priority: string
   dueDate?: string
 }
-
 function TodoFloatingApp() {
   const [expanded, setExpanded] = useState(false)
   const [todos, setTodos] = useState<Todo[]>([])
   const [loading, setLoading] = useState(false)
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null)
-
   // 加载待办列表
   const fetchTodos = useCallback(async () => {
     try {
@@ -36,13 +34,11 @@ function TodoFloatingApp() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => {
     fetchTodos()
     const timer = setInterval(fetchTodos, 30000)
     return () => clearInterval(timer)
   }, [fetchTodos])
-
   // 拖拽
   const handleMouseDown = (e: React.MouseEvent) => {
     setDragOffset({ x: e.clientX, y: e.clientY })
@@ -66,9 +62,7 @@ function TodoFloatingApp() {
       window.removeEventListener('mouseup', handleUp)
     }
   }, [dragOffset])
-
   const pendingCount = todos.filter(t => !t.done).length
-
   return (
     <div className={`tf-window ${expanded ? 'tf-expanded' : ''}`}>
       {/* 标题栏 - 拖拽区域 */}
@@ -88,7 +82,6 @@ function TodoFloatingApp() {
           </button>
         </div>
       </div>
-
       {/* 折叠状态：只显示计数 */}
       {!expanded && (
         <div className="tf-collapsed" onClick={() => setExpanded(true)}>
@@ -97,7 +90,6 @@ function TodoFloatingApp() {
           </span>
         </div>
       )}
-
       {/* 展开状态：显示列表 */}
       {expanded && (
         <div className="tf-list">
@@ -123,5 +115,4 @@ function TodoFloatingApp() {
     </div>
   )
 }
-
 createRoot(document.getElementById('root')!).render(<TodoFloatingApp />)

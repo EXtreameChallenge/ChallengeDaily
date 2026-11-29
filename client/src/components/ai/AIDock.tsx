@@ -1,13 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
-import {
-  Send, Bot, X, ChevronDown, Sparkles, Brain, Globe, Square,
-  ListTodo, BarChart3, Timer,
-} from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { Send, Bot, X, ChevronDown, Sparkles, Brain, Globe, Square, ListTodo, BarChart3, Timer } from 'lucide-react'
 import { aiChatStream, type ChatStreamEvent, type ChatSource } from '../../api/client'
 
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 /**
  * 底部常驻 AI 对话框（AIDock）— 随问随答版
  * - 全局常驻，不跳转任何页面
@@ -15,7 +12,6 @@ import { aiChatStream, type ChatStreamEvent, type ChatSource } from '../../api/c
  * - 发送时自动附带「当前页面」作为上下文
  * - 两种模式：对话（默认，深度思考/联网搜索开关）/ 智能体（额外快捷工具按钮）
  */
-
 interface DockMessage {
   id: number
   role: 'user' | 'assistant'
@@ -26,9 +22,7 @@ interface DockMessage {
   searchStatus?: string
   searchError?: string
 }
-
 type DockMode = 'chat' | 'agent'
-
 /** 路由路径 → 页面中文名（作为上下文随消息发送） */
 const PAGE_LABELS: Record<string, string> = {
   '/': '今日概览',
@@ -56,20 +50,17 @@ const PAGE_LABELS: Record<string, string> = {
   '/achievements': '成就',
   '/countdowns': '倒计时',
 }
-
 const SUGGESTIONS = [
   '今天效率怎么样？',
   '我最近有什么专注模式？',
   '帮我排一下今天的优先级',
 ]
-
 /** 智能体模式下的快捷工具按钮（点击即填入对应提问） */
 const AGENT_TOOLS = [
   { label: '整理待办', icon: ListTodo, prompt: '帮我整理一下今天的待办事项，按优先级排好' },
   { label: '今日概览', icon: BarChart3, prompt: '给我一个今天的工作概览' },
   { label: '番茄钟', icon: Timer, prompt: '我最近的番茄钟执行情况怎么样？' },
 ]
-
 export default function AIDock() {
   const location = useLocation()
   const [input, setInput] = useState('')
@@ -79,21 +70,17 @@ export default function AIDock() {
   const [webSearch, setWebSearch] = useState(false)
   const [messages, setMessages] = useState<DockMessage[]>([])
   const [streaming, setStreaming] = useState(false)
-
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const idRef = useRef(1)
-
   const pageLabel = PAGE_LABELS[location.pathname] || location.pathname
-
   // 新消息到达时自动滚动到底部
   useEffect(() => {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [messages, expanded])
-
   // 展开后自动聚焦输入框
   useEffect(() => {
     if (expanded) {
@@ -101,7 +88,6 @@ export default function AIDock() {
       return () => clearTimeout(t)
     }
   }, [expanded])
-
   // B48 留白层：展开面板是浮层，不占布局；把面板高度写到 CSS 变量，
   // 主滚动容器用它追加 padding-bottom，保证最后一个元素仍能滚到坞上方。
   useEffect(() => {
@@ -113,7 +99,7 @@ export default function AIDock() {
     }
     sync()
     const ro = typeof ResizeObserver !== 'undefined' && panel ? new ResizeObserver(sync) : null
-    ro?.observe(panel)
+    if (panel) ro?.observe(panel)
     window.addEventListener('resize', sync)
     return () => {
       ro?.disconnect()
@@ -121,22 +107,18 @@ export default function AIDock() {
       root.style.setProperty('--ai-dock-extra-pad', '0px')
     }
   }, [expanded])
-
   const nextId = () => idRef.current++
-
   /** 组装发送给后端的消息：附带当前页面上下文 */
   const buildComposed = useCallback(
     (text: string): string => `【当前页面：${pageLabel}】\n${text}`,
     [pageLabel],
   )
-
   const handleSend = useCallback(
     async (raw?: string) => {
       const text = (raw ?? input).trim()
       if (!text || streaming) return
       setInput('')
       setExpanded(true)
-
       const userMsg: DockMessage = { id: nextId(), role: 'user', content: text }
       const assistantId = nextId()
       setMessages(prev => [
@@ -145,13 +127,11 @@ export default function AIDock() {
         { id: assistantId, role: 'assistant', content: '', isStreaming: true },
       ])
       setStreaming(true)
-
       const controller = new AbortController()
       abortRef.current = controller
       let acc = ''
       let thinkAcc = ''
       const dockSources: ChatSource[] = []
-
       try {
         await aiChatStream(
           buildComposed(text),
@@ -228,7 +208,6 @@ export default function AIDock() {
     },
     [input, streaming, buildComposed],
   )
-
   const handleStop = () => {
     abortRef.current?.abort()
     setStreaming(false)
@@ -238,14 +217,12 @@ export default function AIDock() {
       ),
     )
   }
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       handleSend()
     }
   }
-
   return (
     <div className="fixed bottom-4 left-[248px] right-0 z-40 flex justify-center pointer-events-none">
       <div className="ai-dock-shell relative pointer-events-auto">
@@ -274,7 +251,6 @@ export default function AIDock() {
               <ChevronDown size={15} className="text-white/55" />
             </button>
           </div>
-
           {/* 消息列表 */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
             {messages.length === 0 ? (
@@ -346,7 +322,6 @@ export default function AIDock() {
               )
             )}
           </div>
-
           {/* 功能工具栏：仅展开时显示 */}
           <div className="px-3 pt-2 pb-2 shrink-0 bg-white/5">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -408,7 +383,6 @@ export default function AIDock() {
           </div>
         </div>
       )}
-
       {/* ── 悬浮玻璃输入条（B48：52px 高、20px 圆角、无边框、背后内容实时模糊）── */}
       <div className="ai-dock-surface flex items-center gap-2 pl-4 pr-2.5 h-[52px] w-full">
         <Bot size={16} className="text-cd-accent shrink-0" />

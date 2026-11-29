@@ -1,3 +1,8 @@
+import { useState, useEffect, useCallback } from 'react'
+import { request } from '../api/client'
+import { useToast } from './Toast'
+import { Activity, Key, Copy, RefreshCw, Send, Eye, EyeOff, CheckCircle, Loader2, Server, Database, Terminal, ExternalLink, ChevronDown, ChevronRight } from 'lucide-react'
+
 /**
  * 协议兼容层面板（ActivityWatch + WakaTime）
  * ==========================================
@@ -13,15 +18,6 @@
  *  - POST /api/wakatime/key    — 重新生成 API key
  *  - POST /api/wakatime/test   — 发送测试心跳
  */
-import { useState, useEffect, useCallback } from 'react'
-import { request } from '../api/client'
-import { useToast } from './Toast'
-import {
-  Activity, Key, Copy, RefreshCw, Send, Eye, EyeOff,
-  CheckCircle, Loader2, Server, Database, Terminal,
-  ExternalLink, ChevronDown, ChevronRight,
-} from 'lucide-react'
-
 // ── 类型定义 ────────────────────────────────────────────────────────
 interface AwBucket {
   id: string
@@ -32,7 +28,6 @@ interface AwBucket {
   data?: Record<string, unknown>
   event_count?: number
 }
-
 interface AwMeta {
   server_url: string
   server_id: string
@@ -41,7 +36,6 @@ interface AwMeta {
   stats: Record<string, number>
   auth_required: boolean
 }
-
 interface WakaTimeStatus {
   enabled: boolean
   api_key_masked: string
@@ -58,7 +52,6 @@ interface WakaTimeStatus {
   stats: Record<string, number>
   version: string
 }
-
 // ── 组件 ────────────────────────────────────────────────────────────
 export default function ProtocolCompatPanel() {
   const toast = useToast()
@@ -73,7 +66,6 @@ export default function ProtocolCompatPanel() {
   const [showVscodeConfig, setShowVscodeConfig] = useState(false)
   const [showCliConfig, setShowCliConfig] = useState(false)
   const [copyState, setCopyState] = useState<string | null>(null)
-
   const refresh = useCallback(async () => {
     try {
       const [meta, status] = await Promise.all([
@@ -90,9 +82,7 @@ export default function ProtocolCompatPanel() {
       setLoading(false)
     }
   }, [])
-
   useEffect(() => { refresh() }, [refresh])
-
   // ── 测试 ActivityWatch 连接 ────────────────────────────────────────
   const handleTestAw = async () => {
     setTestingAw(true)
@@ -117,7 +107,6 @@ export default function ProtocolCompatPanel() {
       setTestingAw(false)
     }
   }
-
   // ── 测试 WakaTime 心跳 ──────────────────────────────────────────────
   const handleTestWt = async () => {
     setTestingWt(true)
@@ -139,7 +128,6 @@ export default function ProtocolCompatPanel() {
       setTestingWt(false)
     }
   }
-
   // ── 显示完整 API Key ──────────────────────────────────────────────
   const handleShowFullKey = async () => {
     if (showFullKey) {
@@ -156,7 +144,6 @@ export default function ProtocolCompatPanel() {
       toast.error(msg)
     }
   }
-
   // ── 重置 API Key ───────────────────────────────────────────────────
   const handleRegenerateKey = async () => {
     if (!confirm('确定要重置 API Key 吗？已配置的 WakaTime 客户端将无法继续上报，需要更新配置。')) return
@@ -177,7 +164,6 @@ export default function ProtocolCompatPanel() {
       setRegeneratingKey(false)
     }
   }
-
   // ── 复制到剪贴板 ───────────────────────────────────────────────────
   const handleCopy = async (text: string, label: string) => {
     try {
@@ -204,7 +190,6 @@ export default function ProtocolCompatPanel() {
       }
     }
   }
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8 text-xs text-cd-text-tertiary">
@@ -212,9 +197,7 @@ export default function ProtocolCompatPanel() {
       </div>
     )
   }
-
   const awStats = awMeta?.stats || {}
-  const wtStats = wtStatus?.stats || {}
   const totalReceived =
     (awStats.aw_events_received || 0) +
     (awStats.aw_heartbeats_received || 0) +
@@ -225,7 +208,6 @@ export default function ProtocolCompatPanel() {
   const totalMerged =
     (awStats.aw_heartbeats_merged || 0) +
     (awStats.wakatime_heartbeats_merged || 0)
-
   return (
     <div className="space-y-4">
       {/* ── 数据统计概览 ──────────────────────────────────────────── */}
@@ -249,7 +231,6 @@ export default function ProtocolCompatPanel() {
           <div className="text-lg font-semibold text-cd-text-secondary">{totalMerged}</div>
         </div>
       </div>
-
       {/* ── ActivityWatch 兼容层 ──────────────────────────────────── */}
       <div className="p-3 bg-cd-bg-secondary border border-cd-border rounded-2xl space-y-2">
         <div className="flex items-center gap-2">
@@ -260,7 +241,6 @@ export default function ProtocolCompatPanel() {
             <span className="text-cd-text-tertiary">{awMeta ? '已启用' : '未启用'}</span>
           </span>
         </div>
-
         {awMeta && (
           <>
             {/* 服务器信息 */}
@@ -286,7 +266,6 @@ export default function ProtocolCompatPanel() {
                 )}
               </div>
             </div>
-
             {/* Bucket 列表 */}
             <div className="space-y-1">
               <div className="text-[10px] text-cd-text-tertiary flex items-center gap-1">
@@ -312,7 +291,6 @@ export default function ProtocolCompatPanel() {
                 </div>
               )}
             </div>
-
             {/* 测试连接按钮 */}
             <button
               onClick={handleTestAw}
@@ -322,7 +300,6 @@ export default function ProtocolCompatPanel() {
               {testingAw ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
               {testingAw ? '测试中...' : '测试连接'}
             </button>
-
             {/* AW 客户端配置说明 */}
             <details className="text-[10px] text-cd-text-tertiary">
               <summary className="cursor-pointer hover:text-cd-text-secondary flex items-center gap-1">
@@ -338,7 +315,6 @@ export default function ProtocolCompatPanel() {
           </>
         )}
       </div>
-
       {/* ── WakaTime 兼容层 ──────────────────────────────────────── */}
       <div className="p-3 bg-cd-bg-secondary border border-cd-border rounded-2xl space-y-2">
         <div className="flex items-center gap-2">
@@ -349,7 +325,6 @@ export default function ProtocolCompatPanel() {
             <span className="text-cd-text-tertiary">{wtStatus ? '已启用' : '未启用'}</span>
           </span>
         </div>
-
         {wtStatus && (
           <>
             {/* API Key 管理 */}
@@ -385,7 +360,6 @@ export default function ProtocolCompatPanel() {
                 </button>
               </div>
             </div>
-
             {/* 端点信息 */}
             <div className="text-[10px] space-y-0.5">
               <div className="text-cd-text-tertiary">端点：</div>
@@ -394,7 +368,6 @@ export default function ProtocolCompatPanel() {
                 <div>• {wtStatus.endpoints.bulk}</div>
               </div>
             </div>
-
             {/* 测试心跳按钮 */}
             <button
               onClick={handleTestWt}
@@ -404,11 +377,9 @@ export default function ProtocolCompatPanel() {
               {testingWt ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
               {testingWt ? '发送中...' : '测试心跳'}
             </button>
-
             {/* 配置说明 */}
             <div className="space-y-1">
               <div className="text-[10px] text-cd-text-tertiary">配置说明：</div>
-
               {/* VS Code 配置 */}
               <div className="bg-cd-bg rounded-lg">
                 <button
@@ -426,7 +397,6 @@ export default function ProtocolCompatPanel() {
                   </ol>
                 )}
               </div>
-
               {/* CLI 配置 */}
               <div className="bg-cd-bg rounded-lg">
                 <button
@@ -445,7 +415,6 @@ export default function ProtocolCompatPanel() {
                 )}
               </div>
             </div>
-
             {/* 鉴权方式 */}
             <div className="text-[10px] text-cd-text-tertiary">
               <span>支持鉴权方式：</span>
@@ -456,7 +425,6 @@ export default function ProtocolCompatPanel() {
           </>
         )}
       </div>
-
       {/* ── 详细统计 ──────────────────────────────────────────────── */}
       <details className="text-[10px] text-cd-text-tertiary">
         <summary className="cursor-pointer hover:text-cd-text-secondary flex items-center gap-1">
@@ -474,7 +442,6 @@ export default function ProtocolCompatPanel() {
     </div>
   )
 }
-
 // ── 子组件 ───────────────────────────────────────────────────────────
 function StatRow({ label, value }: { label: string; value: number | undefined }) {
   return (
@@ -484,7 +451,6 @@ function StatRow({ label, value }: { label: string; value: number | undefined })
     </div>
   )
 }
-
 // ── 工具函数 ─────────────────────────────────────────────────────────
 function _bucketTypeColor(type: string): string {
   switch (type) {

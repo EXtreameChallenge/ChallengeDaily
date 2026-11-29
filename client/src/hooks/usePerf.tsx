@@ -1,10 +1,10 @@
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+
 /* P26-P28: 前端性能工具 hooks
  * - useDebounce: 防抖搜索输入
  * - useVirtualScroll: 大列表虚拟滚动
  * - useLazyImage: 图片懒加载（IntersectionObserver）
  */
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-
 // ── P27: 防抖 hook ──
 export function useDebounce<T>(value: T, delayMs = 300): T {
   const [debounced, setDebounced] = useState(value)
@@ -14,7 +14,6 @@ export function useDebounce<T>(value: T, delayMs = 300): T {
   }, [value, delayMs])
   return debounced
 }
-
 // ── P27: 节流 hook ──
 export function useThrottle<T extends (...args: never[]) => void>(fn: T, delayMs = 200): T {
   const lastRun = useRef(0)
@@ -29,7 +28,6 @@ export function useThrottle<T extends (...args: never[]) => void>(fn: T, delayMs
     [fn, delayMs]
   ) as T
 }
-
 // ── P26: 虚拟滚动 hook ──
 // 适用于大列表（>100 项），只渲染可视区域内的项
 export function useVirtualScroll<T>(
@@ -42,12 +40,10 @@ export function useVirtualScroll<T>(
   const onScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     setScrollTop(e.currentTarget.scrollTop)
   }, [])
-
   const totalHeight = items.length * itemHeight
   const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan)
   const visibleCount = Math.ceil(containerHeight / itemHeight) + overscan * 2
   const endIndex = Math.min(items.length, startIndex + visibleCount)
-
   const visibleItems = useMemo(
     () =>
       items.slice(startIndex, endIndex).map((item, i) => ({
@@ -57,16 +53,13 @@ export function useVirtualScroll<T>(
       })),
     [items, startIndex, endIndex]
   )
-
   return { visibleItems, totalHeight, onScroll, startIndex, endIndex }
 }
-
 // ── P28: 图片懒加载 hook ──
 // 使用 IntersectionObserver，当图片进入视口时才加载
 export function useLazyImage(src: string | undefined) {
   const [loaded, setLoaded] = useState(false)
   const ref = useRef<HTMLImageElement>(null)
-
   useEffect(() => {
     setLoaded(false)
     if (!src || !ref.current) return
@@ -85,10 +78,8 @@ export function useLazyImage(src: string | undefined) {
     observer.observe(img)
     return () => observer.disconnect()
   }, [src])
-
   return { ref, loaded, src: loaded ? src : undefined }
 }
-
 // ── P28: 通用懒加载图片组件 ──
 export function LazyImage({
   src,
@@ -101,7 +92,7 @@ export function LazyImage({
   className?: string
   placeholder?: string
 }) {
-  const { ref, loaded, src: lazySrc } = useLazyImage(src)
+  const { ref, src: lazySrc } = useLazyImage(src)
   return (
     <img
       ref={ref}
