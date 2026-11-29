@@ -53,6 +53,20 @@ console.log = (...args) => _writeLog('LOG', args)
 console.error = (...args) => _writeLog('ERR', args)
 console.log('[Main] main.cjs loaded, log file:', mainLogFile)
 
+// ─── 日志脱敏（Electron 侧防线）──────────────────────────────────────
+// 后端 stdout/stderr 与主进程日志落盘前，对疑似凭据片段做掩码处理。
+// 覆盖：Authorization/Bearer、敏感 key=value / key:value、Cookie 头。
+// 说明：后端 Python 侧另有 routes/deps.py 的 SensitiveDataFilter，本函数为进程内第二道防线。
+function _redactSecrets(text) {
+  if (!text) return text
+  let out = String(text)
+  // Authorization: Bearer <token>
+  out = out.replace(/(authorization\s*[:=]\s*)Bearer\s+[A-Za-z0-9._~/-]+/gi, '$1Bearer ***REDACTED***')
+  // 敏感键值对：api_key / token / secret / password / cookie 等
+  out = out.replace(/\b(api[_-]?key|apikey|secret|token|password|passwd|auth_token|cookie)\s*([:=])\s*[^\s&;"']+/gi, '$1$2***REDACTED***')
+  return out
+}
+
 // 保持全局引用，防止垃圾回收
 let mainWindow = null
 let petWindow = null
@@ -364,14 +378,14 @@ async function _doStartBackend() {
     backendProcess.stdout?.on('data', (data) => {
       const chunk = data.toString()
       _stdoutBuf += chunk
-      log('Backend', chunk.trim())
+      log('Backend', _redactSecrets(chunk.trim()))
       if (_checkStartup(_stdoutBuf)) resolveOnce('stdout startup pattern')
     })
 
     backendProcess.stderr?.on('data', (data) => {
       const chunk = data.toString()
       _stderrBuf += chunk
-      log('BackendErr', chunk.trim())
+      log('BackendErr', _redactSecrets(chunk.trim()))
       if (_checkStartup(_stderrBuf)) resolveOnce('stderr startup pattern')
     })
 
@@ -988,7 +1002,8 @@ function setupIPC() {
 
   // ── 幕布文档同步 IPC ──
   // 弹出登录窗口（用户点"登录幕布"按钮时触发）
-  ipcMain.handle('mubu:login', async () => {
+  ipcMain.handle('mubu:login', async (event) => {
+    if (!isFromMainWindow(event.sender)) return { ok: false, error: 'denied' }
     try {
       mubuSync.showLoginWindow()
       return { ok: true }
@@ -998,7 +1013,8 @@ function setupIPC() {
     }
   })
   // 立即触发一次同步（用户点"立即同步"按钮时触发）
-  ipcMain.handle('mubu:sync-now', async () => {
+  ipcMain.handle('mubu:sync-now', async (event) => {
+    if (!isFromMainWindow(event.sender)) return { ok: false, error: 'denied' }
     try {
       const ok = await mubuSync.startSync()
       return { ok, syncing: mubuSync.isSyncing() }
@@ -1008,7 +1024,8 @@ function setupIPC() {
     }
   })
   // 查询当前同步状态
-  ipcMain.handle('mubu:sync-status', async () => {
+  ipcMain.handle('mubu:sync-status', async (event) => {
+    if (!isFromMainWindow(event.sender)) return { syncing: false, error: 'denied' }
     try {
       return { syncing: mubuSync.isSyncing() }
     } catch (e) {
@@ -1056,8 +1073,9 @@ function setupIPC() {
   // 后端状态
   ipcMain.handle('get-backend-port', () => BACKEND_PORT)
 
-  // API Token
-  ipcMain.handle('get-api-token', (_event) => {
+  // API Token（敏感：仅主窗口可取回后端令牌）
+  ipcMain.handle('get-api-token', (event) => {
+    if (!isFromMainWindow(event.sender)) return ''
     console.log('[IPC] get-api-token called')
     try {
       const token = readApiToken()
@@ -1109,7 +1127,8 @@ function setupIPC() {
     const settings = app.getLoginItemSettings()
     return settings.openAtLogin
   })
-  ipcMain.handle('set-auto-start', (_event, enabled) => {
+  ipcMain.handle('set-auto-start', (event, enabled) => {
+    if (!isFromMainWindow(event.sender)) return false
     app.setLoginItemSettings({ openAtLogin: !!enabled, path: app.getPath('exe') })
     console.log('[IPC] auto-start set to:', !!enabled)
     return true

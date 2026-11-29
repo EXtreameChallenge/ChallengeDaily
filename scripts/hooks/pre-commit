@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# =============================================================================
+# ChallengeDaily pre-commit 钩子：提交前密钥/凭据扫描
+# -----------------------------------------------------------------------------
+# 本钩子是薄封装，实际规则见 scripts/security/secret_scan.sh。
+# 安装方式：运行 scripts/hooks/install-hooks.sh（不会覆盖已有钩子，先备份）。
+# 注意：客户端钩子可被 `git commit --no-verify` 绕过，仅作为前置防线。
+# =============================================================================
+set -u
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+scanner="$repo_root/scripts/security/secret_scan.sh"
+
+if [ -f "$scanner" ]; then
+  exec bash "$scanner" --staged
+fi
+# 扫描器缺失时不应阻断合法提交，仅告警退出 0
+echo "[pre-commit] 警告：未找到 $scanner，跳过密钥扫描。"
+exit 0

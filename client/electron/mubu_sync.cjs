@@ -329,6 +329,7 @@ function showLoginWindow() {
         partition: PARTITION,
         contextIsolation: true,
         nodeIntegration: false,
+        sandbox: true,
       },
     })
 
@@ -383,6 +384,7 @@ function _getSyncWindow(reload = false) {
       partition: PARTITION,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       preload: path.join(__dirname, 'mubu_preload.cjs'),
     },
   })
@@ -643,7 +645,7 @@ async function fetchDocList() {
     // 从 localStorage 获取 token
     let authToken = await _getMubuTokenFromStorage()
     if (!authToken) authToken = await _getMubuToken()
-    console.log('[MubuSync] cookie len=' + (cookieStr||'').length + ', token=' + (authToken ? authToken.slice(0, 10) + '...(len=' + authToken.length + ')' : 'none'))
+    console.log('[MubuSync] cookie len=' + (cookieStr||'').length + ', token=' + (authToken ? '(len=' + authToken.length + ')' : 'none'))
 
     if (cookieStr) {
       // 合并 capturedAuth.headers 作为额外 headers
