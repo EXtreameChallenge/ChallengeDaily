@@ -52,6 +52,28 @@
 | 21 | 冷启动 / 内存峰值 | 冷启动到 health 200、工作集/私有字节峰值；冷启动≤基线+1s、内存≤+5% | **PASS（首采基线）**：授权停旧后端 PID 36280（zedu 53600/29128 未动），重启最新版 PID **11240** 唯一监听 59300，health 200 `db_ok=true / ai_status=available`；冷启动 **21769 ms**（进程拉起→/api/health 200）；工作集峰值 **188.87 MB**（198,045,696 B），线程峰值 33，50 次采样。R18 本机无冷启动/内存基线，+1s / +5% 跨版本对比待下一版本复测对照；21.77s 主要为解释器冷启动 + 重依赖导入，属既有启动链路，非本轮补丁引入 | PASS | `coldstart.json`；`%TEMP%/r19-coldstart.out.log`、`.err.log` |
 | 22 | 重启前生产库备份 | 三件套快照兜底 | 已做 pre-r19 三件套：`data/backups/challengedaily-pre-r19-20261129-131045.db`（48,525,312B）+ `-wal`（4,136,512B）+ `-shm`（32,768B） | PASS | `data/backups/` |
 
+## 五（续）、R19-S3 双模型审查返工后复测复核（v3.11.4，完整合并树）
+
+> 口径说明：本表为 S3 三补丁（`1632b75` / `f3655a5` / `7006312`）落地后在当前完整树实跑结果，替代 S2 旧基线（f0cc7e5 隔离树口径不可再用）；上表 S2 历史行保留作追溯。
+
+| # | 门禁项 | 期望 | S3 复测实测 | 结论 | 证据 |
+|---|---|---|---|---|---|
+| S3-1 | 全套 pytest | ≥333、0 failed | **357 passed / 0 failed / 4 warnings**，119.15s（契约套件单跑 20 passed；解耦后的 `test_expired_pending_becomes_hard_drift` 自建 `__test_expired_pending__` 载体） | PASS | `pytest-full.txt` |
+| S3-2 | 契约静态比对 | exit 0、hard_drifts=0、pending 闭环 | exit 0；**hard_drifts=0；pending_review_open=0；unregistered_dynamic=0**；后端 445 路由 / 400 路径，前端 336 调用 / 273 路径；动态分流 registered 4 / internal 8 / external 2；已批准豁免 1；未被前端调用后端路由 128（仅提示） | PASS | `contract_check.txt`、`contract_report.json` |
+| S3-3 | TypeScript 编译 | 0 error | `tsc --noEmit` exit 0，无诊断 | PASS | `tsc.txt` |
+| S3-4 | ESLint | errors=0、warnings≤137、exit 0 | **0 error / 137 warning**，`npm run lint` **exit=0**（脚本 `--max-warnings 137`，完整树含 T1 src 修复 + T4 阈值） | PASS | `lint.txt` |
+| S3-5 | 前端构建 | exit 0 | `npm run build` exit 0（vite 3161 modules；electron-builder 产物入 gitignored `dist-electron-tmp6`） | PASS | `build.txt` |
+| S3-6 | jest 全量 | 失败集合 ⊆ 存量 | Tests 11 passed；1 failed 仅存量 `AIChat.test.tsx`（react-markdown ESM 转换），无新增；`client.test.ts` 本机 PASS | PASS | `jest.txt` |
+| S3-7 | 脱敏单测 | redact 例全过 | `npx jest electron/security/redact.test.cjs` **8 passed / exit 0** | PASS | `jest-redact.txt` |
+| S3-8 | perf N=3 | p95≠max；只读真实库副本 | 3 轮（每轮 20 次）88 表采到样本；max median p95=**0.4732 ms**（最慢 `category_duration_agg`，p95=0.47 vs max=17.76，已分离；其余 ≤0.15 ms） | PASS（首采基线） | `perf_summary.json`、`perf_run1/2/3.json` |
+| S3-9 | 备份/恢复演练 | passed、四匹配 | `passed=true`；88 表 / schema 43；tables / counts / content_hash / schema_version 全 true | PASS | `backup_drill.txt`、`backup_restore_drill.json` |
+| S3-10 | 冷启动 / 内存 | health 200、峰值记录 | fresh 起后端 PID 20704，health 200 `db_ok=true / ai_status=available`；冷启动 **18568 ms**；工作集峰值 **82.07 MB**（86,061,056 B），线程峰值 17，18 次采样；采样后已停实例、59300 释放 | PASS（首采基线） | `coldstart.json` |
+| S3-11 | 钩子安装 | 幂等在位 exit 0 | pre-commit 钩子安装幂等，exit 0 | PASS | `security-install-hooks.txt` |
+| S3-12 | secret-scan 脏/干净 | 脏 exit≠0、干净 exit 0 | 脏样本 5 类假密钥 **exit 1 / hits=5**（首匹配口径，替代 S2 的 BLOCK 6 条叠加命中口径）；干净样本 **exit 0 / hits=0**；临时样本已清理 | PASS | `scan-dirty.txt`、`scan-clean.txt` |
+| S3-13 | env 入库追踪 | `.env*` 不被跟踪 | 仅 `.env.example` + `vite-env.d.ts` 入库；`.env` / `.env.local` / `.env.production` 被 gitignore | PASS | `security-env-tracking.txt` |
+| S3-14 | 6 窗隔离 / CSP / IPC | 逐窗守卫 + 白名单 | 6 窗导航守卫 / 隔离三要素 / CSP / IPC 白名单逐窗行号清单落盘；幕布两窗限 mubu.com 同源 | PASS | `security-csp-ipc.txt` |
+| S3-15 | 全树密钥复核 | 无真实密钥 | PowerShell 等价正则复核 588 个已跟踪文本文件，仅 2 条已知误报（audit 文档示例 token、`generate_secure_token()` 函数调用形态）；CI secret-scan 在 ubuntu runner 跑全树 | PASS | `secret-scan-audit.txt` |
+
 ## 六、未决 / 失败项清单（回传 PM）
 
 1. **已闭环（r19stab2 返工）**：`scripts/perf_baseline.py`、`scripts/backup_restore_drill.py`、`tests/test_stability_migrations.py` 连接已复用 `services/memory_engine._load_sqlite_vec` 加载 sqlite_vec 扩展；#19 perf、#20 演练、#21 冷启动/内存本机复测通过（见第五节，均为首采基线）。

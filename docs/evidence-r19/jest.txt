@@ -1,7 +1,4 @@
-
-> challenge-daily@3.11.1 test
-> jest
-
+PASS electron/security/redact.test.cjs
 FAIL src/pages/AIChat.test.tsx
   ● Test suite failed to run
 
@@ -45,10 +42,10 @@ FAIL src/pages/AIChat.test.tsx
       at Object.require (src/pages/AIChat.tsx:6:1)
       at Object.require (src/pages/AIChat.test.tsx:8:1)
 
-PASS src/api/client.test.ts (6.596 s)
+PASS src/api/client.test.ts (6.05 s)
 
-Test Suites: 1 failed, 1 passed, 2 total
-Tests:       3 passed, 3 total
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       11 passed, 11 total
 Snapshots:   0 total
-Time:        8.95 s, estimated 27 s
+Time:        8.004 s, estimated 14 s
 Ran all test suites.

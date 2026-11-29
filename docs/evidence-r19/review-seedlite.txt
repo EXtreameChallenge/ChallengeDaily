@@ -1,0 +1,44 @@
+{"type":"session","session_id":"38457203403975938"}
+【seed-lite 独立审查完成】审查范围 `f0cc7e5..HEAD`（HEAD=7a7c8cd），已读 gateway-summary、复跑契约脚本、核对证据文件与代码。**结论：FAIL（有条件通过）**——未发现伪造命令输出，但 CI 可运行性有 2 个 Blocker，另有 5 个 Major、8 个 Minor。
+
+## Blocker（CI 真跑必红，合并前必修）
+
+| # | 文件:行 | 证据 | 建议 |
+|---|---|---|---|
+| B1 | `requirements.txt:41`；`tests/test_r18_cv_engine.py:73-74` | 测试 `import qrcode`/`qrcode.make()`，但 requirements 仅注释提及 `qrcode[pil]==8.2`，未列入安装行。CI backend-pytest（windows-latest，`pip install -r requirements.txt` → `pytest tests/ -q`）收集该用例必 ImportError。本地 350 passed 是因本机已装 qrcode，证据不覆盖 CI 环境 | 新建 `requirements-test.txt`（含 qrcode[pil]）或在 requirements 补 `qrcode[pil]==8.2`；CI 增加安装步骤 |
+| B2 | `client/package.json:15`；`docs/evidence-r19/lint.txt` 尾部 | lint 脚本 `eslint ... --max-warnings 0`，但门禁 #6 放行 **137 warnings**。eslint 在 warning 数 > max-warnings 时退出非零，CI `npm run lint` 必失败；本地证据也未记录 lint 退出码，口径与脚本脱节 | 二选一：放宽脚本 `--max-warnings 137`（与冻结基线一致），或门禁口径改为 0 warning；并在证据中补记退出码 |
+
+## Major
+
+| # | 文件:行 | 证据 | 建议 |
+|---|---|---|---|
+| M1 | `.github/workflows/ci.yml`、`release.yml`；`scripts/security/secret_scan.sh:19` | 两个 workflow 均无 secret-scan/gitleaks 步骤；本地钩子可被 `--no-verify` 绕过，网页编辑/其他机器推送也不经过钩子。脚本注释已承认"不替代 CI 服务端扫描"，但服务端防线未补 | CI 增加一步 `bash scripts/security/secret_scan.sh`（审计模式），对 PR/push 强制扫描 |
+| M2 | `client/electron/main.cjs:599-609` | `will-navigate`、`setWindowOpenHandler` 仅主窗口注册；宠物/待办/番茄/幕布子窗均未注册导航与外链拦截（CSP object/frame/media none 仅部分缓解） | 为各子窗补 will-navigate 放行本地资源 + setWindowOpenHandler 拒绝内部开窗 |
+| M3 | `scripts/contract_check.py:285-299`；`contract_report.json` | **14 处动态 URL 不纳入硬漂移**，其中业务侧 7 处：`AgentPanel.tsx:266`(EventSource)、`HeroInfo.tsx:373/408`、`Achievements.tsx:396`、`ExportCenter.tsx:16`、`useEventStream.ts:33`、`ai.ts:63`；后端删改这些路径门禁不报 | 至少对业务动态 URL 建路径白名单/枚举展开；unresolved 数量纳入门禁告警阈值 |
+| M4 | `docs/evidence-r19/build.txt`（12:54:54）、`jest.txt`（12:55:18）vs `client/package.json`=3.11.3 | 证据采集于 bump 3.11.2/3.11.3 **之前**：build 产物名 `ChallengeDaily-3.11.1-Setup.exe`，jest 头部 `challenge-daily@3.11.1`。门禁 #7/#8 未在最终代码版本复测（前端源码 8598695 后无改动，实际风险低，但证据与被测版本错位） | 在 3.11.3 版本重跑 `npm run build` 与 jest 并更新证据；或在 gateway 显式标注"证据采自 3.11.1" |
+| M5 | `.github/workflows/ci.yml:48-72` | CI 前端只跑 lint+tsc，不跑 jest、不跑 build；后端不跑契约以外的打包校验。tsc/lint 过不代表可出包，与本地门禁口径不齐 | 前端作业补 `npm run build`；jest 存量失败显式登记为已知例外或纳入门禁 |
+
+## Minor
+
+| # | 文件:行 | 问题 | 建议 |
+|---|---|---|---|
+| m1 | `secret_scan.sh:89` | staged 过滤 `--diff-filter=ACM` 漏 R（重命名）/T（类型变更）；`:94` `for f in $files` 按空格分词，含空格/中文路径文件名被拆词漏扫 | 过滤集加 `RT`；改 `while IFS= read -r f` 逐行读 |
+| m2 | `secret_scan.sh:43-46,63` | placeholder 含 `test/none/null/todo/sample/default` 子串即放行，真密钥命中子串会漏；secret-assignment 要求引号包裹，无引号赋值不命中；无 AWS secret key/云厂商密钥规则；`:98` blob 读取失败静默 continue（fail-open） | 收窄 placeholder 为整词/前缀匹配；补规则；扫描失败应 fail-closed 或显式告警 |
+| m3 | `main.cjs:870-877` | file:// 第三层前缀比对未 resolve `..`、未统一大小写/8.3 短名；引用/ID 比较为主路径，风险有限 | 规范化后再做前缀包含判断 |
+| m4 | `main.cjs:678,996,1038,1067,1109` | 拖拽/通知/悬浮窗/告警类 IPC 未做 sender 校验（audit §4 已自列残留，不返敏感数据、不改持久态） | 后续按需补 `isFromMainWindow` |
+| m5 | `contract_check.py:178,126-135,441-446` | 后端仅扫 `routes/*.py` 顶层；非常量前缀、`self.bp.route` 链式写法不支持；后端 129 条未被前端调用路由仅提示，Electron 主进程直调后端的契约漂移不可见 | 扩展解析能力；主进程调用清单纳入扫描 |
+| m6 | `docs/evidence-r19/contract_check.txt`、`lint.txt`、`batch-commit-table.md` 等 | GBK 控制台落盘致 UTF-8 中文乱码（如"濂戠害姣斿鎽樿"），数字结论不受影响但报告可读性/可追溯性差 | 证据采集统一 `PYTHONIOENCODING=utf-8`/UTF-8 重定向 |
+| m7 | `docs/evidence-r19/pytest-stability-t3.txt` | `--noconftest` 独立口径 4 例 setup error（Windows ACL 时序）；全量 conftest 下通过，但稳定性测试不可独立复跑 | 修复 fixture 时序或在文档注明仅全量口径可复跑 |
+| m8 | `.github/workflows/release.yml:44-54` | 打包前不跑 pytest/契约/lint 直接出 Release 资产 | 打包前复用 CI 校验作业产物或加校验步骤 |
+
+## 已核实一致（无问题项）
+
+- 契约脚本复跑 exit 0：backend 442 / frontend 336 / hard_drifts=0 / pending=0，与 `contract_report.json` 一致 ✓
+- `pytest-full.txt` 350 passed / 0 failed / 178.42s ✓；契约 T2 13 passed ✓；tsc exit 0 ✓；lint 0 error/137 warning ✓
+- `.env` 未跟踪，仅 `.env.example` 入库 ✓；lock 版本已同步 3.11.3 ✓；CHANGELOG 已补 R19 条目 ✓
+- npm audit 404 NOT_IMPLEMENTED 如实登记、未伪造闭环 ✓；perf N=3 / 冷启动 21769ms / 188.87MB / 备份演练四匹配均与 JSON 证据对得上 ✓
+- preload 暴露通道与 `ALLOWED_IPC_CHANNELS` 逐一比对无遗漏；敏感通道 10 处 sender 校验 ✓；六窗隔离三要素齐全 ✓
+- `enterprise_plugin` 默认不注册，契约只扫 routes 口径一致 ✓
+- #18 Actions 验绿、三远端推送已如实标 BLOCKED-待S4，**未发现假成功**；本地 HEAD 未推送，origin/main 仍为 f0cc7e5 ✓
+
+**放行条件**：B1、B2 修复并在 CI（或隔离分支 Actions）验绿后再合并；M3/M4 至少完成复测或书面登记。m 级可随下一迭代处理。

@@ -1,5 +1,5 @@
 
-> challenge-daily@3.11.1 build
+> challenge-daily@3.11.3 build
 > vite build && electron-builder
 
 [36mvite v5.4.21 [32mbuilding for production...[36m[39m
@@ -78,11 +78,11 @@ computing gzip size...
 [2mdist/[22m[36massets/vendor-react-fbK6YwpW.js              [39m[1m[2m  164.89 kB[22m[1m[22m[2m │ gzip:  53.84 kB[22m
 [2mdist/[22m[36massets/TodayPage-D_dcyrMb.js                 [39m[1m[2m  372.39 kB[22m[1m[22m[2m │ gzip: 124.12 kB[22m
 [2mdist/[22m[36massets/vendor-md-chart-CPadu0GM.js           [39m[1m[2m  593.32 kB[22m[1m[22m[2m │ gzip: 164.56 kB[22m
-[32m✓ built in 45.10s[39m
+[32m✓ built in 1m 27s[39m
   • electron-builder  version=24.13.3 os=10.0.26200
   • loaded configuration  file=package.json ("build" field)
   • author is missed in the package.json  appPackageFile=D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\package.json
   • packaging       platform=win32 arch=x64 electron=31.7.7 appOutDir=dist-electron-tmp6\win-unpacked
-  • building        target=nsis file=dist-electron-tmp6\ChallengeDaily-3.11.1-Setup.exe archs=x64 oneClick=false perMachine=false
-  • building block map  blockMapFile=dist-electron-tmp6\ChallengeDaily-3.11.1-Setup.exe.blockmap
-  • building        target=portable file=dist-electron-tmp6\ChallengeDaily-3.11.1-Portable.exe archs=x64
+  • building        target=nsis file=dist-electron-tmp6\ChallengeDaily-3.11.3-Setup.exe archs=x64 oneClick=false perMachine=false
+  • building block map  blockMapFile=dist-electron-tmp6\ChallengeDaily-3.11.3-Setup.exe.blockmap
+  • building        target=portable file=dist-electron-tmp6\ChallengeDaily-3.11.3-Portable.exe archs=x64

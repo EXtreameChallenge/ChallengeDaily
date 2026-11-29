@@ -1,40 +1,156 @@
 {
   "summary": {
-    "backend_routes": 442,
-    "backend_endpoints": 442,
-    "backend_paths": 398,
+    "backend_routes": 445,
+    "backend_paths": 400,
     "frontend_calls": 336,
-    "frontend_paths": 270,
+    "frontend_paths": 273,
     "hard_drifts": 0,
     "approved_exempt": 1,
-    "pending_review": 0,
-    "unresolved_dynamic": 14,
-    "unused_backend_routes": 129
+    "pending_review_open": 0,
+    "unresolved_total": 14,
+    "unresolved_by_kind": {
+      "registered": 4,
+      "internal": 8,
+      "external": 2
+    },
+    "unregistered_dynamic": 0,
+    "max_unregistered_dynamic": 0,
+    "unused_backend_routes": 128
   },
   "drifts": [],
   "unresolved_dynamic": [
-    "ai.ts:63 fetch(<dynamic-url>)",
-    "core.ts:98 request(<dynamic-url>)",
-    "core.ts:151 request(<dynamic-url>)",
-    "core.ts:186 get(<dynamic-url>)",
-    "core.ts:187 request(<dynamic-url>)",
-    "core.ts:190 post(<dynamic-url>)",
-    "core.ts:191 request(<dynamic-url>)",
-    "enterprise.ts:28 rawFetch(<dynamic-url>)",
-    "AgentPanel.tsx:266 EventSource(<dynamic-url>)",
-    "HeroInfo.tsx:373 fetch(<dynamic-url>)",
-    "HeroInfo.tsx:408 request(<dynamic-url>)",
-    "useEventStream.ts:33 EventSource(<dynamic-url>)",
-    "Achievements.tsx:396 fetch(<dynamic-url>)",
-    "ExportCenter.tsx:16 fetch(<dynamic-url>)"
+    {
+      "file": "ai.ts",
+      "line": 63,
+      "call": "fetch",
+      "kind": "registered",
+      "method": "POST",
+      "path": "/api/ai/chat/stream",
+      "reason": "SSE 对话流，URL 由 getBaseUrl() + 模板变量拼接；后端 routes/chat.py:528 蓝图前缀 /api/ai + /chat/stream，POST。"
+    },
+    {
+      "file": "core.ts",
+      "line": 98,
+      "call": "request",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "request 封装定义与内部重试转发，非业务调用点；真实端点字面量在调用方组件/模块提取。"
+    },
+    {
+      "file": "core.ts",
+      "line": 151,
+      "call": "request",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "request 封装定义与内部重试转发，非业务调用点；真实端点字面量在调用方组件/模块提取。"
+    },
+    {
+      "file": "core.ts",
+      "line": 186,
+      "call": "get",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "GET 封装助手定义，转发至 request；端点在调用方提取。"
+    },
+    {
+      "file": "core.ts",
+      "line": 187,
+      "call": "request",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "request 封装定义与内部重试转发，非业务调用点；真实端点字面量在调用方组件/模块提取。"
+    },
+    {
+      "file": "core.ts",
+      "line": 190,
+      "call": "post",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "POST 封装助手定义，转发至 request；端点在调用方提取。"
+    },
+    {
+      "file": "core.ts",
+      "line": 191,
+      "call": "request",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "request 封装定义与内部重试转发，非业务调用点；真实端点字面量在调用方组件/模块提取。"
+    },
+    {
+      "file": "enterprise.ts",
+      "line": 28,
+      "call": "rawFetch",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "企业模块原始 fetch 封装定义；端点在调用方提取。"
+    },
+    {
+      "file": "AgentPanel.tsx",
+      "line": 266,
+      "call": "EventSource",
+      "kind": "registered",
+      "method": "GET",
+      "path": "/api/events/stream",
+      "reason": "SSE 事件流，token 走 query 参数；后端 server.py:444 应用级路由 @app.route('/api/events/stream')，GET。"
+    },
+    {
+      "file": "HeroInfo.tsx",
+      "line": 373,
+      "call": "fetch",
+      "kind": "external",
+      "method": "-",
+      "path": "",
+      "reason": "遍历外部 IP/位置地理编码服务（svc.url），非本仓库后端 API，不纳入契约比对。"
+    },
+    {
+      "file": "HeroInfo.tsx",
+      "line": 408,
+      "call": "request",
+      "kind": "registered",
+      "method": "GET",
+      "path": "/api/ai/overview-summary",
+      "reason": "URL 含 ?refresh=1 条件模板；后端 routes/agent.py:151 GET /api/ai/overview-summary。"
+    },
+    {
+      "file": "useEventStream.ts",
+      "line": 33,
+      "call": "EventSource",
+      "kind": "registered",
+      "method": "GET",
+      "path": "/api/events/stream",
+      "reason": "通用 SSE 订阅钩子，token 走 query 参数；后端 server.py:444，GET。"
+    },
+    {
+      "file": "Achievements.tsx",
+      "line": 396,
+      "call": "fetch",
+      "kind": "external",
+      "method": "-",
+      "path": "",
+      "reason": "fetch(shareImg) 为本地生成的图片 blob/object URL，用于 Web Share 取 blob，非后端 API。"
+    },
+    {
+      "file": "ExportCenter.tsx",
+      "line": 16,
+      "call": "fetch",
+      "kind": "internal",
+      "method": "-",
+      "path": "",
+      "reason": "downloadExport 封装内 fetch(url.toString())，端点字面量在 JSX 调用点已静态提取。"
+    }
   ],
   "unused_backend_routes": [
     "['GET'] /",
     "['DELETE'] /api/agent/skills/:param",
     "['POST'] /api/agent/skills/:param/approve",
     "['POST'] /api/agent/tasks/:param/resume",
-    "['POST'] /api/ai/chat/stream",
-    "['GET'] /api/ai/overview-summary",
     "['GET'] /api/app-rules/:param/tags",
     "['POST'] /api/auth/revoke",
     "['GET'] /api/auth/status",
@@ -97,6 +213,7 @@
     "['GET'] /api/insight/morning/check",
     "['GET'] /api/leaderboard/season/history",
     "['POST'] /api/memory/query",
+    "['GET'] /api/metrics",
     "['GET'] /api/mubu/context",
     "['GET'] /api/mubu/docs",
     "['GET'] /api/mubu/docs/:param",

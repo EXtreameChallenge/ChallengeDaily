@@ -44,7 +44,7 @@
 - Electron 独占后端生命周期，禁止并行独立起 main.py；重启前杀旧 python/node/electron 进程（曾发生双绑 59300、token 打架 401 事故）。
 - 动数据先备份；生产库在 `%APPDATA%\challenge-daily\backend-data\`；后端端口 **59300**（`core/config.py` 的 `HTTP_PORT`），前端 Vite 5173。
 - UI 改动必与 `../evidence-round12/visual-baseline/` 基线对比。
-- 测试门禁：后端 `python -m pytest -o addopts="" -q`；最近一轮 R18 门禁 **333 passed**（历史 282 / 268 / 219 基线见 `docs/memory/03-轮次日志.md`）；前端 `cd client && npm test`（jest），现状以实测为准。
+- 测试门禁：后端 `python -m pytest -o addopts="" -q`；最近一轮 R19 门禁 **357 passed / 0 failed**（历史 333 / 282 / 268 / 219 基线见 `docs/memory/03-轮次日志.md`）；前端 `cd client && npm test`（jest），现状以实测为准。
 - 汇报 ≤10 行、第一行报账本；反假成功宪章见 `docs/memory/04-决策记录.md` ADR-005。
 
 ## 四、目录地图

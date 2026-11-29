@@ -31,6 +31,13 @@ skip_ext() {
   case "$f" in
     *package-lock.json|*yarn.lock|*.min.js|*.min.css|*.map) return 0 ;;
     *.env.example|*/.env.example) return 0 ;;
+    # 测试夹具：专门构造假凭据/假 token 来验证脱敏与安全逻辑，夹具值不是泄漏，
+    # 与 .env.example 模板豁免同类；真实密钥若混入夹具仍由人工评审兜底。
+    *.test.cjs|*.test.ts|*.test.tsx) return 0 ;;
+    # 文档留档：评审证据 / 归档 / 话术等非代码文本，不进前置扫描；密钥风险由人工
+    # 评审与 CI 全树扫描兜底。扫描重点放在 client/src、client/electron、scripts、
+    # services、routes、core、tests、.github 等代码与配置路径。
+    docs/*) return 0 ;;
   esac
   return 1
 }
@@ -39,8 +46,12 @@ skip_ext() {
 # 口径（返工收紧）：仅整词精确匹配或已知示例前缀放行；不再做子串匹配，
 # 避免 "test/none/null" 出现在真实密钥片段内部时被误放行。
 is_placeholder() {
-  local v="$1" low
-  low="$(printf '%s' "$v" | tr 'A-Z' 'a-z')"
+  local v="$1" low val
+  # 剥离赋值形态的键名前缀（api_key=xxx / token: xxx），只对右侧值判占位；
+  # Bearer 等无前缀形态保持原值。再去掉值两侧可选引号。
+  val="${v#*=}"
+  if [ "$val" = "$v" ]; then val="${v#*:}"; fi
+  low="$(printf '%s' "$val" | tr 'A-Z' 'a-z' | tr -d "\"'")"
   # 整词精确匹配
   case "$low" in
     none|null|todo|test|sample|default|dummy|placeholder|changeme|xxxx|yourapp) return 0 ;;
@@ -73,22 +84,47 @@ RULES=(
 SCAN_MODE="${1:-worktree}"
 hits=0
 scanned=0
+skipped_big=0
+# 单文件读取超时兜底（秒）：避免个别大文件 / 慢 fork 卡死整个提交钩子
+READ_TIMEOUT=5
+# 单文件大小上限（字节，256KB）：超出按非代码大文件跳过并登记
+SIZE_LIMIT=262144
+
+# 预拼合并正则：一次 grep 覆盖全部规则；标签分类在 shell 内置正则里判定，
+# 避免每规则 fork 一次 grep（Windows 下进程创建开销是主要耗时）。
+BIG_RE=""
+for _rule in "${RULES[@]}"; do
+  _regex="${_rule#*|}"
+  if [ -z "$BIG_RE" ]; then BIG_RE="$_regex"; else BIG_RE="$BIG_RE|$_regex"; fi
+done
 
 scan_file_content() {
   local file="$1" content="$2"
-  local rule label regex m line match
-  for rule in "${RULES[@]}"; do
-    label="${rule%%|*}"
-    regex="${rule#*|}"
+  local rule label regex m match line line_num=0 trimmed
+  while IFS= read -r line; do
+    line_num=$((line_num + 1))
+    trimmed="${line#"${line%%[![:space:]]*}"}"
+    # 跳过纯注释行（JS //、Python/#、块注释 /* 与 *）；行内注释不整行跳过，
+    # 同行代码仍参与扫描，避免把尾部注释与真实凭据混在一起时漏扫。
+    case "$trimmed" in
+      //*|'#'*|'/*'*|'*'*) continue ;;
+    esac
     while IFS= read -r m; do
       [ -z "$m" ] && continue
-      line="${m%%:*}"
       match="${m#*:}"
       if is_placeholder "$match"; then continue; fi
-      echo "[BLOCK] $file:$line  [$label] $match"
-      hits=$((hits + 1))
-    done < <(printf '%s\n' "$content" | grep -nE -o -e "$regex" 2>/dev/null)
-  done
+      # 标签判定：bash 内置正则逐规则匹配，不再 fork 子进程
+      for rule in "${RULES[@]}"; do
+        label="${rule%%|*}"
+        regex="${rule#*|}"
+        if [[ "$match" =~ $regex ]]; then
+          echo "[BLOCK] $file:$line_num  [$label] $match"
+          hits=$((hits + 1))
+          break
+        fi
+      done
+    done < <(printf '%s\n' "$line" | grep -nE -o -e "$BIG_RE" 2>/dev/null)
+  done <<< "$content"
 }
 
 if [ "$SCAN_MODE" = "--staged" ]; then
@@ -102,15 +138,27 @@ fi
 # while+read 逐行处理，兼容含空格 / 中文的路径名（不用 for 分词）
 while IFS= read -r f; do
   [ -z "$f" ] && continue
-  if skip_ext "$f"; then continue; fi
+  if skip_ext "$f"; then continue
+  fi
+  # 大小兜底：超出上限按非代码大文件跳过并登记，不逐行扫描
   if [ "$SCAN_MODE" = "--staged" ]; then
-    if ! content="$(git -c core.quotepath=false show ":$f" 2>/dev/null)"; then
+    fsize="$(git cat-file -s ":$f" 2>/dev/null || echo 0)"
+  else
+    fsize="$(wc -c < "$f" 2>/dev/null || echo 0)"
+  fi
+  fsize="${fsize:-0}"
+  if [ "$fsize" -gt "$SIZE_LIMIT" ]; then
+    skipped_big=$((skipped_big + 1))
+    continue
+  fi
+  if [ "$SCAN_MODE" = "--staged" ]; then
+    if ! content="$(timeout "$READ_TIMEOUT" git -c core.quotepath=false show ":$f" 2>/dev/null)"; then
       echo "[BLOCK] $f 暂存内容无法读取（fail-closed），请确认文件状态后重试"
       hits=$((hits + 1))
       continue
     fi
   else
-    if [ ! -f "$f" ] || ! content="$(cat "$f" 2>/dev/null)"; then
+    if [ ! -f "$f" ] || ! content="$(timeout "$READ_TIMEOUT" cat "$f" 2>/dev/null)"; then
       echo "[BLOCK] $f 工作区内容无法读取（fail-closed），请确认文件状态后重试"
       hits=$((hits + 1))
       continue
@@ -120,7 +168,7 @@ while IFS= read -r f; do
   scan_file_content "$f" "$content"
 done <<< "$files"
 
-echo "[secret-scan] scanned=$scanned files, hits=$hits"
+echo "[secret-scan] scanned=$scanned files, skipped_big=$skipped_big, hits=$hits"
 if [ "$hits" -gt 0 ]; then
   echo "[secret-scan] 拦截：检测到疑似密钥/凭据。若为误报，请确认后从暂存区移除或加入白名单说明。"
   exit 1

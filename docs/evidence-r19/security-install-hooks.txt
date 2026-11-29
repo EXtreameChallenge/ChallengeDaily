@@ -1,0 +1,1 @@
+[install-hooks] 已有本仓库 pre-commit 钩子，无需重复安装：.git/hooks/pre-commit

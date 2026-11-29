@@ -1,29 +1,31 @@
 == 契约比对摘要 ==
-  backend_routes: 442
-  backend_endpoints: 442
-  backend_paths: 398
+  backend_routes: 445
+  backend_paths: 400
   frontend_calls: 336
-  frontend_paths: 270
+  frontend_paths: 273
   hard_drifts: 0
   approved_exempt: 1
-  pending_review: 0
-  unresolved_dynamic: 14
-  unused_backend_routes: 129
+  pending_review_open: 0
+  unresolved_total: 14
+  unresolved_by_kind: {'registered': 4, 'internal': 8, 'external': 2}
+  unregistered_dynamic: 0
+  max_unregistered_dynamic: 0
+  unused_backend_routes: 128
 
   无硬漂移。
 
-== 未解析动态 URL（提示，不计漂移） ==
-  - ai.ts:63 fetch(<dynamic-url>)
-  - core.ts:98 request(<dynamic-url>)
-  - core.ts:151 request(<dynamic-url>)
-  - core.ts:186 get(<dynamic-url>)
-  - core.ts:187 request(<dynamic-url>)
-  - core.ts:190 post(<dynamic-url>)
-  - core.ts:191 request(<dynamic-url>)
-  - enterprise.ts:28 rawFetch(<dynamic-url>)
-  - AgentPanel.tsx:266 EventSource(<dynamic-url>)
-  - HeroInfo.tsx:373 fetch(<dynamic-url>)
-  - HeroInfo.tsx:408 request(<dynamic-url>)
-  - useEventStream.ts:33 EventSource(<dynamic-url>)
-  - Achievements.tsx:396 fetch(<dynamic-url>)
-  - ExportCenter.tsx:16 fetch(<dynamic-url>)
+== 动态 URL 分流（已登记类别不计漂移） ==
+  - [registered] ai.ts:63 fetch /api/ai/chat/stream
+  - [internal] core.ts:98 request 
+  - [internal] core.ts:151 request 
+  - [internal] core.ts:186 get 
+  - [internal] core.ts:187 request 
+  - [internal] core.ts:190 post 
+  - [internal] core.ts:191 request 
+  - [internal] enterprise.ts:28 rawFetch 
+  - [registered] AgentPanel.tsx:266 EventSource /api/events/stream
+  - [external] HeroInfo.tsx:373 fetch 
+  - [registered] HeroInfo.tsx:408 request /api/ai/overview-summary
+  - [registered] useEventStream.ts:33 EventSource /api/events/stream
+  - [external] Achievements.tsx:396 fetch 
+  - [internal] ExportCenter.tsx:16 fetch 

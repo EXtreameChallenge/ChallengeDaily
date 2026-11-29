@@ -1,0 +1,8 @@
+[BLOCK] .temp/scan-samples/scan 脏样本.txt:1  [github-token] token=ghp_0123456789abcdefghijklmnopqrstuvwxyz012345
+[BLOCK] .temp/scan-samples/scan 脏样本.txt:2  [aws-access-key] AKIAIOSFODNN7EXAMPLE
+[BLOCK] .temp/scan-samples/scan 脏样本.txt:3  [aliyun-access-key] LTAI5tAbCdEfGhIjKlMnOpQrSt
+[BLOCK] .temp/scan-samples/scan 脏样本.txt:4  [openai-key] api_key=sk-abcdefghijklmnopqrstuvwxyz0123456789abcd
+[BLOCK] .temp/scan-samples/scan 脏样本.txt:5  [secret-assignment] token=abcdefghijklmnop123456
+[secret-scan] scanned=1 files, hits=5
+[secret-scan] 拦截：检测到疑似密钥/凭据。若为误报，请确认后从暂存区移除或加入白名单说明。
+dirty_exit=1

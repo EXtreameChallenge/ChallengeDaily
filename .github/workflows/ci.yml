@@ -11,9 +11,8 @@
 #     故 push/PR 在服务端强制全量审计扫描）。
 #
 # 退出码口径：
-#   - lint：`npm run lint`（package.json 脚本内含 `--max-warnings 0`；阈值 137 由
-#     T4 在 package.json 侧维护，本 workflow 不改脚本参数）。退出码 0 通过，
-#     非零（含 ESLint 告警计数超阈值）即失败。
+#   - lint：`npm run lint`（package.json 脚本内含 `--max-warnings 137`，warning 冻结基线 137）。
+#     退出码 0 通过，非零（含 ESLint 告警计数超阈值）即失败。
 #   - contract_check.py：0 无硬漂移；1 未登记硬漂移；2 白名单解析/形态或运行错误。
 #   - secret_scan.sh：0 干净；1 命中疑似密钥。
 #
@@ -80,7 +79,7 @@ jobs:
         run: npm ci
 
       - name: ESLint
-        # 脚本内含 --max-warnings 0；退出码 0 通过，非零失败。
+        # 脚本内含 --max-warnings 137（warning 冻结基线）；退出码 0 通过，非零失败。
         run: npm run lint
 
       - name: Type check

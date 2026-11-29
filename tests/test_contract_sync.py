@@ -116,7 +116,13 @@ def test_pending_review_not_expired():
 
 def test_expired_pending_becomes_hard_drift(monkeypatch):
     wl = cc.load_whitelist()
-    wl.pending["GET /api/backup"]["due"] = (date.today() - timedelta(days=1)).isoformat()
+    # 测试自载到期载体，不依赖生产 whitelist 是否挂某具体条目；
+    # 验证机制：pending 超过 due 未闭环即转 pending_review_expired 硬漂移。
+    wl.pending["__test_expired_pending__"] = {
+        "reason": "测试载体：构造已到期未闭环的待复核条目，验证到期转硬漂移机制。",
+        "due": (date.today() - timedelta(days=1)).isoformat(),
+        "status": "open",
+    }
     monkeypatch.setattr(cc, "load_whitelist", lambda: wl)
     drifts, _u, _m = cc.compare()
     assert any(d.category == "pending_review_expired" for d in drifts)

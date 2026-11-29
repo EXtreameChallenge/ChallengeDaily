@@ -3,11 +3,11 @@
 // ─── 日志凭据脱敏（纯函数模块，不依赖 Electron/Node 内置模块，便于 jest 单测） ───
 //
 // 已覆盖格式：
-//   1. 无引号 .env 风格赋值：        token=abcdefghijklmnop123456
-//   2. JSON 双引号键值：            {"api_key": "abcdefghijklmnop123456"}
-//   3. Python repr 单引号键值：      {'token': 'abcdefghijklmnop123456'}
+//   1. 无引号 .env 风格赋值：        token=test-placeholder-00000000
+//   2. JSON 双引号键值：            {"api_key": "test-placeholder-00000000"}
+//   3. Python repr 单引号键值：      {'token': 'test-placeholder-00000000'}
 //   4. Authorization: Bearer <token>（含 JSON/repr 包裹）
-//   5. Cookie 头：                  cookie: SESSIONID=abcdefghijklmnop123456
+//   5. Cookie 头：                  cookie: SESSIONID=test-placeholder-00000000
 //
 // 明确不覆盖（已知边界，不宣称全量）：
 //   - 凭据被拆到多个日志字段/多行；

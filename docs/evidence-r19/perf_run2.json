@@ -1,5 +1,5 @@
 {
-  "collected_at": "2026-11-29 13:29:39",
+  "collected_at": "2026-11-29 23:10:19",
   "environment": {
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26200-SP0",
@@ -10,13 +10,14 @@
   },
   "process": {
     "available": true,
-    "rss_bytes": 27652096,
+    "rss_bytes": 28053504,
     "num_threads": 8,
     "cpu_percent": 0.0
   },
   "windows_only_metrics": {
-    "status": "skipped_on_linux",
-    "note": "冷启动耗时（进程拉起→主循环就绪）、工作集峰值/私有内存峰值、句柄数等 Windows 专属指标，由验收队在本机 Windows 复测；Linux 下不臆造数值。",
+    "status": "available_on_windows",
+    "platform": "win32",
+    "note": "冷启动耗时（进程拉起→主循环就绪）、工作集峰值/私有内存峰值、句柄数等 Windows 专属指标；非 Windows 平台不臆造数值，Windows 本机运行时由验收队复测对应项。",
     "to_measure_on_windows": [
       "进程冷启动到 /api/health 返回 200 的耗时（ms）",
       "稳定运行后工作集（Working Set）与私有字节（Private Bytes）",
@@ -25,23 +26,23 @@
   },
   "db_exists": true,
   "db_files": {
-    "challengedaily.db": 48582656,
+    "challengedaily.db": 48590848,
     "challengedaily.db-wal": 4152992,
     "challengedaily.db-shm": 32768,
-    "total_bytes": 52768416
+    "total_bytes": 52776608
   },
   "table_count": 88,
   "table_row_counts": {
     "achievement_seasons": 10,
     "achievements": 3,
-    "activities": 1059,
+    "activities": 1076,
     "agent_audit_log": 6,
     "agent_skills": 0,
     "agent_task_states": 0,
     "ai_retry_queue": 61,
     "app_category_rules": 1,
-    "app_usage": 1235,
-    "audit_log": 5380,
+    "app_usage": 1238,
+    "audit_log": 5386,
     "backup_history": 0,
     "badges": 6,
     "break_sessions": 1,
@@ -68,9 +69,9 @@
     "enterprise_kv": 5,
     "enterprise_telemetry": 0,
     "equipped_items": 0,
-    "frame_dedup_log": 2839,
+    "frame_dedup_log": 2858,
     "goals": 0,
-    "growth_log": 4783,
+    "growth_log": 4800,
     "growth_profile": 1,
     "habit_logs": 0,
     "habits": 0,
@@ -124,59 +125,59 @@
   "query_latency_ms": {
     "activity_latest_ts": {
       "rounds": 20,
-      "min_ms": 0.0108,
-      "p50_ms": 0.0117,
-      "avg_ms": 0.0166,
-      "p95_ms": 0.0946,
-      "max_ms": 0.0946
+      "min_ms": 0.0038,
+      "p50_ms": 0.0044,
+      "avg_ms": 0.0095,
+      "p95_ms": 0.0296,
+      "max_ms": 0.0689
     },
     "activity_count_all": {
       "rounds": 20,
-      "min_ms": 0.0091,
-      "p50_ms": 0.0101,
-      "avg_ms": 0.0256,
-      "p95_ms": 0.1235,
-      "max_ms": 0.1235
+      "min_ms": 0.0034,
+      "p50_ms": 0.0039,
+      "avg_ms": 0.0068,
+      "p95_ms": 0.0052,
+      "max_ms": 0.062
     },
     "activity_count_today": {
       "rounds": 20,
-      "min_ms": 0.0262,
-      "p50_ms": 0.0267,
-      "avg_ms": 0.0317,
-      "p95_ms": 0.123,
-      "max_ms": 0.123
+      "min_ms": 0.0128,
+      "p50_ms": 0.0137,
+      "avg_ms": 0.0158,
+      "p95_ms": 0.0169,
+      "max_ms": 0.0502
     },
     "category_duration_agg": {
       "rounds": 20,
-      "min_ms": 0.288,
-      "p50_ms": 0.4182,
-      "avg_ms": 0.6257,
-      "p95_ms": 4.2109,
-      "max_ms": 4.2109
+      "min_ms": 0.1966,
+      "p50_ms": 0.307,
+      "avg_ms": 0.3991,
+      "p95_ms": 0.7409,
+      "max_ms": 1.8425
     },
     "recent_20_activities": {
       "rounds": 20,
-      "min_ms": 0.0452,
-      "p50_ms": 0.0469,
-      "avg_ms": 0.0546,
-      "p95_ms": 0.1903,
-      "max_ms": 0.1903
+      "min_ms": 0.0272,
+      "p50_ms": 0.0301,
+      "avg_ms": 0.0371,
+      "p95_ms": 0.0423,
+      "max_ms": 0.1579
     },
     "habits_count": {
       "rounds": 20,
-      "min_ms": 0.0086,
-      "p50_ms": 0.0095,
-      "avg_ms": 0.0123,
-      "p95_ms": 0.0552,
-      "max_ms": 0.0552
+      "min_ms": 0.004,
+      "p50_ms": 0.0048,
+      "avg_ms": 0.0066,
+      "p95_ms": 0.0143,
+      "max_ms": 0.0342
     },
     "chat_history_count": {
       "rounds": 20,
-      "min_ms": 0.0088,
-      "p50_ms": 0.0095,
-      "avg_ms": 0.0157,
-      "p95_ms": 0.1138,
-      "max_ms": 0.1138
+      "min_ms": 0.0044,
+      "p50_ms": 0.0051,
+      "avg_ms": 0.0088,
+      "p95_ms": 0.0131,
+      "max_ms": 0.0682
     }
   }
 }

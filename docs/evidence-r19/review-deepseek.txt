@@ -1,0 +1,61 @@
+{"type":"session","session_id":"38457168284659970"}
+## 结论
+
+**不通过（1 个 blocker）**。改动主体真实、可运行性大部分成立（tsc/契约/备份/性能证据复跑一致），但**前端 lint 门禁被标成 PASS，与仓库真实命令相反**：`npm run lint` 实测退出码 1，这会让 CI 的 `frontend-checks` 必然每次失败（而且 #18 Actions 验绿本就 BLOCKED，把这个矛盾掩盖住了）。另有一条安全项“日志脱敏”实际只覆盖无引号写法，证据夸大了覆盖范围。
+
+## Blocker
+
+| 级别 | 文件:行 | 证据（我实跑/实读） | 结论 | 建议 |
+|---|---|---|---|---|
+| blocker | `client/package.json:15`（lint 脚本 `--max-warnings 0`）、`.github/workflows/ci.yml:69`、`docs/evidence-r19/lint.txt` | 实跑 `cd client && npm run lint` → 输出 `137 problems (0 errors, 137 warnings)` + `ESLint found too many warnings (maximum: 0).`，`exit=1`。lint.txt 里只有 137 warning 汇总，没有任何 exit 码，说明这份证据是裸 `npx eslint`（不带阈值）跑出来的，不是脚本口径 | T1 计划原文要求“`npm run lint`（--max-warnings 0）通过”，实际未通过；gateway #6 判 PASS 属假绿；CI 该步无 `continue-on-error`，一旦真跑 Actions 必红 | 二选一：①把脚本改成 `--max-warnings 137` 并让 CI 同参（同步改 gateway 口径与附录）；②真正清掉 137 条。改完必须重跑并把含 `exit=` 的真实输出入库 |
+
+## Major
+
+| 级别 | 文件:行 | 证据 | 结论 | 建议 |
+|---|---|---|---|---|
+| major | `client/electron/main.cjs:64-66`（`_redactSecrets`） | 我把两条正则原样抽出来用 node 复现：`{"api_key": "abc..."}`、`{'token': 'abc...'}`、`{"Authorization": "Bearer abc"}` **全部未被掩码**，只有无引号 `token=abc` 生效。全仓搜 `_redactSecrets` 只有定义 + 381/388 两处调用，**没有任何单测**；`audit-r19-t4.md` §3 却写“单测：token=…、Bearer … 均被掩码” | 后端 Python 日志落到 stderr 多是 repr/JSON 形式（带引号），令牌仍可能明文写进 `electron-backend.log`；该项应判“部分达成”，不是 PASS | 正则前后加可选引号（`["']?`）并兼容 JSON；把纯函数挪到可测模块补 jest 用例；在证据里写明覆盖/不覆盖的格式 |
+| major | `docs/evidence-r19/` 目录整体 | 目录仅 22 个文件，**没有** secret_scan 输出、钩子安装日志、`.env` 核查输出、CSP/IPC 逐条核查输出；gateway #9–#12 证据列写“本目录记录”但文件不存在。`audit-r19-t4.md` 自述“执行角色：worker；本记录为自查证据” | 这 4 项安全门禁只有执行者自证，没有验收者可复跑的落盘证据，违反“执行者与验收者分离” | 补 4 份证据：安装脚本输出、脏/干净样本 exit 码、`git ls-files \| grep env` 输出、CSP/IPC 的 grep 清单，挂到 gateway 表 |
+| major | `docs/evidence-r19/build.txt` 头部 | 记录的是 `> challenge-daily@3.11.1 build`，产物 `ChallengeDaily-3.11.1-Setup.exe`；HEAD 版本已是 3.11.3 | 门禁 #7 “build PASS” 的证据停留在 3.11.1，受审版本 3.11.3 从未构建过（S4 虽留了出包核验，但表内 PASS 属陈旧证据） | 在 3.11.3 重跑 `npm run build` 并记录 exit + 产物 SHA256，或把 #7 改标“基于 3.11.1，S4 复跑” |
+| major | `scripts/security/secret_scan.sh:63`、`ci.yml` 全文 | 规则 `secret-assignment` 要求值必须带 `["']`；`.env` 风格 `OPENAI_API_KEY=abcdef...`（无引号）不命中。CI 里没有任何 secret 扫描作业，而脚本头注释自称“不替代 CI 服务端扫描”——服务端并不存在 | 唯一防线是本地钩子（可 `--no-verify` 绕过），且对最常见的无引号赋值漏检 | 正则加可选引号；CI 增 `bash scripts/security/secret_scan.sh` 作业；增加 allowlist + 到期机制 |
+| major | `coverage-baseline.json` | 全仓 grep（scripts/tests/ci/package.json）**无任何引用**；文件只测 `tests/test_contract_sync.py` + `scripts/contract_check.py` 单文件，Linux/py3.12 生成，自述“不设 fail_under” | 附录 A 第 6 条“覆盖率不下降策略”未落实，只有一份无约束快照 | 要么明确降级登记为“记录”、要么加 `--cov-fail-under` 让 CI 真比对 |
+
+## Minor
+
+| 级别 | 文件:行 | 证据 | 结论/建议 |
+|---|---|---|---|
+| minor | `scripts/perf_baseline.py:98` | `int(round(0.95*len))`，n=20 → index 19 = 最大值；`perf_run1/2/3.json` 里每条查询 `p95_ms == max_ms` | 报的“p95”其实是 max，三次运行各取 1 个离群样本，跨版本对比噪声大；应改 `ceil(0.95*n)-1` |
+| minor | `scripts/perf_baseline.py:141-145` + `perf_run1.json` | Windows 上采集的证据里 `windows_only_metrics.status = "skipped_on_linux"`（脚本硬编码），note 还写“Linux 下不臆造数值” | 证据自相矛盾，需按平台条件输出 |
+| minor | `scripts/contract_check.py:401-402,409` | `exempt = {**approved, **pending_review}`，pending 直接跳过判定 | 疑点漂移只要挂进 pending 就能过门禁，附录“禁止长期滞留”无任何强制（无到期字段） |
+| minor | `scripts/contract_check.py:373,380,506` | 无 `entries` 键时把整个 dict 当豁免表（`_comment`/`pending_review` 会变豁免键）；白名单解析失败抛 `SystemExit` → 退出码 1，与“漂移”同码，`main` 只捕获 FileNotFoundError/OSError/SyntaxError | 建议用退出码 2 并把解析失败与漂移区分 |
+| minor | `.github/workflows/ci.yml:46` | CI `pytest tests/ -q` 会继承 `pytest.ini` 的 `addopts=--cov=.`；本地门禁是 `python -m pytest -o addopts="" -q` | gateway #16 声称“与本地同口径”不准确；另 CI 未跑 jest / build，前端只覆盖 lint+tsc |
+| minor | `tests/test_stability_migrations.py:94` | 硬编码 `== 43` | 下次 schema 升级即红；附录建议取 `db.SCHEMA_VERSION` 常量（现已同时写常量与字面量） |
+| minor | `AGENTS.md:47` | 仍写“最近一轮 R18 门禁 333 passed”，而 README:264 / CHANGELOG / gateway 是 350 | T5“README/AGENTS 与实测对齐”未完全达成，规则入口页信息陈旧 |
+| minor | `client/electron/main.cjs:868-877` | `isFromMainWindow` 第三层兜底用 `file://` + dist 路径前缀比较，本应用宠物/待办/番茄窗加载同一 dist，同样命中 | 敏感通道实际对所有第一方窗口开放，与 audit“仅主窗可取回令牌”表述不符，建议按 webContents id 白名单收口 |
+| minor | `scripts/security/secret_scan.sh:94` | `for f in $files` 按空格分词；文件名含空格/中文路径边界会断 | 改 `while IFS= read -r f`。另本机复跑全树审计模式 5 分钟未跑完（622 文件 × 10 规则 × 每文件 `git show`），审计模式性能偏弱（钩子只扫暂存区，不受影响） |
+| minor | `main.py:283` | 固定 `time.sleep(1.5)` 后判 `api_thread.is_alive()` | 慢机器上 API 初始化超过 1.5s 会被误判为启动失败直接退出（本机冷启动已 21.7s）；应改为轮询 `/api/health` 带超时 |
+| minor | gateway #10 vs `audit-r19-t4.md` §1 | 前者“BLOCK 6 条”，后者“命中 5 条 BLOCK” | 同一门禁两处数字冲突，且无原始输出可核对 |
+| minor | 工作树 | `git status` 有未跟踪 `docs/evidence-r19/review-deepseek.txt`（53B，内容仅 `{"type":"session"...}` 会话头，不是审查结论）与 `review-seedlite.txt` | 证据目录卫生问题：审查结论未入库，且有一个是空壳 |
+
+## PASS（已复核，无需返工）
+
+| 项 | 复核方式与结果 |
+|---|---|
+| 契约静态比对 | 复跑 `scripts/contract_check.py` → `exit=0`、`hard_drifts=0`、`approved_exempt=1`（whitelist 附理由）、`pending=0`、后端 442 路由 / 前端 336 调用，与 `contract_check.txt` 完全一致 |
+| 契约负向自测 | 复跑 `tests/test_contract_sync.py`（`--noconftest -o addopts=""`）→ **13 passed**；missing_route / method_mismatch 合成用例是真断言 |
+| tsc | 复跑 `npx tsc --noEmit` → `exit=0`（与 `tsc.txt` 一致） |
+| 备份演练脚本边界 | 只 `shutil.copy2` 源库到临时目录 + SQLite Online Backup API，不写源库、不 VACUUM；`passed=true`，tables/counts/content_hash/schema_version 四项 true，源库 48,582,656B 与文档一致 |
+| perf / 冷启动数值 | `perf_summary.json` 3.112ms、`coldstart.json` 21769ms / 198,045,696B / 33 线程，与 gateway、CHANGELOG、03 日志三处一致；并如实登记“首采基线、无跨版本对比” |
+| `.env` 处理 | `git ls-files` 仅 `.env.example`；`git check-ignore .env.production` 命中 `.gitignore:52`，`.env.example` 未被忽略（`!` 规则生效） |
+| `.github` 入库 | `.gitignore` 去掉 `.github/` 后，`ci.yml`、`release.yml` 均已跟踪 |
+| workflow 可运行性（静态） | PyYAML 解析两份 YAML 均 OK；`working-directory`/`npm ci`/产物 glob 与 `package.json` 的 `directories.output=dist-electron-tmp6`、`artifactName=ChallengeDaily-${version}-Setup.${ext}` 对齐；`permissions: contents: write` 正确 |
+| 渲染进程隔离 | 主窗 + 宠物/待办/番茄 + 幕布登录/同步共 6 窗 `contextIsolation=true / nodeIntegration=false / sandbox=true`；`will-navigate`、`setWindowOpenHandler`、`ALLOWED_IPC_CHANNELS` 在位；`mubu_preload.cjs` 仅设一个标志，加 `sandbox:true` 不会断开 |
+| 依赖/更新如实登记 | `npm-audit.txt` 是镜像 404 `NOT_IMPLEMENTED` 的真实输出，没伪造 audit 结论；许可证 0 GPL/AGPL；`build.publish=null`、无 `latest.yml`，明确不宣称自动更新 |
+| 前端大 diff 性质 | `git diff -w` 后写 334 / 删 3340，抽查 DeepProfile/Focus/client.ts/integration.ts 均为空白行、import 换行重排与未用导入清理，未见功能删除；`client.test.ts` 只改类型断言，AIChat 仍如实 1 suite failed |
+
+## 返工优先级
+
+1. 先修 blocker（lint 阈值与 CI 口径），否则“CI 可运行”不成立，S4 推 Actions 必红。
+2. 再补 M1 脱敏正则（引号/JSON）+ 抽函数补测；M2 补 4 份安全证据；M3 在 3.11.3 重跑 build。
+3. M4/M5 作为下批登记项处理（需在 gateway 表里显式降级或补实现）。
+
+我只做了审查与复跑，未改任何仓库文件；复跑用到的临时探针脚本放在我的 agent 工作区，不在仓库内。

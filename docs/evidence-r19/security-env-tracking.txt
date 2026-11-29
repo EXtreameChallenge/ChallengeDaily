@@ -1,0 +1,8 @@
+=== git ls-files 含 env 的已跟踪文件 ===
+.env.example
+client/src/vite-env.d.ts
+=== check-ignore 核对 ===
+.env => ignored .env
+.env.local => ignored .env.local
+.env.production => ignored .env.production
+.env.example => NOT ignored 

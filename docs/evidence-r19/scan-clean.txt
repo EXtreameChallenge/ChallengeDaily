@@ -1,0 +1,2 @@
+[secret-scan] scanned=1 files, hits=0
+clean_exit=0

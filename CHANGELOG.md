@@ -1,7 +1,18 @@
 # Changelog
 
-> 版本真源：`client/package.json`。本文件梳理近期版本 **3.10.x → 3.11.3** 的要点；更早历史见 `git log --oneline`。
+> 版本真源：`client/package.json`。本文件梳理近期版本 **3.10.x → 3.11.4** 的要点；更早历史见 `git log --oneline`。
 > 每条要点来自对应提交信息；测试门禁与出包证据以 `docs/memory/03-轮次日志.md` 为准。
+
+## v3.11.4 — 2026-11-29（R19-S3 双模型审查返工 · 三补丁落地 + 全门禁复测）
+
+- **返工补丁**（按序 am：`1632b75` stab3 / `f3655a5` ci2 / `7006312` sec2）：
+  - stab3：perf p95 改真分位 `ceil(0.95*n)-1`（不再退化为 max）；平台条件化标记；schema 版本常量化；`main.py` API 就绪改 `/api/health` 轮询（0.5s 间隔 / 2s 单次超时 / 30s 超时退出），替代固定 `sleep`。
+  - ci2：`qrcode[pil]` 入 requirements 安装行；CI 增 secret-scan 服务端扫描作业；契约白名单 v2（动态 URL 分流 registered/internal/external、pending 到期字段、退出码分层）；coverage 基线降级登记（未设 fail_under）；release 前置校验口径。
+  - sec2：脱敏正则补可选引号 / JSON / repr / Bearer / Cookie，抽纯函数模块并补 jest 8 例；4 个本地子窗补导航守卫（共用 `attachNavigationGuard`），幕布两窗限 mubu.com 同源；IPC 通道白名单 + 主窗 webContents id sender 校验；扫描器健壮性（`ACMRT` 过滤、`while read` 逐行、fail-closed、云厂商规则、注释行跳过、测试夹具豁免）；lint 阈值对齐 `--max-warnings 137`。
+- **门禁复测（完整合并树，证据 `docs/evidence-r19/`）**：pytest **357 passed / 0 failed**（119.15s）；契约 `contract_check.py` exit 0、**hard_drifts=0、pending=0、unregistered_dynamic=0**（后端 445 路由 / 前端 336 调用，动态分流 registered 4 / internal 8 / external 2）；`tsc --noEmit` **0 error**；ESLint **0 error / 137 warning**，`npm run lint` **exit=0**；`npm run build` exit 0；jest 失败仅存量 `AIChat.test.tsx`（react-markdown ESM），无新增。
+- **本机实测（真实库 production_copy，88 表 / schema 43）**：perf N=3（每轮 20 次）只读采集，max median p95=**0.4732 ms**（最慢 `category_duration_agg`），p95 与 max 已分离；备份/恢复演练 `passed=true`，tables / counts / content_hash / schema_version 四项匹配全 true；冷启动到 health 200 **18568 ms**，工作集峰值 **82.07 MB**，线程峰值 17。
+- **安全证据（验收者可复跑）**：钩子安装幂等 exit 0；脏样本 5 类假密钥 exit 1 / 干净样本 exit 0；`.env` 仅 `.env.example` 入库；6 窗隔离三要素 + 导航守卫 + CSP/IPC 白名单逐窗核查落盘；全树等价正则复核无真实密钥。
+- 如实登记：R18 本机无 perf / 冷启动 / 内存基线，本轮为真实库首采基线，`+20% / +1s / +5%` 跨版本对比待下版复测；npm 35 漏洞（2 crit / 21 high / 12 moderate）按 allowlist 列入下轮依赖升级；自动更新无已验证源、代码签名缺失，不对外宣称；覆盖率不下降门禁未落实（降级为记录）。三远端推送、Actions 验绿、出包 FileVersion+SHA256、lnk 回读留 S4。
 
 ## v3.11.3 — 2026-11-29（R19-S2 返工 · sqlite_vec 扩展加载修复 + 本机复测）
 

@@ -1,4 +1,8 @@
 
+> challenge-daily@3.11.3 lint
+> eslint "src/**/*.{ts,tsx}" --max-warnings 137
+
+
 D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\api\ai.ts
    46:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
    99:78  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any

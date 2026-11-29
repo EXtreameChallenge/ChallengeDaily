@@ -1,0 +1,48 @@
+# R19-S3 CSP / 导航守卫 / IPC 白名单逐窗核查（验收者可复跑 grep 清单）
+
+- 核查对象：`client/electron/main.cjs`、`client/electron/mubu_sync.cjs`
+- 口径：以下行号为本轮工作区实读；复跑命令见各段末尾。
+
+## 一、6 窗隔离三要素（contextIsolation=true / nodeIntegration=false / sandbox=true）
+
+| # | 窗口 | 创建点 | webPreferences | 隔离三要素行 |
+|---|---|---|---|---|
+| 1 | mainWindow | `main.cjs:506` | `main.cjs:521` | `main.cjs:523-525` true/false/true |
+| 2 | petWindow | `main.cjs:628` | `main.cjs:640` | `main.cjs:641-643` true/false/true |
+| 3 | todoFloatingWindow | `main.cjs:701` | `main.cjs:712` | `main.cjs:713-715` true/false/true |
+| 4 | pomodoroWidget | `main.cjs:749` | `main.cjs:761` | `main.cjs:762-764` true/false/true |
+| 5 | mubu loginWindow | `mubu_sync.cjs:337` | `mubu_sync.cjs:343` | `mubu_sync.cjs:345-347` true/false/true |
+| 6 | mubu syncWindow | `mubu_sync.cjs:395` | `mubu_sync.cjs:399` | `mubu_sync.cjs:401-403` true/false/true |
+
+复跑：`Select-String -Path client/electron/*.cjs -Pattern 'contextIsolation|nodeIntegration|sandbox:'`
+
+## 二、导航守卫（will-navigate + setWindowOpenHandler）
+
+| # | 窗口 | 守卫调用点 | 放行口径 |
+|---|---|---|---|
+| 1 | mainWindow | `main.cjs:616` `attachNavigationGuard(mainWindow)` | 仅本地资源；无远程白名单 |
+| 2 | petWindow | `main.cjs:658` `attachNavigationGuard(petWindow)` | 仅本地资源 |
+| 3 | todoFloatingWindow | `main.cjs:724` | 仅本地资源 |
+| 4 | pomodoroWidget | `main.cjs:781` | 仅本地资源 |
+| 5 | mubu loginWindow | `mubu_sync.cjs:355` `_attachMubuGuard(_loginWindow)` | 仅 `https://mubu.com` / `https://www.mubu.com` 同源（`mubu_sync.cjs:27`） |
+| 6 | mubu syncWindow | `mubu_sync.cjs:409` `_attachMubuGuard(_syncWindow)` | 同上 mubu.com 同源 |
+
+- 共用守卫 `attachNavigationGuard`：`main.cjs:490-502`；`will-navigate` 非本地且非白名单 `preventDefault()`；`setWindowOpenHandler` 一律 `deny`，外链交 `shell.openExternal`。
+- 幕布守卫 `_attachMubuGuard`：`mubu_sync.cjs:29-39`。
+
+## 三、CSP（Content-Security-Policy）
+
+- 子窗下限策略 `applyCSPToSession`：`main.cjs:451-476`；`default-src 'self'`、`script-src 'self'`（dev 加 `'unsafe-inline'`）、`style-src 'self' 'unsafe-inline'`、`img-src 'self' data: blob:`、`connect-src 'self' http://127.0.0.1:59300 http://localhost:5173 http://localhost:59300`、`media-src 'none'`、`object-src 'none'`、`frame-src 'none'`。
+- 挂载点：主窗 `main.cjs:536`（另有更严格的 `onHeadersReceived` 主窗策略 `main.cjs:539-550`，含 connect-src 白名单）；pet `:656`；todoFloating `:723`；pomodoroWidget `:780`。
+- 幕布两窗加载远程 `mubu.com` 站点，不套本地 CSP；其导航由同源白名单守卫收口。
+
+## 四、IPC 通道白名单 + sender 校验
+
+- 白名单集合 `ALLOWED_IPC_CHANNELS`：`main.cjs:881-897`（38 条窗口控制 / 悬浮窗 / 拖拽 / 展示推送 / 非敏感读取 / mubu 通道）。
+- 注册包装：`main.cjs:900-913`；未在集合内的通道 `ipcMain.on/handle` 直接拒绝注册并 `console.warn('[P37] ...')`。
+- 敏感通道 sender 校验 `isFromMainWindow`：`main.cjs:868-877`；按 `webContents` 引用 / ID 白名单比对，校验失败默认拒绝（`return false`），不做 `file://` 路径前缀兜底。
+- 残留如实登记（`audit-r19-t4.md` §3.6）：拖拽 / 展示推送 / 悬浮窗状态等非敏感通道刻意不对主窗收口——子窗需自我控制；不返回凭据、不写持久状态、不触达后端写接口。
+
+## 五、结论
+
+6 窗隔离三要素齐全；6 窗导航守卫全部在位（4 本地 + 2 mubu 同源）；CSP 主窗严格 / 子窗下限，connect-src 仅本地后端与 dev 端口；IPC 通道白名单 + 主窗 sender 校验在位。未发现子窗裸奔或未登记敏感通道。

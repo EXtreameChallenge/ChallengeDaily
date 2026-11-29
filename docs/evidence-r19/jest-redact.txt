@@ -1,0 +1,16 @@
+PASS electron/security/redact.test.cjs
+  redactSecrets 日志脱敏
+    √ 掩码 无引号 .env 赋值 (5 ms)
+    √ 掩码 JSON 双引号 api_key (1 ms)
+    √ 掩码 Python repr 单引号 token
+    √ 掩码 Authorization Bearer (JSON) (1 ms)
+    √ 掩码 Cookie 头 (1 ms)
+    √ 普通运行日志不误伤（端口/状态文本）
+    √ 空串与空值安全返回，不抛异常
+    √ 不含敏感键名的长随机串不被当作密钥掩码（已知边界：不做熵值猜测）
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        2.428 s
+Ran all test suites matching /electron\\security\\redact.test.cjs/i.
