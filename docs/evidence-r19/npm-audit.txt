@@ -1,0 +1,4 @@
+npm warn audit 404 Not Found - POST https://registry.npmmirror.com/-/npm/v1/security/audits/quick - [NOT_IMPLEMENTED] /-/npm/v1/security/* not implemented yet
+{ error: '[NOT_IMPLEMENTED] /-/npm/v1/security/* not implemented yet' }
+npm error audit endpoint returned an error
+npm error A complete log of this run can be found in: C:\Users\Challenge\AppData\Local\Doubao\User Data\sandbox_runtime\.cache\node\npm-cache\_logs\2026-11-29T05_09_41_104Z-debug-0.log

@@ -1,0 +1,148 @@
+EEE                                                                      [100%]
+=================================== ERRORS ====================================
+______ ERROR at setup of test_replay_twice_tables_and_counts_consistent _______
+
+tmp_path = WindowsPath('C:/Users/Challenge/AppData/Local/Temp/pytest-of-Challenge/pytest-72/test_replay_twice_tables_and_c0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002175E137490>
+
+    @pytest.fixture
+    def temp_db(tmp_path, monkeypatch):
+        db_path = tmp_path / "r19_stability.db"
+        monkeypatch.setattr(db, "DB_PATH", db_path)
+        db.close_thread_conn()
+        db._wal_initialized = False
+>       db.init_db()
+
+tests\test_stability_migrations.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+core\db_migrations.py:38: in init_db
+    _init_db_impl()
+core\db_migrations.py:1146: in _init_db_impl
+    _set_db_acl(DB_PATH)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+db_path = WindowsPath('C:/Users/CHALLE~1/AppData/Local/Temp/cd_r19_stab_tk1f_p4e/challengedaily.db')
+
+    def _set_db_acl(db_path):
+        try:
+            import win32security, win32con, win32api
+            username = win32api.GetUserNameEx(win32con.NameSamCompatible)
+            sid, _, _ = win32security.LookupAccountName(None, username)
+            sd = win32security.SECURITY_DESCRIPTOR()
+            sd.SetSecurityDescriptorOwner(sid, False)
+            dacl = win32security.ACL()
+            dacl.AddAccessAllowedAce(win32security.ACL_REVISION, win32con.GENERIC_ALL, sid)
+            sd.SetSecurityDescriptorDacl(True, dacl, False)
+>           win32security.SetFileSecurity(str(db_path), win32security.DACL_SECURITY_INFORMATION, sd)
+E           pywintypes.error: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+
+core\db_migrations.py:30: error
+----------------------------- Captured log setup ------------------------------
+ERROR    core.db_migrations:db_migrations.py:40 init_db 失败: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+Traceback (most recent call last):
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 38, in init_db
+    _init_db_impl()
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 1146, in _init_db_impl
+    _set_db_acl(DB_PATH)
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 30, in _set_db_acl
+    win32security.SetFileSecurity(str(db_path), win32security.DACL_SECURITY_INFORMATION, sd)
+pywintypes.error: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+__ ERROR at setup of test_fresh_db_reaches_current_version_with_core_tables ___
+
+tmp_path = WindowsPath('C:/Users/Challenge/AppData/Local/Temp/pytest-of-Challenge/pytest-72/test_fresh_db_reaches_current_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002175E4A5550>
+
+    @pytest.fixture
+    def temp_db(tmp_path, monkeypatch):
+        db_path = tmp_path / "r19_stability.db"
+        monkeypatch.setattr(db, "DB_PATH", db_path)
+        db.close_thread_conn()
+        db._wal_initialized = False
+>       db.init_db()
+
+tests\test_stability_migrations.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+core\db_migrations.py:38: in init_db
+    _init_db_impl()
+core\db_migrations.py:1146: in _init_db_impl
+    _set_db_acl(DB_PATH)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+db_path = WindowsPath('C:/Users/CHALLE~1/AppData/Local/Temp/cd_r19_stab_tk1f_p4e/challengedaily.db')
+
+    def _set_db_acl(db_path):
+        try:
+            import win32security, win32con, win32api
+            username = win32api.GetUserNameEx(win32con.NameSamCompatible)
+            sid, _, _ = win32security.LookupAccountName(None, username)
+            sd = win32security.SECURITY_DESCRIPTOR()
+            sd.SetSecurityDescriptorOwner(sid, False)
+            dacl = win32security.ACL()
+            dacl.AddAccessAllowedAce(win32security.ACL_REVISION, win32con.GENERIC_ALL, sid)
+            sd.SetSecurityDescriptorDacl(True, dacl, False)
+>           win32security.SetFileSecurity(str(db_path), win32security.DACL_SECURITY_INFORMATION, sd)
+E           pywintypes.error: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+
+core\db_migrations.py:30: error
+----------------------------- Captured log setup ------------------------------
+ERROR    core.db_migrations:db_migrations.py:40 init_db 失败: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+Traceback (most recent call last):
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 38, in init_db
+    _init_db_impl()
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 1146, in _init_db_impl
+    _set_db_acl(DB_PATH)
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 30, in _set_db_acl
+    win32security.SetFileSecurity(str(db_path), win32security.DACL_SECURITY_INFORMATION, sd)
+pywintypes.error: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+__________ ERROR at setup of test_replay_idempotent_no_count_growth ___________
+
+tmp_path = WindowsPath('C:/Users/Challenge/AppData/Local/Temp/pytest-of-Challenge/pytest-72/test_replay_idempotent_no_coun0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002175E406AD0>
+
+    @pytest.fixture
+    def temp_db(tmp_path, monkeypatch):
+        db_path = tmp_path / "r19_stability.db"
+        monkeypatch.setattr(db, "DB_PATH", db_path)
+        db.close_thread_conn()
+        db._wal_initialized = False
+>       db.init_db()
+
+tests\test_stability_migrations.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+core\db_migrations.py:38: in init_db
+    _init_db_impl()
+core\db_migrations.py:1146: in _init_db_impl
+    _set_db_acl(DB_PATH)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+db_path = WindowsPath('C:/Users/CHALLE~1/AppData/Local/Temp/cd_r19_stab_tk1f_p4e/challengedaily.db')
+
+    def _set_db_acl(db_path):
+        try:
+            import win32security, win32con, win32api
+            username = win32api.GetUserNameEx(win32con.NameSamCompatible)
+            sid, _, _ = win32security.LookupAccountName(None, username)
+            sd = win32security.SECURITY_DESCRIPTOR()
+            sd.SetSecurityDescriptorOwner(sid, False)
+            dacl = win32security.ACL()
+            dacl.AddAccessAllowedAce(win32security.ACL_REVISION, win32con.GENERIC_ALL, sid)
+            sd.SetSecurityDescriptorDacl(True, dacl, False)
+>           win32security.SetFileSecurity(str(db_path), win32security.DACL_SECURITY_INFORMATION, sd)
+E           pywintypes.error: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+
+core\db_migrations.py:30: error
+----------------------------- Captured log setup ------------------------------
+ERROR    core.db_migrations:db_migrations.py:40 init_db 失败: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+Traceback (most recent call last):
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 38, in init_db
+    _init_db_impl()
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 1146, in _init_db_impl
+    _set_db_acl(DB_PATH)
+  File "D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\core\db_migrations.py", line 30, in _set_db_acl
+    win32security.SetFileSecurity(str(db_path), win32security.DACL_SECURITY_INFORMATION, sd)
+pywintypes.error: (2, 'SetFileSecurity', '系统找不到指定的文件。')
+=========================== short test summary info ===========================
+ERROR tests/test_stability_migrations.py::test_replay_twice_tables_and_counts_consistent
+ERROR tests/test_stability_migrations.py::test_fresh_db_reaches_current_version_with_core_tables
+ERROR tests/test_stability_migrations.py::test_replay_idempotent_no_count_growth
+3 errors in 2.55s

@@ -5,7 +5,7 @@
 - 归档方式：`git mv` 仅移动位置，**未删除、未修改文件内容**
 - 归档日期：2026-11-29
 
-## 一、已归档文件（22 个）
+## 一、已归档文件（21 个）
 
 | # | 原根目录文件 | 归档后路径（本目录内） | 类别 | 归档原因 |
 |---|---|---|---|---|
@@ -26,11 +26,10 @@
 | 15 | REVERSE_OPTIMIZATION_PLAN.md | REVERSE_OPTIMIZATION_PLAN.md | 旧轮次方案 | 同上 |
 | 16 | WORKBENCH_LOOP_PLAN.md | WORKBENCH_LOOP_PLAN.md | 旧轮次方案（R1） | 已定稿归档，不得再当待办执行 |
 | 17 | WORKBENCH_LOOP_PLAN_R2.md | WORKBENCH_LOOP_PLAN_R2.md | 旧轮次方案（R2） | 同上 |
-| 18 | 答辩话术.txt | 答辩话术.txt | 临时文案 | 场景化临时话术，非项目文档 |
-| 19 | layout-demo.html | layout-demo.html | 演示页面 | 布局原型演示，不随产品分发 |
-| 20 | layout-demo-raw.html | layout-demo-raw.html | 演示页面 | 同上 |
-| 21 | ChallengeDaily_Frontend_Audit_Report.pdf | ChallengeDaily_Frontend_Audit_Report.pdf | 旧审计报告 | 历史审计报告，口径以轮次日志为准 |
-| 22 | SECURITY_AUDIT_REPORT.pdf | SECURITY_AUDIT_REPORT.pdf | 旧审计报告 | 同上 |
+| 18 | layout-demo.html | layout-demo.html | 演示页面 | 布局原型演示，不随产品分发 |
+| 19 | layout-demo-raw.html | layout-demo-raw.html | 演示页面 | 同上 |
+| 20 | ChallengeDaily_Frontend_Audit_Report.pdf | ChallengeDaily_Frontend_Audit_Report.pdf | 旧审计报告 | 历史审计报告，口径以轮次日志为准 |
+| 21 | SECURITY_AUDIT_REPORT.pdf | SECURITY_AUDIT_REPORT.pdf | 旧审计报告 | 同上 |
 
 > 任务单预估截图为 12 张，实测根目录 13 张，已全部归档；清单以本表为准。
 
@@ -40,7 +39,7 @@
 
 **常设文档**：`README.md`、`AGENTS.md`、`CLAUDE.md`、`CHANGELOG.md`、`RELEASE.md`、`ROUND_CONVENTION.md`、`AGENT_ARCHITECTURE.md`
 
-**其他保留**：`ChallengeDaily.lnk`（启动快捷方式；R18 出包回读证据引用其 TargetExists，非临时产物，故保留）
+**其他保留**：`ChallengeDaily.lnk`（启动快捷方式；R18 出包回读证据引用其 TargetExists，非临时产物，故保留）；`docs/答辩话术.txt`（用户活跃材料，按 S2 修正②从归档清单移出，保留在 `docs/`，不随本目录归档）
 
 ## 三、构建产物清理说明
 

@@ -1,0 +1,29 @@
+== 契约比对摘要 ==
+  backend_routes: 442
+  backend_endpoints: 442
+  backend_paths: 398
+  frontend_calls: 336
+  frontend_paths: 270
+  hard_drifts: 0
+  approved_exempt: 1
+  pending_review: 0
+  unresolved_dynamic: 14
+  unused_backend_routes: 129
+
+  无硬漂移。
+
+== 未解析动态 URL（提示，不计漂移） ==
+  - ai.ts:63 fetch(<dynamic-url>)
+  - core.ts:98 request(<dynamic-url>)
+  - core.ts:151 request(<dynamic-url>)
+  - core.ts:186 get(<dynamic-url>)
+  - core.ts:187 request(<dynamic-url>)
+  - core.ts:190 post(<dynamic-url>)
+  - core.ts:191 request(<dynamic-url>)
+  - enterprise.ts:28 rawFetch(<dynamic-url>)
+  - AgentPanel.tsx:266 EventSource(<dynamic-url>)
+  - HeroInfo.tsx:373 fetch(<dynamic-url>)
+  - HeroInfo.tsx:408 request(<dynamic-url>)
+  - useEventStream.ts:33 EventSource(<dynamic-url>)
+  - Achievements.tsx:396 fetch(<dynamic-url>)
+  - ExportCenter.tsx:16 fetch(<dynamic-url>)

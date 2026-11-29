@@ -3,6 +3,16 @@
 > 版本真源：`client/package.json`。本文件梳理近期版本 **3.10.x → 3.11.1** 的要点；更早历史见 `git log --oneline`。
 > 每条要点来自对应提交信息；测试门禁与出包证据以 `docs/memory/03-轮次日志.md` 为准。
 
+## v3.11.2 — 2026-11-29（R19 成熟化 · S2 落地验收）
+
+- **T3 稳定性**：迁移幂等回归 3 例；备份/恢复离线演练脚本（SQLite Online Backup API）；性能基线快照脚本（只读模式）；`main.py` 单实例 / 端口占用 / 启动失败 / 线程探测加固。
+- **T4 安全**：pre-commit 密钥扫描钩子（自写正则，占位符二次过滤）；Electron 日志脱敏；渲染进程隔离复核、CSP 白名单、IPC 通道白名单 + 主窗 sender 校验；依赖漏洞 / 许可证 / 更新通道核查记录。
+- **T2 CI 契约**：`ci.yml`（后端 pytest / 前端 lint+tsc / 契约比对）、`release.yml`（npm ci、产物 glob 对齐 `dist-electron-tmp6`）；契约静态比对脚本 + 白名单 + 13 例契约测试；覆盖率基线。
+- **T1 前端质量**：tsc 类型错误清零；ESLint 错误清零（warning 封顶 137：115 no-explicit-any + 22 exhaustive-deps）；备份接口前端调用补 `method: 'POST'` 对齐后端。
+- **T5 文档**：README / AGENTS / CLAUDE / CHANGELOG 对齐实测口径；21 个根目录散落产物归档 `docs/archive/`；`答辩话术.txt` 属用户活跃材料保留在 `docs/`。
+- 门禁（本机 CHALLENGESTUDIO）：pytest **349 passed / 0 failed**；`tsc --noEmit` **0 error**；lint **0 error / 137 warning**；`npm run build` exit 0；jest 失败仅存量 `AIChat.test.tsx`（react-markdown ESM）；契约 `hard_drifts=0`、`pending_review=0`。
+- 如实遗留 / 待办：perf 基线与备份演练脚本在本机真实库（含 vec0 向量表）未加载 sqlite_vec 扩展，待路由 T3 补扩展加载；冷启动耗时 / 内存峰值实测、三远端推送、Actions 验绿、出包与 lnk 回读留 S4；npm 35 漏洞（2 critical / 21 high）按 allowlist 列入下轮依赖升级；自动更新无已验证源、代码签名缺失，不对外宣称自动更新。
+
 ## v3.11.1 — 2026-11-29（R18 收口）
 
 - 联网搜索 / 深度思考双路径接入 `/chat/stream`：web_search + deep_think；默认 agno 实例接线，搜索四级回退 ddgs → Bing(cookie 预热) → 百度 → 搜狗。

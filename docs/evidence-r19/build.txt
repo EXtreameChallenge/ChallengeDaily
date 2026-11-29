@@ -1,0 +1,88 @@
+
+> challenge-daily@3.11.1 build
+> vite build && electron-builder
+
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 3161 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mtodo-floating.html                           [39m[1m[2m    0.84 kB[22m[1m[22m[2m │ gzip:   0.47 kB[22m
+[2mdist/[22m[32mpet.html                                     [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:   0.61 kB[22m
+[2mdist/[22m[32mindex.html                                   [39m[1m[2m    1.99 kB[22m[1m[22m[2m │ gzip:   0.98 kB[22m
+[2mdist/[22m[32massets/anthropic-mono-67JqZoo7.woff2         [39m[1m[2m   66.06 kB[22m[1m[22m
+[2mdist/[22m[32massets/anthropic-mono-italic-CoIWmE_y.woff2  [39m[1m[2m   70.38 kB[22m[1m[22m
+[2mdist/[22m[32massets/anthropic-sans-Ch5JsymX.woff2         [39m[1m[2m  118.34 kB[22m[1m[22m
+[2mdist/[22m[32massets/anthropic-sans-italic-D6YfRYB0.woff2  [39m[1m[2m  129.87 kB[22m[1m[22m
+[2mdist/[22m[32massets/方正清刻本悦宋简体-35H6MNkO.ttf                [39m[1m[2m3,145.34 kB[22m[1m[22m
+[2mdist/[22m[35massets/pet-BXv-1RM3.css                      [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:   0.22 kB[22m
+[2mdist/[22m[35massets/todoFloating-QcU0p3yg.css             [39m[1m[2m    2.02 kB[22m[1m[22m[2m │ gzip:   0.78 kB[22m
+[2mdist/[22m[35massets/main-DBEoMeHG.css                     [39m[1m[2m  131.64 kB[22m[1m[22m[2m │ gzip:  22.56 kB[22m
+[2mdist/[22m[36massets/client-DrEOqi1u.js                    [39m[1m[2m    0.14 kB[22m[1m[22m[2m │ gzip:   0.13 kB[22m
+[2mdist/[22m[36massets/utils-cilQJQIN.js                     [39m[1m[2m    0.65 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[36massets/stats-qis13lLA.js                     [39m[1m[2m    0.69 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
+[2mdist/[22m[36massets/pomodoro-Drkzk4No.js                  [39m[1m[2m    0.70 kB[22m[1m[22m[2m │ gzip:   0.29 kB[22m
+[2mdist/[22m[36massets/useEventStream-BYUhXJQs.js            [39m[1m[2m    0.80 kB[22m[1m[22m[2m │ gzip:   0.48 kB[22m
+[2mdist/[22m[36massets/enterprise-Baz3l48f.js                [39m[1m[2m    0.88 kB[22m[1m[22m[2m │ gzip:   0.42 kB[22m
+[2mdist/[22m[36massets/Modal-BPPF6bfr.js                     [39m[1m[2m    1.08 kB[22m[1m[22m[2m │ gzip:   0.56 kB[22m
+[2mdist/[22m[36massets/report-DN6rrvK5.js                    [39m[1m[2m    1.17 kB[22m[1m[22m[2m │ gzip:   0.49 kB[22m
+[2mdist/[22m[36massets/todo-B-OKAade.js                      [39m[1m[2m    1.34 kB[22m[1m[22m[2m │ gzip:   0.45 kB[22m
+[2mdist/[22m[36massets/InfoTooltip-BToShENn.js               [39m[1m[2m    2.00 kB[22m[1m[22m[2m │ gzip:   1.17 kB[22m
+[2mdist/[22m[36massets/todoFloating-6Y2-wWus.js              [39m[1m[2m    2.50 kB[22m[1m[22m[2m │ gzip:   1.19 kB[22m
+[2mdist/[22m[36massets/SankeyChart-pNePXjdZ.js               [39m[1m[2m    3.17 kB[22m[1m[22m[2m │ gzip:   1.70 kB[22m
+[2mdist/[22m[36massets/RulesEngine-D18wAjq9.js               [39m[1m[2m    3.89 kB[22m[1m[22m[2m │ gzip:   1.77 kB[22m
+[2mdist/[22m[36massets/KeyboardHeatmap-Cxo7eFRK.js           [39m[1m[2m    4.06 kB[22m[1m[22m[2m │ gzip:   1.94 kB[22m
+[2mdist/[22m[36massets/ClipboardHistory-DTp6omXp.js          [39m[1m[2m    4.24 kB[22m[1m[22m[2m │ gzip:   2.05 kB[22m
+[2mdist/[22m[36massets/Countdowns-DmwtuVhU.js                [39m[1m[2m    4.92 kB[22m[1m[22m[2m │ gzip:   2.10 kB[22m
+[2mdist/[22m[36massets/StudyRoom-88d_OFwS.js                 [39m[1m[2m    4.93 kB[22m[1m[22m[2m │ gzip:   1.93 kB[22m
+[2mdist/[22m[36massets/Legal-ESOZXW0H.js                     [39m[1m[2m    5.96 kB[22m[1m[22m[2m │ gzip:   2.71 kB[22m
+[2mdist/[22m[36massets/AppRecords-DJILw8QY.js                [39m[1m[2m    5.98 kB[22m[1m[22m[2m │ gzip:   2.35 kB[22m
+[2mdist/[22m[36massets/CalendarView-yuD5haia.js              [39m[1m[2m    6.54 kB[22m[1m[22m[2m │ gzip:   2.24 kB[22m
+[2mdist/[22m[36massets/TimelinePlayer-EFA8IBJy.js            [39m[1m[2m    6.54 kB[22m[1m[22m[2m │ gzip:   2.98 kB[22m
+[2mdist/[22m[36massets/HistoryReports-CrUBp-a_.js            [39m[1m[2m    7.11 kB[22m[1m[22m[2m │ gzip:   2.76 kB[22m
+[2mdist/[22m[36massets/vendor-dayjs-IbjxGh9w.js              [39m[1m[2m    7.11 kB[22m[1m[22m[2m │ gzip:   3.10 kB[22m
+[2mdist/[22m[36massets/Inspiration-B_AbI9_Q.js               [39m[1m[2m    7.56 kB[22m[1m[22m[2m │ gzip:   3.17 kB[22m
+[2mdist/[22m[36massets/integration-CipdgzFb.js               [39m[1m[2m    8.34 kB[22m[1m[22m[2m │ gzip:   2.42 kB[22m
+[2mdist/[22m[36massets/ai-Dw3Lw30p.js                        [39m[1m[2m    9.20 kB[22m[1m[22m[2m │ gzip:   3.66 kB[22m
+[2mdist/[22m[36massets/Toolbox-CV1iPhki.js                   [39m[1m[2m    9.86 kB[22m[1m[22m[2m │ gzip:   3.47 kB[22m
+[2mdist/[22m[36massets/ToolsHub-DXLY29K9.js                  [39m[1m[2m   10.03 kB[22m[1m[22m[2m │ gzip:   3.47 kB[22m
+[2mdist/[22m[36massets/DailyCards-iKBG4Hni.js                [39m[1m[2m   10.19 kB[22m[1m[22m[2m │ gzip:   2.90 kB[22m
+[2mdist/[22m[36massets/Habits-BtJ47kXF.js                    [39m[1m[2m   10.45 kB[22m[1m[22m[2m │ gzip:   3.85 kB[22m
+[2mdist/[22m[36massets/Goals-D0L_UH9R.js                     [39m[1m[2m   10.54 kB[22m[1m[22m[2m │ gzip:   3.51 kB[22m
+[2mdist/[22m[36massets/AICoach-Dt8l5pxP.js                   [39m[1m[2m   10.72 kB[22m[1m[22m[2m │ gzip:   3.16 kB[22m
+[2mdist/[22m[36massets/MemoryPage-s4GygvnP.js                [39m[1m[2m   11.64 kB[22m[1m[22m[2m │ gzip:   3.74 kB[22m
+[2mdist/[22m[36massets/TaskCreateModal-DPj0zUo6.js           [39m[1m[2m   12.58 kB[22m[1m[22m[2m │ gzip:   3.69 kB[22m
+[2mdist/[22m[36massets/Dashboard-BlvpFaX1.js                 [39m[1m[2m   12.75 kB[22m[1m[22m[2m │ gzip:   4.56 kB[22m
+[2mdist/[22m[36massets/Todos-opymt7sU.js                     [39m[1m[2m   13.63 kB[22m[1m[22m[2m │ gzip:   4.81 kB[22m
+[2mdist/[22m[36massets/Timeline-BN_z3qRR.js                  [39m[1m[2m   13.93 kB[22m[1m[22m[2m │ gzip:   4.58 kB[22m
+[2mdist/[22m[36massets/EnterpriseHub-4Wp9AnhJ.js             [39m[1m[2m   14.12 kB[22m[1m[22m[2m │ gzip:   4.99 kB[22m
+[2mdist/[22m[36massets/Diary-Bj37_l7l.js                     [39m[1m[2m   15.88 kB[22m[1m[22m[2m │ gzip:   4.91 kB[22m
+[2mdist/[22m[36massets/ExportCenter-QboFz9NM.js              [39m[1m[2m   16.56 kB[22m[1m[22m[2m │ gzip:   5.35 kB[22m
+[2mdist/[22m[36massets/Heatmap-BaWz8bIV.js                   [39m[1m[2m   16.65 kB[22m[1m[22m[2m │ gzip:   4.66 kB[22m
+[2mdist/[22m[36massets/AppTags-BbqxnZGW.js                   [39m[1m[2m   18.03 kB[22m[1m[22m[2m │ gzip:   5.51 kB[22m
+[2mdist/[22m[36massets/AIChat-k04f9XyH.js                    [39m[1m[2m   18.19 kB[22m[1m[22m[2m │ gzip:   6.75 kB[22m
+[2mdist/[22m[36massets/pet-DKxLn8P4.js                       [39m[1m[2m   18.33 kB[22m[1m[22m[2m │ gzip:   5.95 kB[22m
+[2mdist/[22m[36massets/Onboarding-CV0HNIhs.js                [39m[1m[2m   18.55 kB[22m[1m[22m[2m │ gzip:   6.07 kB[22m
+[2mdist/[22m[36massets/Health-DhsJ_BSG.js                    [39m[1m[2m   18.63 kB[22m[1m[22m[2m │ gzip:   5.23 kB[22m
+[2mdist/[22m[36massets/Report-E2Bi2ZRu.js                    [39m[1m[2m   24.11 kB[22m[1m[22m[2m │ gzip:   6.97 kB[22m
+[2mdist/[22m[36massets/Achievements-BsHouZTv.js              [39m[1m[2m   24.75 kB[22m[1m[22m[2m │ gzip:   8.37 kB[22m
+[2mdist/[22m[36massets/XiaoheiHub-CeIINKSR.js                [39m[1m[2m   31.94 kB[22m[1m[22m[2m │ gzip:   9.94 kB[22m
+[2mdist/[22m[36massets/DeepProfile-CoUhaLYZ.js               [39m[1m[2m   33.10 kB[22m[1m[22m[2m │ gzip:  11.35 kB[22m
+[2mdist/[22m[36massets/Agent-DZfPktyV.js                     [39m[1m[2m   35.35 kB[22m[1m[22m[2m │ gzip:  10.48 kB[22m
+[2mdist/[22m[36massets/Focus-w-QgmjtW.js                     [39m[1m[2m   60.72 kB[22m[1m[22m[2m │ gzip:  18.03 kB[22m
+[2mdist/[22m[36massets/vendor-lucide-BgYsUtlS.js             [39m[1m[2m   63.13 kB[22m[1m[22m[2m │ gzip:  12.22 kB[22m
+[2mdist/[22m[36massets/WeekPlan-Dp63mNyD.js                  [39m[1m[2m   63.42 kB[22m[1m[22m[2m │ gzip:  17.91 kB[22m
+[2mdist/[22m[36massets/main-4MZ6jhtB.js                      [39m[1m[2m   75.39 kB[22m[1m[22m[2m │ gzip:  25.02 kB[22m
+[2mdist/[22m[36massets/Settings-D-Y6QVGe.js                  [39m[1m[2m   79.97 kB[22m[1m[22m[2m │ gzip:  20.38 kB[22m
+[2mdist/[22m[36massets/proxy-C6dHrMzA.js                     [39m[1m[2m  128.83 kB[22m[1m[22m[2m │ gzip:  42.37 kB[22m
+[2mdist/[22m[36massets/vendor-react-fbK6YwpW.js              [39m[1m[2m  164.89 kB[22m[1m[22m[2m │ gzip:  53.84 kB[22m
+[2mdist/[22m[36massets/TodayPage-D_dcyrMb.js                 [39m[1m[2m  372.39 kB[22m[1m[22m[2m │ gzip: 124.12 kB[22m
+[2mdist/[22m[36massets/vendor-md-chart-CPadu0GM.js           [39m[1m[2m  593.32 kB[22m[1m[22m[2m │ gzip: 164.56 kB[22m
+[32m✓ built in 45.10s[39m
+  • electron-builder  version=24.13.3 os=10.0.26200
+  • loaded configuration  file=package.json ("build" field)
+  • author is missed in the package.json  appPackageFile=D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\package.json
+  • packaging       platform=win32 arch=x64 electron=31.7.7 appOutDir=dist-electron-tmp6\win-unpacked
+  • building        target=nsis file=dist-electron-tmp6\ChallengeDaily-3.11.1-Setup.exe archs=x64 oneClick=false perMachine=false
+  • building block map  blockMapFile=dist-electron-tmp6\ChallengeDaily-3.11.1-Setup.exe.blockmap
+  • building        target=portable file=dist-electron-tmp6\ChallengeDaily-3.11.1-Portable.exe archs=x64

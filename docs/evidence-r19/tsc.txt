@@ -1,0 +1,4 @@
+$ npx tsc --noEmit
+exit=0
+TypeScript: 0 errors（命令无诊断输出；与 T1 交付口径 tsc 清零一致）
+环境: Windows CHALLENGESTUDIO, node 20 系, client/ 目录

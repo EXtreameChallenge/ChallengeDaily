@@ -1,0 +1,108 @@
+{"type":"session","session_id":"38457166843375618"}
+# R19 成熟化计划 · 独立审查意见
+
+（只读审查，未修改任何文件；审查快照 `f0cc7e5`，期间已有执行队在并发推进 T5）
+
+基线核对：`v3.11.1`、`f0cc7e5`、pytest `333 collected`、tsc `33` 条错误（全部位于 `client/src`，不越 T1 边界）、`SCHEMA_VERSION=43` 均属实。计划未记录的两个基线是：lint 实测 **352 problems（37 errors + 315 warnings）exit 1**；jest **2 suites / 1 failed（AIChat）/ 3 tests passed**。
+
+## P0 阻断项（不改不能放行 S1）
+
+**1. “五路并行、文件归属互斥”不成立**
+- 原文：“五路并行改造（worktree 隔离）”“文件归属互斥，同一文件不并发写”。
+- 证据：`client/package.json` 同时承载 T1 的 lint/test 脚本和 T4 的构建发布配置；`vite.config.js`、`jest.config.cjs`、`tsconfig.node.json` 无任务认领（T1 只写“tsconfig/eslint 配置”，T4 只写“构建配置”）；T2/T3 都改 `tests/` 与 `pytest.ini`；证据落盘目录未定义。
+- 结论：名义互斥、实际至少 4 处共享写点；T2 的接口契约依赖 T1/T3 的接口面，T5 文档依赖 T1-T4 的最终命令，均不能并行。
+- 建议：出文件级 ownership 表（精确到路径）；`package.json/lock` 收归 S2 独占；T2、T5 改为 S2 之后的“收尾波”。
+
+**2. T5 已在 S2 前执行，且提交已脱管（现物证）**
+- 原文：“T5 已本地提交”；纪律“每次实际修改小版本+1并更新版本记录”。
+- 证据：`r19-docs` worktree 产生提交 `960b093`（改 AGENTS/README、加 CHANGELOG/CLAUDE、`git mv` 22 个文件含 `答辩话术.txt`），但 `client/package.json` 仍 `3.11.1`，CHANGELOG 最新条目仍是 v3.11.1(R18)、无 R19；该提交在 detached HEAD，审查中 worktree 被删除，`git branch --contains 960b093` 为空，main 仍 `f0cc7e5`。T5 还自行在 AGENTS 增加“工人不 bump、由 PM/验收队统一 bump”条款，与本计划“每次修改 bump”相冲突。
+- 结论：计划前提“T5 已本地提交”在主分支上不成立；T5 门禁（CHANGELOG 与版本对应）自证不通过；文档写于 T2/T4 之前，合并时必然过期。
+- 建议：先 `git branch r19-t5 960b093` 救回悬挂提交；补版本与 CHANGELOG R19 条目；AGENTS 规则改动交 PM 决策后再落；T5 移到收尾。
+
+**3. CI 门禁循环依赖，且现有 CI 根本跑不通**
+- 原文：T2 门禁“推送后 GitHub Actions 实跑结果可查（验收队核）”；S4 才“三远端推送”。
+- 证据：`.github/workflows/ci.yml` 用 `working-directory: ChallengeDaily`，但仓库根即本目录（HEAD 根有 `main.py`，无 `ChallengeDaily` 子目录）；frontend lint 仍 `continue-on-error: true`；CI 用 `pytest tests/ -q --maxfail=5`，本地门禁是 `-o addopts="" -q`。
+- 结论：门禁要求先推、流程规定验收后推，形成循环；按现状推上去 Actions 必红，无法作为门禁。
+- 建议：用临时分支/PR 触发 Actions，门禁改为“PR run URL + 全部 job 绿”；修正 `working-directory`；CI 与本地同命令同口径；main 只在 S4 推。
+
+**4. 性能门禁“两次运行数字可复现”不可判**
+- 原文：T3 门禁“perf 脚本两次运行数字可复现”。
+- 证据：无硬件/电源/空载/采样口径/容差；S1 同时跑 T1 的 jest/eslint 与 T4 的 90MB 安装包构建，冷启动、内存、延迟必然波动。
+- 结论：该门禁既主观又与并行天然冲突，验收队无法给 PASS/FAIL。
+- 建议：性能测量放独立静默窗口（杀旧进程、固定电源计划、记录版本与硬件）；N 次取中位数并写阈值（如 p95 延迟 ≤ 基线+20%、冷启动 ≤ 基线+1s、内存回归 ≤5%）；基线 JSON 入库。
+
+**5. 发布与升级安全缺口**
+- 原文：T4“app-update.yml/自动更新通道如实配置”；S4“全量启动最新版……出包核验 FileVersion”。
+- 证据：`main.cjs` 用 `setFeedURL` 指向 GitHub Releases，`// autoUpdater.verifyUpdateCodeSignature = true` 被注释；`build.publish: null`；S4 启动会真实迁移 `%APPDATA%\challenge-daily\backend-data` 生产库，但 T3 只在临时副本演练；`release.yml` 用 `npm install` 而非 `npm ci`；其产物 glob 为 `client/dist-electron/**/*.exe`，实际输出目录是 `dist-electron-tmp6`（46 个文件），`dist-electron` 为空。
+- 结论：更新链无签名校验、无“更新源不可用”降级验证；生产库升级无备份/回滚门禁；发布流水线取不到安装包且依赖不可复现。
+- 建议：门禁补（1）更新源存在性 + 无更新时降级提示测试；（2）明确签名策略（Authenticode + updater 校验）；（3）启动前备份生产库 + 回滚脚本演练；（4）干净机安装→覆盖升级→卸载数据保留；（5）发布用 `npm ci`，修正产物路径。
+
+**6. 目标与门禁未闭合，部分门禁不可机检**
+- 原文：T3 目标含“崩溃恢复/单实例/进程生命周期加固”“异常与空数据可区分”，门禁只有“幂等测试 exit 0；恢复演练后库可开且计数一致；perf 两次运行数字可复现；全套 pytest 不破”。
+- 证据：单实例已实现（`main.py` 的 `CreateMutexW`、`main.cjs` 的 `requestSingleInstanceLock`），T3 又不能改 `client/`，无可交付变更；异常/空数据无对应用例；T4 的 CSP/IPC 只有“核查记录”；T1 的“jest 失败集合⊆存量”没有基线文件，实测仅 2 suites/3 tests。
+- 结论：多个目标无验收，多个门禁靠文档或集合关系，不能客观判定。
+- 建议：建“目标→可执行检查→命令→期望”追踪表；补 second-instance 实测、CSP header 断言、IPC channel allowlist 单测、jest 基线 JSON（固定 suite 名）。
+
+## P1 必须修订
+
+**7. T1 的 lint 清零是最大单点变更，却无回归保护**
+- 原文：“tsc 33 存量错误→0；`npm run lint`（--max-warnings 0）通过；jest 不新增失败”。
+- 证据：lint 实测 352 条（315 条是 warning），遍布 `src/api`、`src/components`；前端仅 3 个测试；T1 无 `npm run build` 门禁。
+- 结论：可用“关规则/加 ignore”刷绿，diff 巨大且无构建与测试兜底。
+- 建议：禁止无理由改规则（改规则需清单+理由）；分批清零，每批跑 `npm run build` + 相关测试；lint 基线数落盘；加 build exit 0 门禁。
+
+**8. 覆盖率与依赖审计门禁永远不会失败**
+- 原文：T2“覆盖率基线落盘”；T4“npm audit/pip 审计输出落盘”。
+- 证据：`pytest.ini` 自带 `--cov` 但无 `--cov-fail-under`，本地门禁 `-o addopts=""` 直接绕过覆盖率；audit 只“落盘”，无 severity 阈值。
+- 建议：覆盖率“不下降”+最低阈值；依赖 high/critical=0，allowlist 带理由与到期；CI 与本地同口径。
+
+**9. 契约测试可“0 条比对仍 exit 0”**
+- 原文：“新增前后端接口契约自动比对（method+path……）”。
+- 证据：后端是 Flask、无 OpenAPI，路由需从 `app.url_map` 枚举；前端仅 15 处 `fetch/axios`，组件直连与动态路径易漏；白名单易变成万能豁免。
+- 建议：断言“后端路由数≥N、前端调用映射率≥90%”，并做注入漂移负向自测（改 method/删 `days` 必须变红）；allowlist 外置带注释。
+
+**10. 返工与裁决会死锁**
+- 原文：S2“按序 git am 落地 T1-T4 补丁”“验收队不自行改业务逻辑”；S3“分歧点对照客观门禁由验收队复核”。
+- 证据：T2/T3 都改 `tests/`、`pytest.ini`，T1/T4 都碰 client 配置，合并冲突时验收队无权改代码；S3 又让刚 PASS 的同一验收队裁决自己审过的产物。
+- 建议：设 integration 分支，冲突 owner 定为原 T 队，返工必须回原队重出 patch；S3 裁决交 PM 或第三方，并定义 blocker/major/minor 与 FAIL→revert 流程。
+
+**11. 版本序列不确定，且中版本口径不符**
+- 原文：“每批落地 bump 小版本+1；CI/契约门禁属完整新功能可中版本+1清零（3.12.0）”。
+- 证据：五批顺序未定，3.11.2→3.11.5 与 3.12.0 的先后不确定；CI/契约属基础设施，不满足“完整新功能”的中版本语义；T5 已新增“工人不 bump”条款，与计划纪律冲突。
+- 建议：先出“批次→版本→提交”表；中版本只由 PM 授权；只有 S2 改 `package.json`，同批更新 CHANGELOG 与 03 日志。
+
+**12. 证据与归档存在竞态，且已越界移动用户文件**
+- 原文：T5“根目录截图/旧报告 git mv 归档（不删除）”；各 T 的“产物：修复补丁 + 前后输出”未指定落盘路径。
+- 证据：实际移动 22 个文件，含 `答辩话术.txt`（既非截图也非旧报告）；并行队若把证据写根目录会被 T5 移走。
+- 建议：固定证据目录（如 `docs/evidence-r19/` 或仓库外）；T5 只动 PM 批准的清单；用户文档/答辩稿不移动。
+
+**13. S3 模型口径不一致且无评级标准**
+- 原文：开头“豆包+DeepSeek 双模型对抗审查”，S3 却写“DeepSeek（person-deepseek-v4-1-flash-261017）与 seed-lite-7b”。
+- 结论：模型清单不一致；7B 模型对 CSP/IPC/供应链审查能力不足；无 rubric、无严重级、无失败路径。
+- 建议：明确双模型分工（功能 vs 安全），给统一 rubric（需求覆盖/边界/安全/可运行/证据真实性），输出结构化问题表与严重级。
+
+**14. S4 发布核对缺可执行项**
+- 原文：“三远端推送、出包核验 FileVersion、lnk 回读、账本 02/03 追加、深色账本卡”。
+- 证据：无 `ls-remote` 三远端同哈希门禁；“深色账本卡”无验收定义；release 产物路径指向空目录。
+- 建议：加 `ls-remote` 3/3 一致、Actions 绿、安装包存在与 SHA256、FileVersion、59300 唯一监听、lnk TargetExists、账本条目；修正 release 产物路径。
+
+## P2 建议补齐
+
+**15. 缺回滚锚点**：已有 `r16/r17/r17c/r18-pre-apply` 保护分支先例，计划未要求建 `r19-pre-apply`；tags 仅 `v1.3.0/v3.3.0`。建议 S1 前建锚点，每批合并前记录哈希，失败按批 `revert`。
+
+**16. 计划自身未登记**：`docs/R19-成熟化计划.md` 仍是未跟踪文件；`02-任务板` 仍停在 R14/R15，无 R19 行；计划却把账本 02/03 追加放到 S4。建议先登记 R19（门禁/负责人）再开工，每批合并即更新 03。
+
+**17. 稳定性/安全遗漏项**：24h soak（R15-04c）仍 blocked 却要宣称“成熟稳定”；日志脱敏无自动断言；密钥扫描仅 pre-commit（可 `--no-verify`，无历史扫描）；CSP 多 session 未测；幂等硬编码 `V1→V43`，未覆盖真实 R18 库升级/回滚；本机存在 cpython-313 缓存而 CI/规范是 3.11。建议逐项补门禁（gitleaks 历史扫描、日志 token 断言、真实库副本升级+回滚、schema 取 `SCHEMA_VERSION`、CI 固定 3.11）。
+
+**18. 许可证与依赖策略缺失**：T4 只要求“许可证清单”，未定义分发策略（GPL/AGPL 组件进入安装包的处理）。建议加许可证白名单与例外审批门禁。
+
+## 放行条件（建议写入 S1 门禁）
+
+1. 文件级 ownership 表落地，五路降为“T1/T4 两路 + T2/T5 收尾波”，并指定证据目录。
+2. 救回 `960b093` 并建分支，T5 补版本/CHANGELOG，或明确废弃重做。
+3. CI 改为 PR 触发、修正路径、与本地同命令；release 产物路径对齐实际输出。
+4. 性能门禁给出环境、采样、容差与静默窗口。
+5. 发布/升级门禁补齐：签名策略、生产库备份回滚、安装升级冒烟、`npm ci`。
+6. 目标→门禁追踪表 + lint/jest/覆盖率基线文件 + 版本序列表 + `r19-pre-apply` 锚点。
+
+**审查结论：按现稿 FAIL，不建议放行 S1；完成上述 6 项后复审。**
