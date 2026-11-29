@@ -183,17 +183,52 @@ ChallengeDaily 这边：
 
 ## 🚀 跑起来
 
-```bash
+### 环境要求
+
+- Python 3.10+（开发实测 3.11）、Node.js 18+、Windows 10/11
+- 后端默认监听 `127.0.0.1:59300`（端口定义见 `core/config.py` 的 `HTTP_PORT`，可用环境变量 `PORT` / `HTTP_PORT` 覆盖）；前端 Vite 开发端口 5173
+
+### 安装与启动
+
+```powershell
+# 1. 克隆
 git clone https://github.com/EXtreameChallenge/ChallengeDaily.git
 cd ChallengeDaily
+
+# 2. 后端依赖
 pip install -r requirements.txt
-cd client && npm install && npm run build && cd ..
+
+# 3. 前端依赖
+cd client
+npm install
+cd ..
+
+# 4a. 后端独立启动（仅调试用；生产由 Electron 独占后端生命周期，禁止并行双起 main.py）
 python main.py
+
+# 4b. 前端开发模式（Vite + Electron 同起）
+cd client
+npm run dev
 ```
 
-打开 `http://127.0.0.1:59300`，数据已经在采了。
+后端就绪后访问 `http://127.0.0.1:59300`；开发模式前端经 Vite 5173 对接。
 
-> 📦 安装包自行构建：`cd client && npm run build`（electron-builder 产物目录 `client/dist-electron-tmp6`，见 package.json build.directories）| 需 Python 3.10+
+### 构建与测试
+
+```powershell
+# 前端出包（vite build + electron-builder；产物目录见 client/package.json 的 build.directories）
+cd client
+npm run build
+
+# 后端测试（pytest）
+python -m pytest -o addopts="" -q
+
+# 前端测试（jest）
+cd client
+npm test
+```
+
+> 📦 安装包自行构建：`cd client && npm run build`（electron-builder 产物目录 `client/dist-electron-tmp6`，见 package.json build.directories）。
 >
 > 🧠 不配 Key 也能用。AI 走单一 OpenAI 兼容 base_url（默认智谱端点），填兼容协议的 Key 即可开启视觉识别。
 >
@@ -202,6 +237,23 @@ python main.py
 
 ---
 
+## 📁 目录结构
+
+| 路径 | 说明 |
+|---|---|
+| `main.py` / `server.py` | Python 后端入口：调度器 + Flask HTTP 服务（端口 59300） |
+| `core/` | 内核：配置、DB、迁移、审计日志等 |
+| `services/` | 业务服务：采集、分类、AI 客户端、备份、隐私、备份调度等 |
+| `routes/` | 后端 HTTP 蓝图路由 |
+| `db_layers/` `report_layers/` | 数据访问层 / 报告生成层 |
+| `integrations/` | 外部集成（平台对接等） |
+| `enterprise_plugin/` | 企业仿真端点插件包（默认不注册，见上文环境变量说明） |
+| `client/` | Electron 31 + React 18 + Vite 5 + TS 前端（`npm run dev` / `build` / `test`） |
+| `tests/` | pytest 后端测试 |
+| `scripts/` | 运维与一次性脚本 |
+| `docs/` | 项目记忆、交接说明、架构文档；历史截图/旧方案/旧报告归档在 `docs/archive/` |
+| `browser-extension/` `ide-extension/` | 浏览器 / IDE 扩展（预留） |
+
 ## 🧰 技术栈
 
 ```
@@ -209,7 +261,7 @@ python main.py
 🗄️ SQLite WAL（生产库 78 表 / 源码 62 条建表语句）  ·  🖼️ GLM-4V-Flash  ·  🔐 Windows DPAPI
 ```
 
-✅ 已完成多轮 Loop Engineering 审计修复（轮次与遗留项见 `docs/memory/03-轮次日志.md`）；soak 终验状态以轮次日志为准，未在本环境复测。
+✅ 当前版本 **v3.11.1**（版本真源：`client/package.json`）。最近一轮 R18（联网搜索 / 深度思考 / PDF 压缩 / relay 动作 / 企业域 / CV 收口）已关账，pytest 门禁 333 passed；轮次账本、遗留项与实测证据见 `docs/memory/03-轮次日志.md` 末尾，当前待办见 `docs/memory/02-任务板.md`。
 
 ---
 

@@ -5,6 +5,8 @@
 > 2. `docs/memory/01-项目总览.md`（项目是什么、怎么跑）
 > 3. `docs/memory/02-任务板.md`（现在该干什么、干到哪了）
 > 4. `docs/memory/05-协作协议.md`（怎么干：角色、闸门、证据、日志）
+>
+> 本文件是规则唯一权威入口；`CLAUDE.md` 仅为指向本文件的指针，不重复维护规则。
 
 ---
 
@@ -28,34 +30,56 @@
 
 ## 三、版本与提交规则（用户铁律）
 
-- 版本号三段式 `x.y.z`，真源：`client/package.json` 的 `version`
-- **任何修改**（含文档）都要递增最后一位：`cd client && npm run bump`
-- 每次修改都要提交并推送 git（远端：origin=GitHub、gitee、gitcode）
-- 提交信息格式沿用现有风格：`round<N>: <一句话> (vX.Y.Z)`
-- 回滚方式见 `06-交接说明.md`
+- 版本号三段式 `x.y.z`，真源：`client/package.json` 的 `version`（当前 **v3.11.1**）。
+- 语义化：大版本不兼容升级动首位；新功能动中位；bug 修复/小优化动末位。
+- 版本递增命令：`cd client && npm run bump`（末位 +1，脚本 `client/scripts/bump-version.cjs`）。
+- 提交信息沿用现有风格：`feat/fix/docs/chore(轮次): 一句话 (vX.Y.Z)`。
+- 远端：origin=GitHub、gitee、gitcode（均 EXtreameChallenge/ChallengeDaily）；推送后以 `git ls-remote` 三远端同 hash 为准。
+- **闸门约束**：版本 bump 与远端推送由 PM / 验收队统一执行；工人在隔离 worktree 内交付补丁（commit + format-patch），不在补丁里自行 bump、不自行推送。
+- 回滚优先 `revert`，不重写公开历史、不 force push；回滚方法见 `docs/memory/06-交接说明.md`。
 
 ## 三·补 运行纪律（事故沉淀，违反即返工）
-- 解释器只用 `C:\Users\Challenge\AppData\Local\Programs\Python\Python311\python.exe`（PATH 的 python 是沙箱，禁用）
-- Electron 独占后端生命周期，禁止并行独立起 main.py；重启前杀旧 python/node/electron 进程
-- 动数据先备份；生产库在 `%APPDATA%\challenge-daily\backend-data\`；后端端口 59300
-- UI 改动必与 `../evidence-round12/visual-baseline/` 基线对比
-- 测试基线 `python -m pytest -o addopts="" -q` = 219 passed
-- 汇报 ≤10 行、第一行报账本；反假成功宪章见 `docs/memory/04-决策记录.md` ADR-005
+
+- 解释器优先用 `C:\Users\Challenge\AppData\Local\Programs\Python\Python311\python.exe`（PATH 的 python 可能是沙箱运行时，先核实再用）。
+- Electron 独占后端生命周期，禁止并行独立起 main.py；重启前杀旧 python/node/electron 进程（曾发生双绑 59300、token 打架 401 事故）。
+- 动数据先备份；生产库在 `%APPDATA%\challenge-daily\backend-data\`；后端端口 **59300**（`core/config.py` 的 `HTTP_PORT`），前端 Vite 5173。
+- UI 改动必与 `../evidence-round12/visual-baseline/` 基线对比。
+- 测试门禁：后端 `python -m pytest -o addopts="" -q`；最近一轮 R18 门禁 **333 passed**（历史 282 / 268 / 219 基线见 `docs/memory/03-轮次日志.md`）；前端 `cd client && npm test`（jest），现状以实测为准。
+- 汇报 ≤10 行、第一行报账本；反假成功宪章见 `docs/memory/04-决策记录.md` ADR-005。
 
 ## 四、目录地图
 
 | 路径 | 说明 |
 |---|---|
-| `main.py` / `server.py` | Python 后端入口（调度器 + HTTP 服务） |
-| `routes/` `services/` `core/` | 后端路由 / 业务 / 内核 |
+| `main.py` / `server.py` | Python 后端入口（调度器 + Flask HTTP 服务，端口 59300） |
+| `core/` | 内核：配置、DB、迁移、审计日志等 |
+| `services/` | 业务服务（采集、分类、AI 客户端、备份、隐私等） |
+| `routes/` | 后端 HTTP 蓝图路由 |
+| `db_layers/` `report_layers/` | 数据访问层 / 报告生成层 |
+| `integrations/` | 外部集成（平台对接等） |
+| `enterprise_plugin/` | 企业仿真端点插件包（默认不注册） |
 | `client/` | Electron + React 前端（`npm run dev` / `build` / `test`） |
-| `tests/` | pytest 测试 |
+| `tests/` | pytest 后端测试 |
+| `scripts/` | 运维与一次性脚本 |
 | `docs/memory/` | **项目记忆（本体系）** |
 | `docs/loop-engineering/` | 2026-11「安全加固轮次」归档，其 RULES 仅适用于那一轮，**不约束新轮次** |
+| `docs/archive/` | 历史截图、旧轮次方案、旧报告、演示 HTML/PDF 归档（只读参考，不代表现状） |
 
-## 五、当前状态指针（PM 每轮更新）
+## 五、禁止改动范围（保护路径）
+
+未经 PM 明确派活，不得改动：
+
+- 后端源码：`core/`、`services/`、`routes/`、`db_layers/`、`report_layers/`、`integrations/`
+- 前端源码：`client/src/`；`client/electron/`；`client/package.json`（版本真源，仅 bump 脚本可改）
+- `.github/`（Token 无 workflow scope，含该目录的提交无法推送）
+- 生产库与运行时数据目录（`data/`、`%APPDATA%\challenge-daily\`）
+
+工人只在被指派的文件归属内改动；跨归属改动先回报 PM 裁决。
+
+## 六、当前状态指针（PM 每轮更新）
 
 - **事实基准**：`../工作区文档/00-交接/ChallengeDaily项目交接包-20261122.md`（旧 PM 14 节交接包）
-- 当前版本：见 `client/package.json`
+- 当前版本：`client/package.json`（v3.11.1）
 - 当前轮次与进度：`docs/memory/02-任务板.md`
 - 最近发生了什么：`docs/memory/03-轮次日志.md` 末尾
+- 版本变更要点：`CHANGELOG.md`
