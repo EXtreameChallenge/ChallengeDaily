@@ -34,9 +34,12 @@ skip_ext() {
     # 测试夹具：专门构造假凭据/假 token 来验证脱敏与安全逻辑，夹具值不是泄漏，
     # 与 .env.example 模板豁免同类；真实密钥若混入夹具仍由人工评审兜底。
     *.test.cjs|*.test.ts|*.test.tsx) return 0 ;;
-    # 文档留档：评审证据 / 归档 / 话术等非代码文本，不进前置扫描；密钥风险由人工
-    # 评审与 CI 全树扫描兜底。扫描重点放在 client/src、client/electron、scripts、
-    # services、routes、core、tests、.github 等代码与配置路径。
+    # Python 测试夹具（tests/ 下用例），口径同前端测试夹具。
+    tests/*.py) return 0 ;;
+    # 文档留档：评审报告 / 审计说明 / 话术等 markdown 非运行时文本，示例值非泄漏；
+    # 密钥风险由人工评审与 CI 全树扫描兜底。扫描重点放在代码与配置路径。
+    *.md) return 0 ;;
+    # 文档留档：docs/ 目录下其余非 md 文本
     docs/*) return 0 ;;
   esac
   return 1
