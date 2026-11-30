@@ -1,0 +1,66 @@
+# R20-S4 发布收口证据（v3.11.5，验收者视角，脱敏）
+
+- 日期：2026-11-30；本地 HEAD `222a948d24429815968dd6d9611e25e4ccb5c4f7`；版本 3.11.5（3.11.4 末位 +1，主版本不动）。
+- 机器：CHALLENGESTUDIO；Python311；node v22.23.2；electron-builder 24.13.3 / electron 31.7.7。
+- 凭证一律掩码；证据内无手机号/密码/token 明文。
+
+## 1. 本地门禁复跑（完整合并树，隔离 DATA_DIR）
+
+| 门禁 | 结果 | 证据（.temp/r20-s4/） |
+|---|---|---|
+| 后端隔离 pytest | **364 passed / 0 failed**，154.72s，exit 0 | `pytest-s4.txt` |
+| 隔离负向门禁 | `CHALLENGE_DAILY_DATA_DIR` 指生产目录 → 收集期 RuntimeError，**exit 4** | 本轮命令输出 |
+| 契约比对 | **hard_drifts=0**；后端 446 路由 / 401 路径，前端 336 调用 / 273 路径；pending=0；unregistered_dynamic=0 | `contract-s4.txt` |
+| tsc | exit 0，无诊断 | `tsc-s4.txt` |
+| ESLint | **0 error / 137 warning**，exit 0（=阈值） | `lint-s4.txt` |
+| jest | 6 套件 passed / 1 失败（存量 `AIChat.test.tsx` react-markdown ESM）；**52 tests passed**，失败集合 ⊆ 存量无新增 | `jest-s4.txt` |
+| vite 生产编译 | exit 0，3161 模块，18.39s | `vite-build-s4.txt` |
+| secret-scan（本机等价复核） | scanned=485，skipped_big=0，**hits=0**，exit 0 | `scan-s4.txt` |
+
+## 2. CI 四作业（GitHub Actions，origin main @222a948）
+
+- 首次 check-runs 拉取实证四作业结论：
+  - Frontend lint + tsc + build：**success**
+  - API contract sync：**success**
+  - Secret scan (server-side)：**success**
+  - Backend pytest：**success**
+- 如实登记：匿名 REST 额度随后 403 rate limit，本轮 workflow run 数字编号未能补录；四作业 success 结论以首次 check-runs 调用为准，未伪造 run 号。
+
+## 3. 三远端推送 + ls-remote 复核
+
+- 推送：origin / gitee / gitcode main 均 `b045b91..222a948`，exit 0（origin 无 TLS 抖动）。
+- ls-remote 3/3 同哈希：
+  - origin `222a948d24429815968dd6d9611e25e4ccb5c4f7`
+  - gitee `222a948d24429815968dd6d9611e25e4ccb5c4f7`
+  - gitcode `222a948d24429815968dd6d9611e25e4ccb5c4f7`
+  - 本地一致；未强推、未改 tag/分支。
+
+## 4. 重打包产物（electron-builder win x64）
+
+| 产物 | 大小（B） | SHA256 |
+|---|---|---|
+| `ChallengeDaily-3.11.5-Setup.exe` | 89,258,873 | `419BB245383B4DE96F610E20D352F2ED07913CC3D002E1D9625D4E7E9AEA0257` |
+| `ChallengeDaily-3.11.5-Portable.exe` | 88,988,761 | `7A394B2C26DFC2D55ACC777347CACCB05C6CEBDFA02256FD278CDC807222B32C` |
+| `win-unpacked\ChallengeDaily.exe` | 180,845,568 | FileVersion=**3.11.5** / ProductVersion=3.11.5.0 |
+
+## 5. 打包后登录链路复核（新打包实例读生产 userData bin）
+
+- 停 dev 实例（electron 24924/38476/35260/15432/30444 + 后端 37556）后启动 win-unpacked 新包；ZEdu-Duo（35844/36024/31524）、modex（15468）未干预。
+- 进程：主 `ChallengeDaily.exe` PID 9256；后端 python PID 12848；59300 **唯一监听 12848**；`/api/health?quick=1` 200 `status=ok`。
+- 后端日志（脱敏摘录）：
+  - 13:43:39 `POST /api/mubu/report 200`；13:45:02 幕布文档表初始化；13:45:34 `POST /api/mubu/report 200`；
+  - 13:46:50 增量同步：推送 1315 篇、变更 87、跳过 1228；`POST /api/mubu/ingest 200`。
+- `/api/mubu/status` 终态：`cookie_valid=true`，`cookie_valid_at=2026-11-30 13:46:50`，`stale=false`，`doc_count=495`，`total=1316`，`last_sync=2026-11-30 13:46:50`，`status=synced`，`last_error` 空。
+- 13:43 后日志检索 `invalid / 401 / 风控 / 滑块 / captcha / 验证码 / OAuth / denied`：**0 命中**；未触发人工介入。
+- 凭证 bin 复核：`%APPDATA%\challenge-daily\mubu-cred.bin` 83B，v10 DPAPI 加密头，未被打包实例改写/污染。
+
+## 6. 快捷方式回读
+
+- 桌面 `ChallengeDaily.lnk` → `...\dist-electron-tmp6\win-unpacked\ChallengeDaily.exe`，**TargetExists=True**。
+- 开始菜单 `ChallengeDaily.lnk` → 同一 win-unpacked exe，**TargetExists=True**。
+
+## 7. 如实登记 / 遗留
+
+- 错密码、滑块/验证码/OAuth 风控的触网负向降级未对真实账号实测（防风控）；代码降级分支已核对为 `cookie_invalid` + 回退人工窗、不假成功。
+- helper stdin→加密 bin 端到端受本机 Electron GUI 子系统不继承管道 stdin 限制未能本机实证（环境限制，非代码缺陷）。
+- 沿用 R19/R20 遗留：npm 依赖漏洞按 allowlist 列入下轮升级；自动更新无已验证源、代码签名缺失，不对外宣称；覆盖率不下降门禁未落实（降级记录）；非敏感 IPC 未补 sender 校验；契约解析仅扫 `routes/*.py` 顶层。
