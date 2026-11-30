@@ -64,3 +64,11 @@
 - 错密码、滑块/验证码/OAuth 风控的触网负向降级未对真实账号实测（防风控）；代码降级分支已核对为 `cookie_invalid` + 回退人工窗、不假成功。
 - helper stdin→加密 bin 端到端受本机 Electron GUI 子系统不继承管道 stdin 限制未能本机实证（环境限制，非代码缺陷）。
 - 沿用 R19/R20 遗留：npm 依赖漏洞按 allowlist 列入下轮升级；自动更新无已验证源、代码签名缺失，不对外宣称；覆盖率不下降门禁未落实（降级记录）；非敏感 IPC 未补 sender 校验；契约解析仅扫 `routes/*.py` 顶层。
+
+## 8. R15-04c soak 监控启动登记
+
+- 启动时间：2026-11-30 13:53:40（CST）；监控进程 PID 9892（pwsh 独立隐藏进程）；窗口 8h（约至 21:53），采样间隔 3600s。
+- 脚本：`.temp/r20-s4/soak_monitor_r20.ps1`（复刻 `evidence-round15/tools/soak_monitor_04c.ps1`，ADR-012 三门槛：空闲豁免、≥2 活跃小时正增量、内存/lock 门槛）；副本应用进程识别口径补 `ChallengeDaily.exe`（打包版主进程名，原脚本仅认 electron.exe）。
+- 产物：`evidence-round15/soak-r20s4.csv` / `-state.json` / `-monitor.out`；旧 `soak-31025*` 数据保留未覆盖。
+- 首轮 SAMPLE 0：app=1、backend=1、health=ok、be_private≈2178.1MB、locks=1030、activities=1159、screenshots=136，note 空。
+- 说明：soak 为后台长任务，本轮只登记启动与首轮基线；8h 门槛判读待窗口跑满后另案复核，不在本轮收口范围。
