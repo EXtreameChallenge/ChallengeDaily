@@ -82,6 +82,9 @@ RULES=(
   "bearer-token|Bearer[[:space:]]+[A-Za-z0-9._-]{20,}"
   "basic-auth-url|https?://[^:/@[:space:]]+:[^@[:space:]]+@"
   "secret-assignment|(api[_-]?key|apikey|secret|token|password|passwd|auth_token)[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9/_\-]{16,}[\"']?"
+  # R20: 手机号形态（带 phone/mobile/tel/手机号 标签），防止幕布账号手机号被提交进仓库；
+  # 规则只用正则描述形态，不写真实号码字面量。
+  "cn-mobile-phone|(phone|mobile|tel|手机号)[[:space:]]*[:=][[:space:]]*[\"']?1[3-9][0-9]{9}[\"']?"
 )
 
 SCAN_MODE="${1:-worktree}"

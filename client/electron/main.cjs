@@ -247,6 +247,21 @@ async function _doStartBackend() {
     let backendDir
     const { execFileSync } = require('child_process')
 
+    // B56 修复：冷启动首次 import（mss/flask/waitress）可能超过 5s 探测超时，
+    // 探测超时提高到 30s 并对每个绝对路径候选重试 1 次；优先绝对路径，
+    // 绝对路径全部探测失败后才回退 PATH 候选（PATH 候选不校验依赖，仅作兜底并告警）。
+    function _probePython(sp) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          execFileSync(sp, ['-c', 'import mss, flask, waitress'], { stdio: 'ignore', windowsHide: true, timeout: 30000 })
+          return true
+        } catch (_) {
+          // 冷启动重试一次；仍失败再试下一候选
+        }
+      }
+      return false
+    }
+
     // 优先判断是否存在打包后的 backend 资源；否则按源码/开发模式处理
     const packagedMain = path.join(process.resourcesPath, 'backend', 'main.py')
     if (!isDev && fs.existsSync(packagedMain)) {
@@ -257,12 +272,9 @@ async function _doStartBackend() {
       const embeddedPython = path.join(process.resourcesPath, 'python', 'python.exe')
       for (const ver of ['Python311', 'Python312', 'Python310']) {
         const sp = path.join(app.getPath('home'), 'AppData', 'Local', 'Programs', 'Python', ver, 'python.exe')
-        if (fs.existsSync(sp)) {
-          try {
-            execFileSync(sp, ['-c', 'import mss, flask, waitress'], { stdio: 'ignore', windowsHide: true, timeout: 5000 })
-            pythonExe = sp
-            break
-          } catch (_) {}
+        if (fs.existsSync(sp) && _probePython(sp)) {
+          pythonExe = sp
+          break
         }
       }
       if (pythonExe === 'python' && fs.existsSync(embeddedPython)) {
@@ -281,19 +293,17 @@ async function _doStartBackend() {
       ]
       let found = false
       for (const sp of standardPythonPaths) {
-        if (fs.existsSync(sp)) {
-          try {
-            execFileSync(sp, ['-c', 'import mss, flask, waitress'], { stdio: 'ignore', windowsHide: true, timeout: 5000 })
-            pythonExe = sp
-            found = true
-            break
-          } catch (_) {}
+        if (fs.existsSync(sp) && _probePython(sp)) {
+          pythonExe = sp
+          found = true
+          break
         }
       }
       if (!found) {
+        console.warn('[Main] WARNING: 标准路径 Python 依赖探测失败，回退 PATH 候选（依赖可能缺失）')
         for (const candidate of ['python', 'python3', 'py']) {
           try {
-            execFileSync(candidate, ['--version'], { stdio: 'ignore', windowsHide: true, timeout: 5000 })
+            execFileSync(candidate, ['--version'], { stdio: 'ignore', windowsHide: true, timeout: 30000 })
             pythonExe = candidate
             break
           } catch (_) {}
@@ -894,6 +904,7 @@ function setupIPC() {
     'todo-floating:drag-start', 'todo-floating:drag-move', 'todo-floating:drag-end',
     'pomodoro-widget-click',
     'mubu:login', 'mubu:sync-now', 'mubu:sync-status',
+    'mubu:has-creds', 'mubu:clear-creds',
   ])
   const _origOn = ipcMain.on.bind(ipcMain)
   const _origHandle = ipcMain.handle.bind(ipcMain)
@@ -1016,6 +1027,25 @@ function setupIPC() {
       return { syncing: mubuSync.isSyncing() }
     } catch (e) {
       return { syncing: false, error: String(e?.message || e) }
+    }
+  })
+  // 是否已保存自动登录凭证（不回传凭证内容）
+  ipcMain.handle('mubu:has-creds', async (event) => {
+    if (!isFromMainWindow(event.sender)) return { has: false, error: 'denied' }
+    try {
+      return { has: mubuSync.hasSavedCredentials() }
+    } catch (e) {
+      return { has: false, error: String(e?.message || e) }
+    }
+  })
+  // 一键清除已保存凭证（删除 DPAPI 加密二进制；不碰 cookie 之外的业务数据）
+  ipcMain.handle('mubu:clear-creds', async (event) => {
+    if (!isFromMainWindow(event.sender)) return { ok: false, error: 'denied' }
+    try {
+      mubuSync.clearSavedCredentials()
+      return { ok: true }
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) }
     }
   })
 

@@ -98,10 +98,28 @@ def ingest():
         mubu_sync.set_sync_state("last_sync_time", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         mubu_sync.set_sync_state("last_error", "")
         mubu_sync.set_sync_state("cookie_valid", "1")
+        mubu_sync.set_sync_state("cookie_valid_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         return jsonify({"status": "ok", "ingested": count, "total": len(docs)})
     except Exception as e:
         mubu_sync.set_sync_state("last_error", str(e))
         return jsonify({"error": safe_error(e, "入库失败")}), 500
+
+
+@bp.route('/report', methods=['POST'])
+def report_cookie_state():
+    """Electron 侧上报真实 cookie 有效性。
+
+    Body: {"cookie_valid": true|false, "reported_at": "ISO8601"}
+    后端不沿用陈旧的 cookie_valid 标记；状态新鲜度由 get_sync_status 按时间窗判定，
+    避免后端在 Electron 已检测失效后仍回传 cookie_valid=true / synced 的假状态。
+    """
+    if not check_token(request):
+        return jsonify({"error": "Unauthorized"}), 401
+    data = request.get_json(force=True, silent=True) or {}
+    valid = bool(data.get('cookie_valid'))
+    mubu_sync.set_sync_state("cookie_valid", "1" if valid else "0")
+    mubu_sync.set_sync_state("cookie_valid_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    return jsonify({"status": "ok", "cookie_valid": valid})
 
 
 @bp.route('/import-opml', methods=['POST'])

@@ -15,8 +15,9 @@ def test_b22_core_endpoints_do_not_include_scaffold(authed_client):
     assert len(routes.ALL_BLUEPRINTS) == 61
     # 轮10：原 937 - 510 个 P 系列端点 + 2 个真实模板端点 = 429
     # R16: +1 真实端点 POST /api/mubu/import-opml（原 429 快照已过期）
-    # R17: +5 真实路由，端点 430→435；R18-B: +3 真实路由（survey/results、config GET、config PUT），435→438；实测 438
-    assert sum(len(bp.deferred_functions) for bp in routes.ALL_BLUEPRINTS) == 438
+    # R17: +5 真实路由，端点 430→435；R18-B: +3 真实路由（survey/results、config GET、config PUT），435→438
+    # R20: +1 真实路由 POST /api/mubu/report（Electron 上报 cookie 有效态），438→439；实测 439
+    assert sum(len(bp.deferred_functions) for bp in routes.ALL_BLUEPRINTS) == 439
     assert len(enterprise_plugin.load_blueprints()) == 43
 
     status = authed_client.get("/api/enterprise/plugin/status").get_json()

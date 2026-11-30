@@ -16,15 +16,22 @@
 const { BrowserWindow, session, app, shell } = require('electron')
 const path = require('path')
 const http = require('http')
+const { redactSecrets: _redactSecrets } = require('./security/redact.cjs')
+const credStore = require('./security/mubu_cred.cjs')
+const {
+  MUBU_HOSTS,
+  MUBU_ALLOWED_ORIGINS,
+  isMubuUrl,
+  isLoggedInUrl,
+} = require('./security/mubu_url.cjs')
 
-const MUBU_URL = 'https://mubu.com/'
-const MUBU_LIST_URL = 'https://mubu.com/list'
-const MUBU_LOGIN_URL = 'https://mubu.com/login'
+const MUBU_URL = 'https://imubu.com/'
+const MUBU_LIST_URL = 'https://imubu.com/list'
+const MUBU_LOGIN_URL = 'https://imubu.com/login'
+// v3/v4 API 主机（2026-11-30 真实页面探查：mubu.com 与 imubu.com 前端均调用 api2.imubu.com）
+const MUBU_API_HOST = 'api2.imubu.com'
 const PARTITION = 'persist:mubu'
 const SYNC_INTERVAL_MS = 30 * 60 * 1000  // 30 分钟同步一次（全量同步耗时更长）
-
-// 幕布窗口导航白名单：仅放行 mubu.com 同源；第三方 OAuth 跳转若被拦截需在此显式补源。
-const MUBU_ALLOWED_ORIGINS = ['https://mubu.com', 'https://www.mubu.com']
 
 function _attachMubuGuard(win) {
   if (!win || win.isDestroyed()) return
@@ -70,11 +77,12 @@ function _readTokenFromDisk() {
   return ''
 }
 
-// ─── 从 Electron session 获取 mubu cookie（用于 Node.js 端 API 调用）──
+// ─── 从 Electron session 获取幕布 cookie（用于 Node.js 端 API 调用）──
+// 双域兼容：不按单域名过滤，取 partition 全量 cookie（mubu.com / imubu.com 域都覆盖）。
 async function _getMubuCookies() {
   try {
     const ses = session.fromPartition(PARTITION)
-    const cookies = await ses.cookies.get({ domain: 'mubu.com' })
+    const cookies = await ses.cookies.get({})
     return cookies.map(c => `${c.name}=${c.value}`).join('; ')
   } catch (e) {
     console.error('[MubuSync] get cookies failed:', e?.message || String(e))
@@ -82,11 +90,11 @@ async function _getMubuCookies() {
   }
 }
 
-// 从 cookie 中提取 token 值（mubu 可能在 cookie 中存 token）
+// 从 cookie 中提取 token 值（幕布可能在 cookie 中存 token）
 async function _getMubuToken() {
   try {
     const ses = session.fromPartition(PARTITION)
-    const cookies = await ses.cookies.get({ domain: 'mubu.com' })
+    const cookies = await ses.cookies.get({})
     // 找 token / _token / mubu_token / sessionId 等
     for (const c of cookies) {
       const n = c.name.toLowerCase()
@@ -140,14 +148,14 @@ function _mubuApiPost(pathname, bodyObj, cookieStr, extraHeaders) {
     const headers = {
       'Content-Type': 'application/json',
       'Cookie': cookieStr,
-      'Origin': 'https://mubu.com',
-      'Referer': 'https://mubu.com/',
+      'Origin': 'https://imubu.com',
+      'Referer': 'https://imubu.com/',
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       'Content-Length': Buffer.byteLength(bodyStr),
     }
     if (extraHeaders) Object.assign(headers, extraHeaders)
     const req = https.request({
-      hostname: 'api2.mubu.com',
+      hostname: MUBU_API_HOST,
       port: 443,
       path: pathname,
       method: 'POST',
@@ -364,9 +372,9 @@ function showLoginWindow() {
 
     // 监听 URL 变化，登录成功后自动关闭并触发首次同步
     _loginWindow.webContents.on('did-navigate', (event, url) => {
-      console.log('[MubuSync] login window navigated to:', url)
-      // 登录成功后通常会跳到 /list 或 /
-      if (url.includes('mubu.com') && !url.includes('login')) {
+      console.log('[MubuSync] login window navigated to:', _redactSecrets(url))
+      // 登录成功判定：第一方域且离开登录页（hostname 精确匹配，双域兼容）
+      if (isLoggedInUrl(url)) {
         setTimeout(() => {
           if (_loginWindow && !_loginWindow.isDestroyed()) {
             _loginWindow.close()
@@ -379,6 +387,113 @@ function showLoginWindow() {
   } catch (e) {
     console.error('[MubuSync] showLoginWindow error:', e?.message || String(e), e?.stack || '')
   }
+}
+
+// ─── 已存凭证自动登录（后台隐藏窗；失败如实降级人工登录，不伪造成功）─────────
+const AUTO_LOGIN_TIMEOUT_MS = 30000
+
+async function _autoLoginWithSavedCreds() {
+  const stored = credStore.loadCredentials(_userDataPath)
+  if (!stored) return { ok: false, reason: 'no_saved_credentials' }
+
+  let win = null
+  try {
+    const mubuSession = session.fromPartition(PARTITION)
+    win = new BrowserWindow({
+      show: false,
+      width: 1000,
+      height: 700,
+      webPreferences: {
+        partition: PARTITION,
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    })
+    _attachMubuGuard(win)
+    await win.loadURL(MUBU_LOGIN_URL)
+    await _waitForLoad(win)
+
+    // 凭证只注入页面内存变量，不进日志/命令行；填表单由页面脚本完成。
+    await win.webContents.executeJavaScript(
+      `window.__mubuPhone = ${JSON.stringify(stored.phone)}; window.__mubuPassword = ${JSON.stringify(stored.password)};`
+    )
+
+    // 切到密码 tab（若当前是短信验证码页），填手机号 + 密码，点登录。
+    const filled = await win.webContents.executeJavaScript(`
+      (function() {
+        function setNativeValue(el, value) {
+          const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+          const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+          setter.call(el, value);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        function btnByText(text) {
+          const btns = [...document.querySelectorAll('button')];
+          return btns.find(b => (b.textContent || '').trim() === text) || null;
+        }
+        // 若还在验证码页，先切到密码登录
+        if (!document.querySelector('input[type="password"]')) {
+          const toggle = btnByText('切换到密码登录');
+          if (toggle) toggle.click();
+        }
+        const phoneEl = document.querySelector('input[placeholder="输入手机号"]');
+        const pwdEl = document.querySelector('input[type="password"][placeholder="密码"]');
+        if (!phoneEl || !pwdEl) return { ok: false, reason: 'password form inputs not found' };
+        setNativeValue(phoneEl, window.__mubuPhone);
+        setNativeValue(pwdEl, window.__mubuPassword);
+        const submit = btnByText('登录') || btnByText('登录/注册');
+        if (!submit) return { ok: false, reason: 'submit button not found' };
+        submit.click();
+        return { ok: true };
+      })()
+    `, true)
+
+    if (!filled || !filled.ok) {
+      return { ok: false, reason: (filled && filled.reason) || 'form fill failed' }
+    }
+
+    // 轮询导航结果：离开登录页即成功；超时/仍在登录页即失败。
+    const deadline = Date.now() + AUTO_LOGIN_TIMEOUT_MS
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1000))
+      let cur = ''
+      try { cur = win.webContents.getURL() } catch (_) { cur = '' }
+      if (isLoggedInUrl(cur)) return { ok: true, url: cur }
+      // 页面出现错误提示（密码错误/风控/滑块）提前判定失败
+      const err = await win.webContents.executeJavaScript(`
+        (function(){
+          const t = document.body ? document.body.innerText : '';
+          if (/密码错误|手机号或密码|账号或密码|验证码错误|滑块|验证失败|风控|冻结/.test(t)) return t.slice(0, 120);
+          return '';
+        })()
+      `, true).catch(() => '')
+      if (err) return { ok: false, reason: 'login rejected: ' + _redactSecrets(err) }
+    }
+    return { ok: false, reason: 'auto login timeout' }
+  } catch (e) {
+    return { ok: false, reason: 'auto login error: ' + (e?.message || String(e)) }
+  } finally {
+    try { if (win && !win.isDestroyed()) win.close() } catch (_) {}
+  }
+}
+
+// 向后端上报 Electron 侧真实 cookie 有效性（后端状态以此为准，不沿用陈旧标记）
+async function _reportBackendCookieValid(valid) {
+  try {
+    await _postToBackend('/api/mubu/report', { cookie_valid: !!valid, reported_at: new Date().toISOString() })
+  } catch (e) {
+    console.warn('[MubuSync] report cookie state failed:', e?.message || e)
+  }
+}
+
+function hasSavedCredentials() {
+  return credStore.hasCredentials(_userDataPath)
+}
+
+function clearSavedCredentials() {
+  return credStore.clearCredentials(_userDataPath)
 }
 
 // ─── 同步窗口（隐藏，用于执行 JS）────────────────
@@ -565,7 +680,7 @@ function _ensureWebRequestInterceptor() {
   try {
     const ses = session.fromPartition(PARTITION)
     ses.webRequest.onBeforeSendHeaders(
-      { urls: ['https://*.mubu.com/*', 'https://mubu.com/*'] },
+      { urls: ['https://*.mubu.com/*', 'https://mubu.com/*', 'https://*.imubu.com/*', 'https://imubu.com/*'] },
       (details, callback) => {
         try {
           if (details.url && (details.url.includes('mubu.com/v3/api/') || details.url.includes('/api/'))) {
@@ -754,7 +869,7 @@ async function fetchDocList() {
       let folderIds = [];
       let firstItemCountError = '';
       try {
-        const r = await fetch('https://api2.mubu.com/v3/api/list/item_count', {
+        const r = await fetch('https://${MUBU_API_HOST}/v3/api/list/item_count', {
           method: 'POST',
           headers: buildHeaders(),
           body: JSON.stringify({}),
@@ -790,7 +905,7 @@ async function fetchDocList() {
           for (const pname of paramNames) {
             if (folderId) body[pname] = folderId;
             try {
-              const r = await fetch('https://api2.mubu.com/v3/api/list/get_all_documents_page', {
+              const r = await fetch('https://${MUBU_API_HOST}/v3/api/list/get_all_documents_page', {
                 method: 'POST',
                 headers: buildHeaders(),
                 body: JSON.stringify(body),
@@ -971,7 +1086,7 @@ async function fetchDocContent(docId, cookieStr, extraHeaders) {
         return h
       }
       try {
-        const resp = await fetch('https://api2.mubu.com/v3/api/document/get', {
+        const resp = await fetch('https://${MUBU_API_HOST}/v3/api/document/get', {
           method: 'POST',
           headers: buildHeaders(),
           body: JSON.stringify({ docId: docId }),
@@ -1008,10 +1123,27 @@ async function startSync() {
     const check = await checkCookieValid(true)
     if (!check.valid) {
       console.log('[MubuSync] cookie invalid:', check.reason)
-      // cookie 无效时不推 ingest，只通知前端需要登录
-      _notifyStatusChange('cookie_invalid')
-      _isSyncing = false
-      return false
+      await _reportBackendCookieValid(false)
+      // 尝试用已存凭证自动登录一次；失败如实降级人工登录窗，不伪造成功。
+      const auto = await _autoLoginWithSavedCreds()
+      if (!auto.ok) {
+        console.warn('[MubuSync] auto login failed:', auto.reason)
+        _notifyStatusChange('cookie_invalid', { reason: auto.reason })
+        showLoginWindow()
+        _isSyncing = false
+        return false
+      }
+      console.log('[MubuSync] auto login ok, re-checking cookie')
+      const retry = await checkCookieValid(true)
+      if (!retry.valid) {
+        _notifyStatusChange('cookie_invalid', { reason: retry.reason })
+        showLoginWindow()
+        _isSyncing = false
+        return false
+      }
+      await _reportBackendCookieValid(true)
+    } else {
+      await _reportBackendCookieValid(true)
     }
 
     // 2. 拉文档列表
@@ -1466,4 +1598,8 @@ module.exports = {
   onStatusChange,
   setBackendConfig,
   importOpmlFile,
+  hasSavedCredentials,
+  clearSavedCredentials,
+  isMubuUrl,
+  isLoggedInUrl,
 }

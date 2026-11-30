@@ -97,12 +97,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // ── 幕布文档接入 ──
   // 通用 invoke（白名单受控，仅允许 mubu 相关通道，防止越权调用其他 IPC）
   invoke: (channel, ...args) => {
-    const allowed = new Set(['mubu:login', 'mubu:sync-now', 'mubu:sync-status'])
+    const allowed = new Set(['mubu:login', 'mubu:sync-now', 'mubu:sync-status', 'mubu:has-creds', 'mubu:clear-creds'])
     if (allowed.has(channel)) {
       return ipcRenderer.invoke(channel, ...args)
     }
     return Promise.reject(new Error('Channel not allowed: ' + channel))
   },
+  // 凭证状态查询 / 一键清除（不回传凭证内容）
+  mubuHasCreds: () => ipcRenderer.invoke('mubu:has-creds'),
+  mubuClearCreds: () => ipcRenderer.invoke('mubu:clear-creds'),
   // 幕布同步状态变化监听
   on: (channel, cb) => {
     if (channel === 'mubu:status-change') {

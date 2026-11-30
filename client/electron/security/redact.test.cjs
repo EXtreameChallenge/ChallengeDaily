@@ -8,8 +8,13 @@ describe('redactSecrets 日志脱敏', () => {
     ['Python repr 单引号 token', "{'token': 'abcdefghijklmnop123456'}", '{token=***REDACTED***}'],
     ['Authorization Bearer (JSON)', '{"Authorization":"Bearer abcdefghijklmnop123456"}', '{Authorization: Bearer ***REDACTED***}'],
     ['Cookie 头', 'cookie: SESSIONID=abcdefghijklmnop123456', 'cookie=***REDACTED***'],
+    ['手机号掩码', 'login phone 13812345678 ok', 'login phone 138****5678 ok'],
   ])('掩码 %s', (_label, input, expected) => {
     expect(redactSecrets(input)).toBe(expected)
+  })
+
+  test('非 11 位手机号形态的数字串不误伤', () => {
+    expect(redactSecrets('order 123456789012')).toBe('order 123456789012')
   })
 
   test('普通运行日志不误伤（端口/状态文本）', () => {

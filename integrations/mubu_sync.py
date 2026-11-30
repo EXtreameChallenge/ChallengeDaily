@@ -370,18 +370,38 @@ def get_sync_state(key: str, default: str = "") -> str:
 
 
 def get_sync_status() -> dict:
-    """获取整体同步状态"""
+    """获取整体同步状态。
+
+    新鲜度口径：cookie_valid=1 必须在 ``cookie_valid_at`` 记录的 TTL 窗口内被
+    Electron 重新确认；超过窗口（或历史库无上报时间戳）一律视为陈旧，不再判为
+    synced，消除后端沿用旧标记回传假 synced 的问题。
+    """
+    # cookie 有效性上报新鲜度窗口（秒）：2 小时。
+    _COOKIE_VALID_TTL_SECONDS = 2 * 3600
+
+    def _cookie_is_fresh(reported_at: str) -> bool:
+        if not reported_at:
+            return False
+        try:
+            ts = datetime.strptime(reported_at, "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return False
+        return (datetime.now() - ts).total_seconds() <= _COOKIE_VALID_TTL_SECONDS
+
     with get_conn() as conn:
         total = conn.execute("SELECT COUNT(*) as c FROM mubu_docs").fetchone()["c"]
         doc_count = conn.execute("SELECT COUNT(*) as c FROM mubu_docs WHERE type='doc'").fetchone()["c"]
         last_sync = get_sync_state("last_sync_time", "")
         last_error = get_sync_state("last_error", "")
-        cookie_ok = get_sync_state("cookie_valid", "0") == "1"
+        cookie_valid_at = get_sync_state("cookie_valid_at", "")
+        raw_cookie_ok = get_sync_state("cookie_valid", "0") == "1"
+    cookie_ok = raw_cookie_ok and _cookie_is_fresh(cookie_valid_at)
+    stale_cookie = raw_cookie_ok and not cookie_ok
     # 计算前端可用的 status 字段
     if last_error:
         status = "error"
     elif not cookie_ok and last_sync:
-        # 之前同步过但 cookie 已失效
+        # 之前同步过但 cookie 已失效/陈旧
         status = "cookie_invalid"
     elif not cookie_ok:
         # 从未登录/从未同步
@@ -399,6 +419,8 @@ def get_sync_status() -> dict:
         "last_sync_time": last_sync,
         "last_error": last_error,
         "cookie_valid": cookie_ok,
+        "cookie_valid_at": cookie_valid_at,
+        "cookie_valid_stale": stale_cookie,
         "status": status,
         "message": last_error or ("Cookie 已失效，请重新登录" if status == "cookie_invalid" else ""),
     }
