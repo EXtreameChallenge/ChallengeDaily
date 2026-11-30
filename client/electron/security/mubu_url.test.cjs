@@ -6,6 +6,9 @@ describe('幕布双域 URL 判定', () => {
     ['www.mubu 首页', 'https://www.mubu.com/', true],
     ['api2.imubu 子域', 'https://api2.imubu.com/v3/api/user/profile', true],
     ['第三方域', 'https://evil.com/page', false],
+    ['相似域后缀绕过 imubu.com.evil.com', 'https://imubu.com.evil.com/page', false],
+    ['相似域后缀绕过 mubu.com.attacker.io', 'https://mubu.com.attacker.io/', false],
+    ['前缀近似域 notimubu.com', 'https://notimubu.com/', false],
     ['非法 URL', 'not-a-url', false],
   ])('isMubuUrl %s', (_label, url, expected) => {
     expect(isMubuUrl(url)).toBe(expected)

@@ -19,8 +19,6 @@ const http = require('http')
 const { redactSecrets: _redactSecrets } = require('./security/redact.cjs')
 const credStore = require('./security/mubu_cred.cjs')
 const {
-  MUBU_HOSTS,
-  MUBU_ALLOWED_ORIGINS,
   isMubuUrl,
   isLoggedInUrl,
 } = require('./security/mubu_url.cjs')
@@ -36,8 +34,8 @@ const SYNC_INTERVAL_MS = 30 * 60 * 1000  // 30 分钟同步一次（全量同步
 function _attachMubuGuard(win) {
   if (!win || win.isDestroyed()) return
   win.webContents.on('will-navigate', (e, url) => {
-    const ok = MUBU_ALLOWED_ORIGINS.some((o) => url.startsWith(o))
-    if (!ok) e.preventDefault()
+    // hostname 精确匹配第一方域；不用 startsWith，避免 imubu.com.evil.com 相似域绕过
+    if (!isMubuUrl(url)) e.preventDefault()
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url)
@@ -475,6 +473,14 @@ async function _autoLoginWithSavedCreds() {
   } catch (e) {
     return { ok: false, reason: 'auto login error: ' + (e?.message || String(e)) }
   } finally {
+    // 关闭前先清除注入到页面内存的凭证变量，避免随页面驻留
+    try {
+      if (win && !win.isDestroyed()) {
+        await win.webContents.executeJavaScript(
+          'delete window.__mubuPhone; delete window.__mubuPassword;'
+        ).catch(() => {})
+      }
+    } catch (_) {}
     try { if (win && !win.isDestroyed()) win.close() } catch (_) {}
   }
 }

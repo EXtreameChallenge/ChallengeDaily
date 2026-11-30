@@ -168,8 +168,12 @@ async function _requestImpl(endpoint: string, options?: RequestInit, timeoutMs =
     }
     // 累计连续失败次数，达到阈值才标记disconnected
     markRequestFailure()
+    // 超时/中断：保留 AbortError 类型与 name，调用方可据此识别 timeout 分档；
+    // 若转成普通 Error，HeroInfo 的 AbortError 判定不可达，超时会被误归 upstream_error。
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new Error('请求超时，后端可能未响应')
+      const timeoutErr = new DOMException('请求超时，后端可能未响应', 'AbortError')
+      ;(timeoutErr as Error & { isTimeout?: boolean }).isTimeout = true
+      throw timeoutErr
     }
     if (err instanceof Error) {
       if (err.message?.includes('Failed to fetch') || err.message?.includes('NetworkError') || err.message?.includes('ECONNREFUSED')) {

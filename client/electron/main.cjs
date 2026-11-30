@@ -3,6 +3,7 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen, globalShor
 // 幕布文档自动同步模块（BrowserWindow + cookie 持久化，无需会员）
 const mubuSync = require('./mubu_sync.cjs')
 const mubuSSE = require('./mubu_sse_client.cjs')
+const appPaths = require('./security/app_paths.cjs')
 
 // ─── ELECTRON_RUN_AS_NODE 防护 ─────────────────
 // 如果全局环境变量 ELECTRON_RUN_AS_NODE=1 被设置，require('electron') 返回空对象，app 为 undefined
@@ -99,7 +100,7 @@ app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256 --gc-interval
 // 应用共享命名管道，导致误判"已有实例在运行"从而拒绝启动。
 // 必须在 requestSingleInstanceLock() 之前调用。
 // 使用 package.json name 作为目录名，与之前保持一致以复用配置。
-const _userDataPath = path.join(app.getPath('appData'), 'challenge-daily')
+const _userDataPath = appPaths.resolveUserDataPath(app.getPath('appData'))
 try {
   fs.mkdirSync(_userDataPath, { recursive: true })
 } catch (_) {}

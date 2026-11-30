@@ -69,6 +69,14 @@ export function normalizeInsightReason(raw: unknown): InsightReason {
     : 'unknown'
 }
 
+/** 请求异常分档：AbortError（超时/中断）归 timeout，其余归 upstream_error。
+ *  注意：core.ts 超时必须保留 AbortError 的类型/名称，否则本判定不可达。 */
+export function classifyInsightError(err: unknown): InsightReason {
+  const aborted = err instanceof DOMException && err.name === 'AbortError'
+    || (err as { name?: string } | null)?.name === 'AbortError'
+  return aborted ? 'timeout' : 'upstream_error'
+}
+
 /** 洞察请求超时（ms）：后端 DB 锁修复后按实测耗时再调整，集中在此配置 */
 const INSIGHT_TIMEOUT_MS = 60_000
 /** 洞察静默轮询间隔（ms），与后端缓存 TTL 对齐 */
@@ -459,15 +467,12 @@ export default function HeroInfo(_props: HeroInfoProps) {
           setInsight(data)
           setInsightReason(null)
         } else {
-          // 空摘要按后端返回的 reason 分档；无 reason 归 unknown，不臆断为未配置
-          setInsight(null)
+          // 空摘要：保留上次成功洞察，仅按 reason 分档提示，不清空已有有效洞察
           setInsightReason(normalizeInsightReason(data.reason))
         }
       })
       .catch((err: unknown) => {
-        const aborted = err instanceof DOMException && err.name === 'AbortError'
-          || (err as { name?: string } | null)?.name === 'AbortError'
-        setInsightReason(aborted ? 'timeout' : 'upstream_error')
+        setInsightReason(classifyInsightError(err))
         console.error('[AI洞察] 获取失败:', err)
       })
       .finally(() => { if (!silent) setLoadingInsight(false) })

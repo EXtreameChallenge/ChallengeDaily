@@ -5,6 +5,7 @@
 import {
   INSIGHT_REASON_COPY,
   normalizeInsightReason,
+  classifyInsightError,
   type InsightReason,
 } from './HeroInfo'
 
@@ -70,5 +71,21 @@ describe('normalizeInsightReason', () => {
   test('unknown 分支不可重试、不引导配置', () => {
     expect(INSIGHT_REASON_COPY.unknown.retryable).toBe(false)
     expect(INSIGHT_REASON_COPY.unknown.needsKey).toBe(false)
+  })
+})
+
+describe('classifyInsightError 超时分档可达性', () => {
+  test('DOMException AbortError 归 timeout（而非 upstream_error）', () => {
+    const err = new DOMException('请求超时，后端可能未响应', 'AbortError')
+    expect(classifyInsightError(err)).toBe('timeout')
+  })
+
+  test('带 AbortError 名称的普通对象也归 timeout', () => {
+    expect(classifyInsightError({ name: 'AbortError' })).toBe('timeout')
+  })
+
+  test('普通 Error / 网络错误归 upstream_error', () => {
+    expect(classifyInsightError(new Error('Failed to fetch'))).toBe('upstream_error')
+    expect(classifyInsightError(null)).toBe('upstream_error')
   })
 })

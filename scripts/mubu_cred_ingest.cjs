@@ -15,6 +15,13 @@
  */
 const { app } = require('electron')
 const cred = require('../client/electron/security/mubu_cred.cjs')
+const appPaths = require('../client/electron/security/app_paths.cjs')
+
+// B1 修复：独立 electron 进程默认 userData 是 %APPDATA%/Electron，与产品读取目录
+// (%APPDATA%/challenge-daily) 不一致会导致自动登录恒判 no_saved_credentials。
+// 必须在 app.whenReady() 之前 setPath 到与产品 main.cjs 同口径的目录。
+const _userDataPath = appPaths.defaultUserDataPath()
+app.setPath('userData', _userDataPath)
 
 function _readStdin() {
   return new Promise((resolve, reject) => {
@@ -43,7 +50,7 @@ app.whenReady().then(async () => {
       app.exit(1)
       return
     }
-    const userData = app.getPath('userData')
+    const userData = _userDataPath
     cred.saveCredentials(userData, payload)
     // 回显只含掩码手机号与密码长度，不含任何明文
     console.log('[mubu-cred-ingest] stored: phone=' + cred.maskPhone(check.phone) +
