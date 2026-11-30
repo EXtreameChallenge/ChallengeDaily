@@ -1,0 +1,34 @@
+# R20-S3 冷启动无人值守复测（验收者，脱敏）
+
+- 时间：2026-11-30 13:12:58 起（CST）
+- 方式：连杀本项目全部进程（Electron 家族 + 后端 python），确认无残留、59300 释放后，再次启动新代码实例；全程无人工操作窗口。
+
+## 1. 杀进程后核对
+
+- 本项目进程：无残留；59300 无监听。
+- 他项目进程（ZEdu-Duo 后端/vite/electron、modex uvicorn）未干预，复测后仍存活。
+
+## 2. 重启后自动就绪
+
+- 冷启动 13:12:58 拉起 Electron；后端由主进程自动 spawn（Python311，仓库根 main.py）。
+- 约 22s 内 `GET /api/health?quick=1` → **200** `{"status":"ok"}`；59300 唯一监听新后端 PID。
+- 无需人工启动后端或登录。
+
+## 3. 冷启动后自动登录 + 同步
+
+| 时点 | cookie_valid | cookie_valid_at | doc_count | total | last_sync | 变更 | content_fail |
+|---|---|---|---|---|---|---|---|
+| 冷启动本轮 | true | 2026-11-30 13:14:55 | 495 | 1316 | 2026-11-30 13:14:55 | 86 篇 | 0 |
+
+- 主进程日志（脱敏摘录）：
+  - `auto sync scheduled (first run in 30s, then every 30min)`
+  - `captured mubu requests count: 34`，`cookie len=1042`
+  - `page1 docs=964`，`page2 got 351 docs`，`total=1315`
+  - `幕布增量同步：推送 1315 篇，变更 86 篇，跳过 1229 篇`
+  - `ingested 1315 docs (content_ok=495, content_fail=0)`；response `{"ingested":86,"status":"ok","total":1315}`
+- last_error 空；无 cookie invalid / 401 / 风控 / 验证码记录。
+
+## 4. 结论
+
+- 冷启动无人值守门禁通过：后端自动起 health 200，自动登录无需人工，本轮同步真实落库，last_sync 刷新为今日 13:14:55。
+- 证据：`.temp/r20/live/cold-out.log`（运行日志，未入库）。

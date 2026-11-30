@@ -1,0 +1,19 @@
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 79%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+============================== warnings summary ===============================
+tests/test_r18b_patch.py::test_pdf_compress_real_shrink_and_reopen
+tests/test_r18b_patch.py::test_pdf_compress_rejects_bad_level
+  D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\tests\test_r18b_patch.py:88: DeprecationWarning: 'mode' parameter is deprecated and will be removed in Pillow 13 (2026-10-15)
+    Image.fromarray(arr, "RGB").save(str(path), "PDF", resolution=150.0)
+
+tests/test_r18b_patch.py::test_pdf_compress_real_shrink_and_reopen
+tests/test_r18b_patch.py::test_pdf_compress_honest_when_no_gain
+  D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\services\pdf_compressor.py:144: DeprecationWarning: Page.images is deprecated and will be removed in a future version. Use Page.get_images() instead, which by default also finds images nested inside form XObjects.
+    images = page.images
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+364 passed, 4 warnings in 253.75s (0:04:13)

@@ -1,0 +1,34 @@
+{"type":"session","session_id":"38457432987156994"}
+【豆包】R20 独立审查结论：**FAIL，退回返工**（1 项重大功能缺陷 + 1 项审查证据缺失 + 1 项次要缺陷；其余门禁证据核验通过）。
+
+**阻断项（须修复/补齐后重审）**
+
+1. **凭证注入路径与产品 userData 不一致，自动登录链路无法闭环（重大）**
+   - 产品主进程显式 `app.setPath('userData', %APPDATA%/challenge-daily)`（`client/electron/main.cjs:102-106`），运行时 `loadCredentials(_userDataPath)` 读的是该目录（`mubu_sync.cjs:396`，`main.cjs:1712`）。
+   - 注入 helper `scripts/mubu_cred_ingest.cjs` 直接用默认 `app.getPath('userData')`，无 `setPath/setName`；以 `electron ../scripts/mubu_cred_ingest.cjs` 独立运行时 app 目录为 `scripts/`（无 package.json），userData 落到 Electron 默认目录（如 `%APPDATA%/Electron`），与产品目录必然不一致 → 自动登录永远 `no_saved_credentials`。
+   - 且 `docs/evidence-r20/` 无任何"注入→自动登录成功"的端到端实证。修法：helper 内复刻 userData 解析（或接受显式目录参数），并补 E2E 证据。
+
+2. **双模型对抗审查证据为空壳（重大，违反反假成功宪章）**
+   - `review-deepseek.txt`、`review-seedlite.txt` 内容仅一行 session stub（`{"type":"session",...}`），无任何审查结论。须重跑并落盘真实审查原文。
+
+3. **timeout 原因码为死分支（次要）**
+   - `client/src/api/core.ts:171-172` 把超时 AbortError 转抛为普通 `Error('请求超时…')`；`HeroInfo.tsx` catch 只认 `name==='AbortError'` → 超时一律归 `upstream_error`，`timeout` 分支不可达。不破坏"不误报未配置"红线（两者均可重试），但分档失真，单测只测映射表未覆盖 catch 路径。建议 core 保留 AbortError 或前端按 message 兜底。
+
+**核验通过项（证据闭合）**
+
+- `${MUBU_API_HOST}` 单引号疑点排除：位于外层反引号模板内（`mubu_sync.cjs:823/1075`），Node 侧插值正确。
+- pytest **364 passed / 0 failed**（R19 357 + 新增 7，数目吻合）；负向门禁实证 conftest 拒绝生产目录（`pytest-neg-gate.txt`）。
+- jest 新增 4 套件全 PASS（43 tests）；`AIChat.test.tsx` 失败与 R19 基线逐字一致（react-markdown ESM），非本轮引入。
+- lint 0 errors / 137 warnings（=阈值）；vite build 成功；契约 hard_drifts=0；端点 438→439 与 +1 `/api/mubu/report` 吻合。
+- IPC 三件套（main 白名单+handler、preload 放行、`isFromMainWindow` 守卫）一致；`/settings` 路由存在；DPAPI 不可用拒写明文、清除仅删凭证文件，纯函数有单测。
+- secret-scan clean 484 文件 0 hits + dirty 自检命中；git 3 个 R20 提交在账。
+
+**风险/流程备注（非阻断）**
+
+- 导航守卫仍 `url.startsWith(origin)`（`mubu_sync.cjs:39`），`https://mubu.com.evil.com/` 可误放行（旧疾，但与本轮 hostname 口径宣称不符，建议改 `isMubuUrl`）。
+- cookie 取全 partition 未过滤域、自动登录后 `window.__mubuPassword` 未删除：第一方+沙箱下风险低，建议收紧。
+- clean-scan 证据出自未落盘的 "secret-scan-ps" 扫描器（仓库仅 `secret_scan.sh`），sh 新规则无运行证据；建议补。
+- `docs/memory/02-任务板.md`、`03-轮次日志.md` 无 R20 记录，违反落盘纪律；版本号仍 3.11.4，bump 待 PM 验收后统一执行（符合闸门，不算缺陷）。
+- B56 探测 `execFileSync` 30s×2×多候选同步阻塞主进程，最坏数分钟，建议异步化或压缩重试预算。
+
+**返工清单**：修 #1 helper 路径并补自动登录 E2E 实证；补 #2 真实双模型审查原文；修 #3 timeout 归类（或如实登记为已知边界）；补 R20 任务板/轮次日志与 sh 扫描证据。修复后重跑对应门禁再提交复审。

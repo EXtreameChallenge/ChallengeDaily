@@ -1,0 +1,4 @@
+cn-mobile hit=True
+github-token hit=True
+openai-key hit=True
+placeholder_allowed=True

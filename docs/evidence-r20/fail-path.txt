@@ -1,0 +1,44 @@
+# R20-S3 失败路径降级核查（验收者）
+
+## 1. 代码降级分支核对（mubu_sync.cjs）
+
+自动登录主流程（`_runSync`，约 1127–1148 行）：
+
+1. `checkCookieValid(true)` 失败 → 上报 `cookie_valid=false`；
+2. 调 `_autoLoginWithSavedCreds()` 尝试用已存凭证自动登录；
+3. 自动登录 `!auto.ok` → `_notifyStatusChange('cookie_invalid', { reason })` 并 `showLoginWindow()`（回退人工登录窗），`return false`，**不伪造成功**；
+4. 自动登录后重试 cookie 仍无效 → 同样 `cookie_invalid` + `showLoginWindow()`。
+
+已登记的失败 reason（`_autoLoginWithSavedCreds`）：
+- `no_saved_credentials`：隔离目录无凭证 bin；
+- `password form inputs not found` / `submit button not found` / `form fill failed`：表单填充失败；
+- `login rejected: <redacted>`：提交后页面判定未登录（错密码/停留验证码页等）；
+- `auto login timeout`：等待登录态超时；
+- `auto login error: <message>`：异常兜底。
+
+凭证读取侧（`mubu_cred.cjs`）：文件缺失/损坏/解密失败/DPAPI 不可用均返 `null`，不抛明文、不降级写明文。
+
+## 2. 隔离目录受控实测（不污染真实 bin，不触网）
+
+探针 `.temp/r20/iso-probe.cjs`，隔离目录 `.temp/r20/iso-userdata`（测后已删除），真实 bin 未被读写：
+
+```
+empty_dir_load: null(ok)          # 无 bin → 返 null（对应 no_saved_credentials 前提）
+corrupt_bin_load: null(ok)        # 损坏二进制 → 返 null，未抛错/未泄露明文
+bad_payload_short_pwd: rejected(ok)   # 密码过短 → 校验拒绝
+bad_payload_phone: rejected(ok)       # 号段非法 → 校验拒绝
+iso cleaned: true
+```
+
+- 纯函数校验/掩码单测（jest `mubu_cred.test.cjs`）：非法形态、空载荷、数组载荷均 `ok=false`；手机号掩码 `138****5678`。
+
+## 3. 未在本轮触网实测的情形（如实登记）
+
+- **错密码**：用真实手机号 + 错误密码向幕布发起登录会触发外部账号风控/锁定风险，验收者本轮未主动对真实账号发起该请求。代码降级路径已核对：登录被拒 → `login rejected` reason → `cookie_invalid` + 人工窗，不假成功。
+- **滑块/验证码/OAuth 风控**：自动登录提交后若停留验证码页，`isLoggedInUrl` 判定非登录成功，回退人工窗；本轮真实登录未触发风控（cookie 有效，一次跑通）。
+- 上述两类触网降级建议：待 PM 授权后在隔离测试账号或受控人工窗口复测；当前以代码分支 + 隔离进程内实测为准。
+
+## 4. 结论
+
+- 无凭证 / 损坏凭证：进程内隔离实测安全返 null，主流程降级人工窗，不泄露明文。
+- 错密码 / 验证码触网分支：代码降级路径成立，未伪造成功；本轮未对真实账号发起负向登录请求。

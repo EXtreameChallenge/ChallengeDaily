@@ -1,0 +1,226 @@
+
+> challenge-daily@3.11.4 lint
+> eslint "src/**/*.{ts,tsx}" --max-warnings 137
+
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\api\ai.ts
+   46:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   99:78  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  143:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\api\enterprise.ts
+  28:99  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\api\integration.ts
+  563:21   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  584:103  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  586:102  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  767:59   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  827:64   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  828:64   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  830:76   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  834:26   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  836:89   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  840:26   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  851:74   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  853:57   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  854:54   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  892:118  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  896:54   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\AppTagEditModal.tsx
+   87:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  102:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\BenchmarkPanel.tsx
+   17:50  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   35:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   47:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   60:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   75:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   89:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  186:62  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\CalendarSubscriptionManager.tsx
+  31:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  51:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  61:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  71:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\EmotionalCare.tsx
+  78:57  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  82:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  88:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  95:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  98:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\GitRepoManager.tsx
+  26:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  45:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  55:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  61:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\HeroInfo.tsx
+  403:22  warning  Unexpected any. Specify a different type                                                                                         @typescript-eslint/no-explicit-any
+  411:22  warning  Unexpected any. Specify a different type                                                                                         @typescript-eslint/no-explicit-any
+  415:22  warning  Unexpected any. Specify a different type                                                                                         @typescript-eslint/no-explicit-any
+  448:6   warning  React Hook useEffect has missing dependencies: 'city' and 'preciseLocation'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\LocalModelConfig.tsx
+  29:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  43:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  60:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\Pet.tsx
+  193:6  warning  React Hook useEffect has a missing dependency: 'showBubble'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\SankeyChart.tsx
+  71:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\SeasonLeaderboard.tsx
+  114:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  131:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\WebhookCreateModal.tsx
+  82:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\WhiteNoise.tsx
+  219:6  warning  React Hook useEffect has missing dependencies: 'activeMix.size' and 'applyScene'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\components\ai\AIDock.tsx
+  195:19  warning  Unexpected any. Specify a different type                                                                                          @typescript-eslint/no-explicit-any
+  209:5   warning  React Hook useCallback has missing dependencies: 'deepThink' and 'webSearch'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\hooks\usePerf.tsx
+  54:5  warning  React Hook useMemo has a missing dependency: 'itemHeight'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\AIChat.tsx
+  521:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\AICoach.tsx
+   72:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   85:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  102:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  113:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Achievements.tsx
+  193:94  warning  React Hook useEffect has a missing dependency: 'handleCheck'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Agent.tsx
+  52:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  72:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\AppRecords.tsx
+  20:9  warning  The 'apps' logical expression could make the dependencies of useMemo Hook (at line 22) change on every render. To fix this, wrap the initialization of 'apps' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  36:6  warning  React Hook useEffect has a missing dependency: 'apps'. Either include it or remove the dependency array                                                                                  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\AppTags.tsx
+  21:9  warning  The 'apps' logical expression could make the dependencies of useMemo Hook (at line 30) change on every render. To fix this, wrap the initialization of 'apps' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  21:9  warning  The 'apps' logical expression could make the dependencies of useMemo Hook (at line 31) change on every render. To fix this, wrap the initialization of 'apps' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  48:6  warning  React Hook useEffect has a missing dependency: 'apps'. Either include it or remove the dependency array                                                                                  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\DeepProfile.tsx
+  247:9  warning  The 'commonSoftware' logical expression could make the dependencies of useMemo Hook (at line 248) change on every render. To fix this, wrap the initialization of 'commonSoftware' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  262:6  warning  React Hook useEffect has a missing dependency: 'commonSoftware'. Either include it or remove the dependency array                                                                                             react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\EnterpriseHub.tsx
+   27:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   29:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   30:80  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   37:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   50:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   55:71  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   56:80  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   65:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   70:45  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   95:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  112:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  126:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  142:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  238:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  279:36  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\ExportCenter.tsx
+  157:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  447:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  533:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Focus.tsx
+  174:35  warning  Unexpected any. Specify a different type                                                                                                                                                                   @typescript-eslint/no-explicit-any
+  395:9   warning  The 'handleWorkComplete' function makes the dependencies of useEffect Hook (at line 506) change on every render. To fix this, wrap the definition of 'handleWorkComplete' in its own useCallback() Hook    react-hooks/exhaustive-deps
+  459:9   warning  The 'handleBreakComplete' function makes the dependencies of useEffect Hook (at line 507) change on every render. To fix this, wrap the definition of 'handleBreakComplete' in its own useCallback() Hook  react-hooks/exhaustive-deps
+  508:9   warning  The 'handleStop' function makes the dependencies of useEffect Hook (at line 526) change on every render. To fix this, wrap the definition of 'handleStop' in its own useCallback() Hook                    react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Heatmap.tsx
+  52:9   warning  The 'activities' logical expression could make the dependencies of useMemo Hook (at line 97) change on every render. To fix this, wrap the initialization of 'activities' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  66:19  warning  Unexpected any. Specify a different type                                                                                                                                                             @typescript-eslint/no-explicit-any
+  84:5   warning  React Hook useMemo has a missing dependency: 'monday'. Either include it or remove the dependency array                                                                                              react-hooks/exhaustive-deps
+  84:6   warning  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked                                                               react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\HistoryReports.tsx
+  93:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Inspiration.tsx
+  122:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\MemoryPage.tsx
+  102:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  122:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  136:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Onboarding.tsx
+  43:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  63:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Report.tsx
+   59:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  126:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  128:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Settings.tsx
+  148:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  180:33  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  181:35  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  183:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  190:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  200:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  201:34  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  328:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  410:22  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  422:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  516:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  519:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  530:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  544:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  561:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  597:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Timeline.tsx
+   29:9  warning  The 'activities' logical expression could make the dependencies of useMemo Hook (at line 53) change on every render. To fix this, wrap the initialization of 'activities' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  100:6  warning  React Hook useEffect has missing dependencies: 'activities' and 'searchResults'. Either include them or remove the dependency array                                                                  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\Today\TodayPage.tsx
+   73:60  warning  Unexpected any. Specify a different type                                                                           @typescript-eslint/no-explicit-any
+  169:6   warning  React Hook useEffect has a missing dependency: 'stats.top_apps'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\WeekPlan.tsx
+  47:46  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  90:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\plan-views\MonthView.tsx
+  95:103  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  95:132  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\plan-views\YearView.tsx
+  15:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\settings\sections\DataImportSection.tsx
+  30:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  47:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\src\pages\settings\sections\FocusSection.tsx
+  21:66  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 137 problems (0 errors, 137 warnings)
+

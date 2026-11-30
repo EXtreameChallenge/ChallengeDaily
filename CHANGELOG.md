@@ -1,7 +1,20 @@
 # Changelog
 
-> 版本真源：`client/package.json`。本文件梳理近期版本 **3.10.x → 3.11.4** 的要点；更早历史见 `git log --oneline`。
+> 版本真源：`client/package.json`。本文件梳理近期版本 **3.10.x → 3.11.5** 的要点；更早历史见 `git log --oneline`。
 > 每条要点来自对应提交信息；测试门禁与出包证据以 `docs/memory/03-轮次日志.md` 为准。
+
+## v3.11.5 — 2026-11-30（R20 幕布自动登录链路 + 安全/分档/隔离门禁收口 · S3 真实联调通过）
+
+- **幕布自动登录**：已存凭证自动登录链路落地；主进程拦截幕布请求建立登录态，cookie 有效态经新路由 `POST /api/mubu/report` 上报后端；登录被拒 / 无凭证 / 超时回退人工登录窗，明确 `cookie_invalid` reason，不伪造成功。
+- **双域 URL 兼容**：新增纯函数 `mubu_url.isMubuUrl` 做 hostname 精确匹配（`mubu.com` / `imubu.com`）；导航守卫由 `startsWith` 改接该函数，相似域（`mubu.com.evil.com`、`mubu.com.attacker.io`、`notimubu.com`）拒放。
+- **B56 修复（Python 探测）**：冷启动首次重依赖 import（mss/flask/waitress）可能超 5s 探测超时；探测超时提高到 30s、每个绝对路径候选重试 1 次、绝对路径优先于 PATH 兜底，修复冷启动解释器误判。
+- **AI 洞察原因码分档**：前端 core 超时抛回 `AbortError`（带 `isTimeout`）；`HeroInfo` 新增 `classifyInsightError` 分 `timeout` / `upstream_error`，超时不再被误归上游错误；空响应分支保留上次有效洞察（last-good），不再清空已展示内容。
+- **测试隔离硬门禁**：`CHALLENGE_DAILY_DATA_DIR` 指向生产目录时，pytest 收集阶段即 `RuntimeError` 拒绝（exit 4），导入项目模块前拦截，防止测试连生产库；隔离全量 pytest **364 passed / 0 failed**。
+- **假 synced 修正**：`/api/mubu/report` 不沿用陈旧 `cookie_valid` 标记，状态新鲜度由时间窗判定，避免 Electron 已检测失效后后端仍回传 `cookie_valid=true` / `synced` 假状态。
+- **返工闭环（B1/O1/O3/O4）**：userData 目录口径由纯函数 `security/app_paths.cjs` 统一，产品读取侧与注入 helper 走同一 `%APPDATA%\challenge-daily`；自动登录注入页面的凭证变量 `__mubuPhone/__mubuPassword` 在 `finally` 用后删除；守卫接入精确匹配；空响应不清空 last-good。
+- **门禁复测（证据 `docs/evidence-r20/`）**：契约 `hard_drifts=0`（后端 446 路由 / 401 路径，前端 336 调用 / 273 路径）；`tsc --noEmit` 0 error；ESLint 0 error / 137 warning（exit 0）；vite build exit 0（3161 模块）；jest 失败仅存量 `AIChat.test.tsx`（react-markdown ESM），无新增；secret-scan 0 hits。
+- **S3 本机真实联调（验收者实测，脱敏）**：新代码实例读生产 userData 自动登录跑通，`cookie_valid=true`、`last_sync` 刷新今日；拉取 1315 篇、增量入库、`content_fail=0`；冷启动连杀重启后端自动就绪 health 200、自动登录无需人工；无 cookie invalid / 401 / 风控 / 验证码记录。
+- 如实登记：helper stdin→加密 bin 端到端受本机 Electron GUI 子系统不继承管道 stdin 限制未能本机实证（环境限制，非代码缺陷）；错密码 / 滑块 / OAuth 风控的触网负向降级未对真实账号实测（防风控），代码降级分支已核对；待隔离账号或受控窗口复测。
 
 ## v3.11.4 — 2026-11-29（R19-S3 双模型审查返工 · 三补丁落地 + 全门禁复测）
 

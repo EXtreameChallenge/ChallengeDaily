@@ -1,0 +1,31 @@
+== 契约比对摘要 ==
+  backend_routes: 446
+  backend_paths: 401
+  frontend_calls: 336
+  frontend_paths: 273
+  hard_drifts: 0
+  approved_exempt: 1
+  pending_review_open: 0
+  unresolved_total: 14
+  unresolved_by_kind: {'registered': 4, 'internal': 8, 'external': 2}
+  unregistered_dynamic: 0
+  max_unregistered_dynamic: 0
+  unused_backend_routes: 129
+
+  无硬漂移。
+
+== 动态 URL 分流（已登记类别不计漂移） ==
+  - [registered] ai.ts:63 fetch /api/ai/chat/stream
+  - [internal] core.ts:98 request 
+  - [internal] core.ts:151 request 
+  - [internal] core.ts:190 get 
+  - [internal] core.ts:191 request 
+  - [internal] core.ts:194 post 
+  - [internal] core.ts:195 request 
+  - [internal] enterprise.ts:28 rawFetch 
+  - [registered] AgentPanel.tsx:266 EventSource /api/events/stream
+  - [external] HeroInfo.tsx:428 fetch 
+  - [registered] HeroInfo.tsx:463 request /api/ai/overview-summary
+  - [registered] useEventStream.ts:33 EventSource /api/events/stream
+  - [external] Achievements.tsx:396 fetch 
+  - [internal] ExportCenter.tsx:16 fetch 

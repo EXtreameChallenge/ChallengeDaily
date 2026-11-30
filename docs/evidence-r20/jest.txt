@@ -1,0 +1,54 @@
+PASS electron/security/redact.test.cjs (23.15 s)
+PASS electron/security/mubu_cred.test.cjs (23.159 s)
+PASS electron/security/mubu_url.test.cjs (23.161 s)
+PASS src/components/HeroInfo.reason.test.ts (25.454 s)
+FAIL src/pages/AIChat.test.tsx
+  ● Test suite failed to run
+
+    Jest encountered an unexpected token
+
+    Jest failed to parse a file. This happens e.g. when your code or its dependencies use non-standard JavaScript syntax, or when Jest is not configured to support such syntax.
+
+    Out of the box Jest supports Babel, which will be used to transform your files into valid JS based on your Babel configuration.
+
+    By default "node_modules" folder is ignored by transformers.
+
+    Here's what you can do:
+     • If you are trying to use ECMAScript Modules, see https://jestjs.io/docs/ecmascript-modules for how to enable it.
+     • If you are trying to use TypeScript, see https://jestjs.io/docs/getting-started#using-typescript
+     • To have some of your "node_modules" files transformed, you can specify a custom "transformIgnorePatterns" in your config.
+     • If you need a custom transformation specify a "transform" option in your config.
+     • If you simply want to mock your non-JS modules (e.g. binary assets) you can stub them out with the "moduleNameMapper" config option.
+
+    You'll find more details and examples of these config options in the docs:
+    https://jestjs.io/docs/configuration
+    For information about custom transformations, see:
+    https://jestjs.io/docs/code-transformation
+
+    Details:
+
+    D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\client\node_modules\react-markdown\index.js:9
+    export {
+    ^^^^^^
+
+    SyntaxError: Unexpected token 'export'
+
+      4 | import { aiChatStream, getChatHistory, clearChatHistory, executeChatAction, getSettings, type ChatStreamEvent, type ActionConfirmation, type ChatSource, type ThinkingStep } from '../api/client'
+      5 |
+    > 6 | import ReactMarkdown from 'react-markdown'
+        | ^
+      7 | import remarkGfm from 'remark-gfm'
+      8 | // ════════════════════════════════════════════════════════════
+      9 | //  常量
+
+      at Runtime.createScriptFromCode (node_modules/jest-runtime/build/index.js:1505:14)
+      at Object.require (src/pages/AIChat.tsx:6:1)
+      at Object.require (src/pages/AIChat.test.tsx:8:1)
+
+PASS src/api/client.test.ts (26.37 s)
+
+Test Suites: 1 failed, 5 passed, 6 total
+Tests:       43 passed, 43 total
+Snapshots:   0 total
+Time:        52.119 s
+Ran all test suites.

@@ -1,0 +1,3 @@
+$ npx tsc --noEmit
+TSC_EXIT=0
+（类型检查无错误，无 stdout 诊断输出）

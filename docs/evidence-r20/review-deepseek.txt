@@ -1,0 +1,26 @@
+{"type":"session","session_id":"38457433092872194"}
+【豆包】**R20 独立审查结论：PASS（代码层，未发现本轮新引入的阻断级缺陷）**。放行前仍有 4 项门禁待办归 PM 闭环，见末尾。
+
+## 核验依据（均已对照工作树实证，非采信执行者自述）
+
+- **提交一致性**：`4822b9d` / `fd34c11` / `71abc6c` 三提交文件清单与送审 diff 完全一致；工作树干净（仅 `docs/evidence-r20/` 未跟踪）。
+- **后端门禁**：`pytest-full.txt` 364 passed / 0 failed（R19 基线 357 + 隔离门禁 2 + reason 回归 5，数目吻合）；端点诚实计数 438→439 与新增 `POST /api/mubu/report` 对应。
+- **隔离负向门禁**：`pytest-neg-gate.txt` 证实环境变量指向生产库时 conftest 收集阶段直接 RuntimeError 拒跑；`config` 在 conftest L59 模块级导入，fixture 引用有效。
+- **前端门禁**：jest 4 个新套件全 PASS、43 用例通过；唯一失败套件 `AIChat.test.tsx`（react-markdown ESM）与 `docs/evidence-r19/jest.txt` 逐字相同，**属 R19 遗留，非本轮引入**。lint 0 errors / 137 warnings；vite build 成功。
+- **最大疑点排除**：`mubu_sync.cjs` L872/908/1089 的 `'https://${MUBU_API_HOST}/...'` 均位于 `executeJavaScript(\`...\`)` 模板字符串内（L823/L1075 起），由 Node 侧插值，URL 有效，**不是字符串字面量 bug**。
+- **安全链路**：`isFromMainWindow` 定义于 main.cjs L878，新 IPC 双通道鉴权+白名单齐全；凭证仅 safeStorage 加密落盘、不可用即拒写、解密失败返回 null；`/settings` 路由存在（App.tsx:296）；`datetime` 已导入（integrations/mubu_sync.py L21）。
+- **扫描**：secret-scan PS 版 484 文件 0 命中，dirty 自校验证实 cn-mobile 新规则可命中；`*.test.cjs` 豁免覆盖手机号夹具，口径有注释留档。契约比对 hard_drifts=0。
+
+## 风险登记（非阻断，建议下轮处理）
+
+1. **中**：B56 探测用 `execFileSync` 阻塞主进程，30s×2 次×3 候选，病态场景（多个挂起 Python）最坏可冻结 UI 约 180s（main.cjs L253-263）。建议改异步 spawn。
+2. **低**：HeroInfo 静默轮询遇 busy/circuit_open/rate_limited 时 `setInsight(null)`（L463）会清掉已展示的洞察换成状态卡，瞬态原因下建议保留 last-good。
+3. **低（遗留）**：导航守卫仍用 `url.startsWith(origin)`（mubu_sync.cjs L39），`https://mubu.com.evil.com` 可绕过；新模块已有 `isMubuUrl` 却未接入守卫，与本轮"hostname 精确匹配"口径不一致。
+4. **低**：自动登录点击"切换到密码登录"后立即查表单，React 异步渲染可能首填失败（有诚实降级人工登录兜底）；`window.__mubuPhone/__mubuPassword` 用后未删除；`get({})` 全量 partition cookie 发往 API 主机，第三方子资源 cookie 理论上可混入。
+
+## 放行前待办（PM 闭环，非工人缺陷）
+
+1. `review-deepseek.txt` / `review-seedlite.txt` 均 **0 字节**——双模型对抗审查另一腿未落盘，本会话仅构成独立审查一腿。
+2. `docs/evidence-r20/` 未提交入库；任务板仍停在 R14、轮次日志止于 R19，需补 R20 记录。
+3. **B56 无冷启动运行实证**、overview 复测为桩 AI（证据已如实标注 stub）——按运行纪律需全量启动最新版验证后再交付。
+4. 版本仍 3.11.4、未推送——符合工人不 bump 不 push 协议，bump/三远端推送由验收队统一执行。

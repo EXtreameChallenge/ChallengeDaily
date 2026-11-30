@@ -1,0 +1,2 @@
+tsc --noEmit exit 0（无诊断输出）
+返工树 HEAD 5079579 / 基线 71abc6c 之上复跑；与首轮 tsc.txt 同口径。

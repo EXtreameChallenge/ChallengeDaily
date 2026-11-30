@@ -1,0 +1,4 @@
+ImportError while loading conftest 'D:\Project\OpenSourcePlan\ChallengeDaily20260703\ChallengeDaily\tests\conftest.py'.
+tests\conftest.py:47: in <module>
+    raise RuntimeError(
+E   RuntimeError: pytest 隔离门禁：检测到 CHALLENGE_DAILY_DATA_DIR 指向生产用户数据目录 (C:\Users\Challenge\AppData\Roaming\challenge-daily\backend-data)，拒绝运行。测试必须使用临时目录（tmp_path / tempfile）。

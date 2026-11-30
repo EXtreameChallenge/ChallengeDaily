@@ -1,0 +1,41 @@
+# R20-S3 真实自动登录取证（验收者，脱敏）
+
+- 时间：2026-11-30 13:09–13:11（CST）
+- 代码树：HEAD 5079579（三补丁 + r20-fix 返工）；后端跑仓库根 `main.py`（Python311），非旧打包 `dist-electron-tmp6`。
+- 凭证：PM 经环境包装注入，加密 bin `%APPDATA%\challenge-daily\mubu-cred.bin`（83B，v10 DPAPI 头）；验收者不接触明文，手机号掩码 `178****2990`。
+
+## 1. 停旧 → 起新代码实例
+
+- 旧实例（打包 v3.11.4，无 R20）：ChallengeDaily.exe 主 + gpu/utility/renderer 子进程 + 后端 python（59300），已按授权全停；ZEdu-Duo / modex 等他项目进程未干预。
+- 新实例：Electron 主进程 + 后端 `python -u ...\ChallengeDaily\main.py`；59300 唯一监听新后端。
+- 主进程日志（脱敏摘录）：
+  - `[Main] userData path: C:\Users\Challenge\AppData\Roaming\challenge-daily`（B1 同口径目录）
+  - `[Main] Starting backend: ...\Python311\python.exe ...\ChallengeDaily\main.py`
+  - `GET /api/health?quick=1 200`
+  - `POST /api/mubu/report HTTP/1.1 200`（R20 新路由，mubu_routes.py:108）
+  - `[MubuSync] auto sync scheduled (first run in 30s, then every 30min)`
+
+## 2. 自动登录 + 同步结果（/api/mubu/status）
+
+| 时点 | cookie_valid | cookie_valid_at | doc_count | total | last_sync | status |
+|---|---|---|---|---|---|---|
+| 旧打包实例基线 | true | — | 495 | 1316 | 2026-11-30 12:59:00 | synced |
+| 新代码实例首跑 | true | 2026-11-30 13:11:33 | 495 | 1316 | 2026-11-30 13:11:33 | synced |
+
+- 主进程同步日志（脱敏摘录）：
+  - `captured mubu requests count: 33`，`cookie len=1042, token=none`
+  - `list API page1: ok=true httpCode=200 docs=964`；`page=2 got 351 docs`；`pagination done. total=1315`
+  - `幕布增量同步：推送 1315 篇，变更 73 篇，跳过 1242 篇`
+  - `ingested 1315 docs (content_ok=495, content_fail=0)`；后端 response `{"ingested":73,"status":"ok","total":1315}`
+- last_error 为空；本轮拉取 1315 篇、变更 73 篇入库、内容失败 0。
+
+## 3. 风控 / 降级排查
+
+- 全日志（主进程 stdout/stderr + 后端 challenge-daily.log 13:09–13:12 时段）检索 `invalid / 401 / 风控 / 滑块 / captcha / 验证码 / oauth / denied / 登录失败`：**0 命中**。
+- 未触发滑块/验证码/OAuth 风控；自动链路一次跑通，无需人工介入。
+- 后端唯一 WARNING：`幕布→Obsidian 写出失败（非致命）: database is locked`（Obsidian 侧库锁，与幕布登录链路无关，非本轮引入）。
+
+## 4. 结论
+
+- B1 目录闭环在真实运行时成立：新主进程从生产 userData 读到加密凭证并建立登录态，cookie_valid=true，文档同步真实落库。
+- 证据：`.temp/r20/live/electron-out.log`（运行日志，未入库）；本文件为脱敏归档。
