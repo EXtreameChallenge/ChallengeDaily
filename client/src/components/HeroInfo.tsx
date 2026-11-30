@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef, type ReactNode } from 'react'
 import { Solar } from 'lunar-javascript'
 import { MapPin, Navigation, CloudSun, Cloud, CloudRain, Snowflake, Wind, Zap, Brain, RefreshCw, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { request } from '../api/client'
 import { useGrowthStore } from '../stores/growthStore'
 
@@ -27,6 +28,51 @@ interface InsightData {
     tips: string[]
   }
 }
+
+/** 洞察不可用原因码（枚举以后端最终版为准，PM 同步） */
+export type InsightReason =
+  | 'no_api_key' | 'busy' | 'circuit_open' | 'rate_limited'
+  | 'no_activity' | 'upstream_error' | 'db_error' | 'timeout' | 'unknown'
+
+interface InsightReasonCopy {
+  /** 主文案 */
+  title: string
+  /** 是否展示重试按钮（可恢复的上游 / 数据库 / 超时异常） */
+  retryable: boolean
+  /** 是否引导去配置 Key（仅 no_api_key 为 true） */
+  needsKey: boolean
+}
+
+/** reason → 文案 / 行为映射：失败分支一律不得出现“未配置 / 去设置填 Key”字样 */
+export const INSIGHT_REASON_COPY: Record<InsightReason, InsightReasonCopy> = {
+  no_api_key: {
+    title: '还没配置 AI Key，去设置里填入后即可生成专属洞察。',
+    retryable: false,
+    needsKey: true,
+  },
+  busy: { title: '洞察正在生成中，稍候片刻…', retryable: false, needsKey: false },
+  circuit_open: { title: 'AI 服务处于熔断保护中，请稍后再看。', retryable: false, needsKey: false },
+  rate_limited: { title: '当前请求过于频繁，已限流，稍后再看。', retryable: false, needsKey: false },
+  no_activity: { title: '今日暂无活动数据，先记录一些专注或使用行为吧。', retryable: false, needsKey: false },
+  upstream_error: { title: '洞察生成遇到上游异常，可稍后重试。', retryable: true, needsKey: false },
+  db_error: { title: '洞察读取遇到数据库异常，可稍后重试。', retryable: true, needsKey: false },
+  timeout: { title: '洞察生成超时，可稍后重试。', retryable: true, needsKey: false },
+  unknown: { title: '洞察暂未生成，稍后会自动重试。', retryable: false, needsKey: false },
+}
+
+const INSIGHT_REASON_SET = new Set<string>(Object.keys(INSIGHT_REASON_COPY))
+
+/** 后端返回 reason 归一化；不在枚举内的一律归为 unknown，不误判为未配置 */
+export function normalizeInsightReason(raw: unknown): InsightReason {
+  return typeof raw === 'string' && INSIGHT_REASON_SET.has(raw)
+    ? (raw as InsightReason)
+    : 'unknown'
+}
+
+/** 洞察请求超时（ms）：后端 DB 锁修复后按实测耗时再调整，集中在此配置 */
+const INSIGHT_TIMEOUT_MS = 60_000
+/** 洞察静默轮询间隔（ms），与后端缓存 TTL 对齐 */
+const INSIGHT_POLL_MS = 300_000
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 function getWeatherIcon(code: number) {
   if (code <= 1) return <CloudSun size={18} className="text-cd-green" />
@@ -97,6 +143,7 @@ export default function HeroInfo(_props: HeroInfoProps) {
   const [loadingWeather, setLoadingWeather] = useState(false)
   const [insight, setInsight] = useState<InsightData | null>(null)
   const [loadingInsight, setLoadingInsight] = useState(false)
+  const [insightReason, setInsightReason] = useState<InsightReason | null>(null)
   // 用于在 setTimeout/setInterval 闭包中读取最新的 insight，避免陈旧闭包
   const insightRef = useRef<InsightData | null>(null)
   useEffect(() => { insightRef.current = insight }, [insight])
@@ -400,30 +447,41 @@ export default function HeroInfo(_props: HeroInfoProps) {
     return () => { cancelled = true }
   }, [])
   // 获取 AI 洞察（基于真实活动数据的分析，非空话寄语）
-  // silent=true 时为后台轮询，不显示loading闪烁；silent=false 为用户主动刷新或首次加载
+  // silent=true 时为后台轮询，不显示loading闪烁；silent=false 为用户主动刷新
   const fetchInsight = useCallback((force = false, silent = false) => {
     if (!silent) setLoadingInsight(true)
     const url = force ? '/api/ai/overview-summary?refresh=1' : '/api/ai/overview-summary'
-    // AI 生成可能耗时较长，给 30 秒超时
-    request(url, {}, 30000)
+    // 后端生成耗时较长（DB 锁修复后按实测耗时再调），超时先给 60s，可在此集中配置
+    request(url, {}, INSIGHT_TIMEOUT_MS)
       .then((raw) => {
-        const data = raw as InsightData
-        if (data.summary || data.structured) setInsight(data)
+        const data = raw as InsightData & { reason?: unknown }
+        if (data.summary || data.structured) {
+          setInsight(data)
+          setInsightReason(null)
+        } else {
+          // 空摘要按后端返回的 reason 分档；无 reason 归 unknown，不臆断为未配置
+          setInsight(null)
+          setInsightReason(normalizeInsightReason(data.reason))
+        }
       })
-      .catch((err) => {
+      .catch((err: unknown) => {
+        const aborted = err instanceof DOMException && err.name === 'AbortError'
+          || (err as { name?: string } | null)?.name === 'AbortError'
+        setInsightReason(aborted ? 'timeout' : 'upstream_error')
         console.error('[AI洞察] 获取失败:', err)
       })
       .finally(() => { if (!silent) setLoadingInsight(false) })
   }, [])
   useEffect(() => {
-    fetchInsight()
+    // 洞察后台异步加载，不阻塞首屏；静默首拉，失败由轮询兜底重试
+    fetchInsight(false, true)
     // 启动后 3 秒再拉一次，避免后端初始化未完成导致空数据
     const retryTimer = setTimeout(() => {
       // 通过 ref 读取最新值，避免闭包陈旧导致重复拉取
       if (!insightRef.current) fetchInsight(false, true)
     }, 3000)
     // 5 分钟刷新一次（与后端缓存 TTL 对齐），静默轮询不闪loading
-    const timer = setInterval(() => fetchInsight(false, true), 300000)
+    const timer = setInterval(() => fetchInsight(false, true), INSIGHT_POLL_MS)
     return () => {
       clearTimeout(retryTimer)
       clearInterval(timer)
@@ -622,8 +680,20 @@ export default function HeroInfo(_props: HeroInfoProps) {
               <p className="text-lg text-cd-text leading-relaxed">{insight.summary}</p>
             )}
           </div>
+        ) : insightReason ? (
+          <div className="rounded-2xl bg-cd-bg-secondary/60 border border-cd-border-light p-4">
+            <p className="text-base text-cd-text-secondary leading-relaxed">{INSIGHT_REASON_COPY[insightReason].title}</p>
+            <div className="mt-2 flex items-center gap-3">
+              {INSIGHT_REASON_COPY[insightReason].retryable && (
+                <button onClick={() => fetchInsight(true)} className="text-sm text-cd-accent hover:underline">重试</button>
+              )}
+              {INSIGHT_REASON_COPY[insightReason].needsKey && (
+                <Link to="/settings" className="text-sm text-cd-accent hover:underline">去设置填 Key</Link>
+              )}
+            </div>
+          </div>
         ) : (
-          <p className="text-base text-cd-text-tertiary">配置 AI 后，这里会基于真实工作数据给出温柔洞察。</p>
+          <p className="text-base text-cd-text-tertiary">洞察暂未生成，稍后会自动重试。</p>
         )}
       </div>
     </div>
