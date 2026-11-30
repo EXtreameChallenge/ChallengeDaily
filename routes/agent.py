@@ -33,6 +33,29 @@ _overview_cache: _LRUCache = _LRUCache(maxsize=16)
 _OVERVIEW_CACHE_TTL = 300  # 5 分钟缓存
 _overview_lock = threading.Lock()  # 防止缓存未命中时多请求并发触发 AI
 
+# overview-summary 返回的原因码（前端按 reason 分档文案；summary 字段始终保留以向后兼容）
+OVERVIEW_REASONS = (
+    "ok",              # 成功生成（含缓存命中）
+    "no_api_key",      # 未配置 AI API Key
+    "busy",            # 另一个请求正在生成，抢不到锁
+    "circuit_open",    # 熔断器打开，拒绝调用 AI
+    "rate_limited",    # AI 限流（text 通道）
+    "no_activity",     # 当日无活动数据（含凌晨过滤后为空）
+    "upstream_error",  # AI 上游/网络/解析等异常
+    "db_error",        # 本地数据库读写异常
+)
+
+
+def _classify_overview_error(exc: BaseException) -> str:
+    """把概览生成异常归类为 db_error 或 upstream_error。"""
+    import sqlite3
+    if isinstance(exc, sqlite3.Error):
+        return "db_error"
+    type_name = type(exc).__name__
+    if type_name in {"OperationalError", "InterfaceError", "DatabaseError", "ProgrammingError"}:
+        return "db_error"
+    return "upstream_error"
+
 
 def _parse_overview_json(raw: str) -> dict | None:
     """解析 AI 返回的结构化 JSON，失败返回 None"""
@@ -165,16 +188,17 @@ def overview_summary():
             return jsonify({
                 "summary": cached["structured"].get("headline", ""),
                 "structured": cached["structured"],
+                "reason": "ok",
             })
-        return jsonify({"summary": cached["text"]})
+        return jsonify({"summary": cached["text"], "reason": "ok"})
 
     if not config.AI_API_KEY:
-        return jsonify({"summary": ""})
+        return jsonify({"summary": "", "reason": "no_api_key"})
 
     # 防止缓存未命中时并发请求同时触发 AI（stampede 保护）
     if not _overview_lock.acquire(blocking=False):
         # 另一个线程正在生成，返回空摘要避免阻塞
-        return jsonify({"summary": ""})
+        return jsonify({"summary": "", "reason": "busy"})
 
     try:
         # 双重检查：拿到锁后再次检查缓存
@@ -185,16 +209,17 @@ def overview_summary():
                 return jsonify({
                     "summary": cached["structured"].get("headline", ""),
                     "structured": cached["structured"],
+                    "reason": "ok",
                 })
-            return jsonify({"summary": cached["text"]})
+            return jsonify({"summary": cached["text"], "reason": "ok"})
 
         # 熔断器检查
         try:
             from ai_client import _cb_check, _rate_limit_check
             if not _cb_check():
-                return jsonify({"summary": ""})
+                return jsonify({"summary": "", "reason": "circuit_open"})
             if not _rate_limit_check("text"):
-                return jsonify({"summary": ""})
+                return jsonify({"summary": "", "reason": "rate_limited"})
         except Exception:
             pass
 
@@ -203,7 +228,7 @@ def overview_summary():
         _flush_pending_commits()
         activities = get_activities(target_date, target_date)
         if not activities:
-            return jsonify({"summary": ""})
+            return jsonify({"summary": "", "reason": "no_activity"})
 
         # ── 时间进度感知 ──
         now_dt = _datetime.now()
@@ -259,7 +284,7 @@ def overview_summary():
                 # 白天数据太少，保留全部，但在prompt里说明凌晨是前一天熬夜
                 has_overnight_data = True
             if not activities:
-                return jsonify({"summary": ""})
+                return jsonify({"summary": "", "reason": "no_activity"})
 
         # 取最近 15 条有 ai_detail 的活动
         detailed = [a for a in activities if a.get("ai_detail")][:15]
@@ -481,23 +506,25 @@ def overview_summary():
             return jsonify({
                 "summary": structured.get("headline", ""),
                 "structured": structured,
+                "reason": "ok",
             })
 
         # fallback：把整段文字当作 summary
         _overview_cache[cache_key] = {
             "text": text, "structured": None, "timestamp": now_ts,
         }
-        return jsonify({"summary": text})
+        return jsonify({"summary": text, "reason": "ok"})
 
     except Exception as e:
         # 异常日志脱敏：只记录异常类型，避免把可能含密钥/敏感上下文的错误串直接落盘
         logger.warning(f"overview-summary 生成失败: {type(e).__name__}")
+        overview_reason = _classify_overview_error(e)
         try:
             from ai_client import _cb_record_failure
             _cb_record_failure()
         except Exception:
             pass
-        return jsonify({"summary": ""})
+        return jsonify({"summary": "", "reason": overview_reason})
     finally:
         _overview_lock.release()
 

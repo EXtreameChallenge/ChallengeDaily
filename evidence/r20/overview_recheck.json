@@ -1,0 +1,25 @@
+{
+  "scenario": "isolated temp DB + stubbed AI client; no real key, no production DB touched",
+  "data_dir": "C:\\Users\\CHALLE~1\\AppData\\Local\\Temp\\cd_r20_recheck_v_bquvo6",
+  "status_code": 200,
+  "elapsed_sec": 0.453,
+  "reason": "ok",
+  "body": {
+    "reason": "ok",
+    "structured": {
+      "headline": "🌱 今天起步不错",
+      "mood": "warm",
+      "story": "隔离库复测：今日活动数据已读到，AI 通道用桩返回，端到端耗时正常。",
+      "tags": [
+        {
+          "text": "🧡慢慢来",
+          "type": "care"
+        }
+      ],
+      "tips": [
+        "喝口水，歇一下"
+      ]
+    },
+    "summary": "🌱 今天起步不错"
+  }
+}
